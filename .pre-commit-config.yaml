@@ -5,6 +5,7 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
+      - id: check-json
       - id: check-added-large-files
         args: ["--maxkb=1024"]
       - id: detect-private-key
@@ -18,4 +19,12 @@ repos:
     rev: v8.21.0
     hooks:
       - id: gitleaks
+  - repo: local
+    hooks:
+      - id: agent-setup
+        name: agent setup consistent (.agents and .claude skills, AGENTS.md size)
+        entry: python scripts/check_agent_setup.py
+        language: python
+        pass_filenames: false
+        files: ^(\.agents/|\.claude/|AGENTS\.md$)
 # Run `pre-commit autoupdate` once after installing to get the latest versions.
