@@ -17,6 +17,9 @@ kb/storage/
 *.parquet
 uploads/
 exports/
+# AI agents: personal settings stay local
+.claude/settings.local.json
+CLAUDE.local.md
 # OS / editors
 .DS_Store
 Thumbs.db
