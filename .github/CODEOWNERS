@@ -3,4 +3,8 @@
 /contracts/          @person-a @person-b
 /api/migrations/     @person-a @person-b
 /.github/            @person-a @person-b
+/AGENTS.md           @person-a @person-b
 /CLAUDE.md           @person-a @person-b
+/.agents/            @person-a @person-b
+/.claude/            @person-a @person-b
+/docs/plans/modules/ @person-a @person-b

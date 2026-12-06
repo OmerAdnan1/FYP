@@ -1,9 +1,9 @@
-# AI usage policy (Claude and other assistants)
+# AI usage policy (Claude, Codex and other assistants)
 
 We use AI to move faster, not to stop thinking. The person who opens a PR owns every line in it, however it was written.
 
 ## 1. Allowed uses
-- Writing code, tests, migrations and docs **in the repo**, with Claude Code reading `CLAUDE.md`.
+- Writing code, tests, migrations and docs **in the repo**, with the agent reading `AGENTS.md` (Claude Code reads it through `CLAUDE.md`).
 - Explaining code, debugging, reviewing a diff, drafting Issues and ADRs.
 - Planning and design discussion (keep the outcome in an Issue or ADR, not only in a chat).
 
@@ -13,17 +13,18 @@ We use AI to move faster, not to stop thinking. The person who opens a PR owns e
 - Other people's personal data (names, emails, phone numbers) beyond the team's own.
 - University-restricted material, unless the instructor allows it.
 
-## 3. How we work with Claude Code
-1. Start from an Issue. Give Claude the Issue text and the relevant report refs.
-2. Ask for a **plan first** for anything over ~50 lines; check it against the module plan and contracts.
-3. Let it work on **your feature branch only**. It does not push to `main`, change CI secrets or merge.
+## 3. How we work with AI coding agents
+1. Start from an Issue. Give the agent the Issue number (it reads it with `gh`) and the relevant report refs.
+2. **Plan first**: the agent writes the plan in `docs/plans/` (`make-plan` skill) and stops. You check it against the module plan and contracts and approve it; the agent never approves its own plan.
+3. Let it work on **your feature branch only**. It does not push to `main` or `dev`, change CI secrets or merge.
 4. **Read every diff** before committing. Run the tests yourself.
-5. Shared files (`contracts/`, migrations, `CLAUDE.md`, CI) change only through a PR both people approve, even if Claude wrote the change.
-6. If Claude gets the project wrong more than once, fix `CLAUDE.md` in a PR, so the next session gets it right.
+5. Shared files (`contracts/`, migrations, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, CI) change only through a PR both people approve, even if an agent wrote the change.
+6. If an agent gets the project wrong, it writes a line in `docs/context/lessons.md`; the second time, fix `AGENTS.md` in a PR, so every agent gets it right.
+7. Switching tools (Claude Code ↔ Codex) is fine: run the `handoff` skill first, so the plan's Handoff section says where things stand.
 
 ## 4. Disclosure
 - PR template has an "AI use" line: none / assisted / mostly generated, and what you checked.
-- Commits made with Claude Code keep its `Co-Authored-By` line.
+- Commits and PRs carry no AI co-author or "generated with" lines (turned off in `.claude/settings.json`). AI use is disclosed in the PR's "AI use" line instead, which stays in the history because squash-merge commits use the PR description (repo setting, see `docs/SETUP-CHECKLIST.md`).
 - The FYP-2 report states honestly where AI tools were used, as the course requires. Never claim AI output was measured or tested if it wasn't.
 
 ## 5. Privacy settings (each member, once)

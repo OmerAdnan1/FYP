@@ -15,7 +15,7 @@ cd web && npm install && npm run dev
 API docs: http://localhost:8000/docs · Web: http://localhost:3000
 
 ## Repo map
-`api/` backend · `engine/` AI workflows · `contracts/` shared types · `web/` frontend · `kb/` knowledge base · `seed/` demo data · `docs/` process and decisions
+`api/` backend · `engine/` AI workflows · `contracts/` shared types · `web/` frontend · `kb/` knowledge base · `seed/` demo data · `docs/` process and decisions · `docs/plans/` module and feature plans · `docs/context/` project context for AI agents
 
 ## Working here
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Policies: [AI usage](docs/AI-USAGE-POLICY.md) · [Data and privacy](docs/DATA-AND-PRIVACY-POLICY.md) · [Security](SECURITY.md). Decisions: [docs/adr](docs/adr).
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Day-to-day work happens on `dev`; `main` only gets releases. Policies: [AI usage](docs/AI-USAGE-POLICY.md) · [Data and privacy](docs/DATA-AND-PRIVACY-POLICY.md) · [Security](SECURITY.md). Decisions: [docs/adr](docs/adr). AI agents: [AGENTS.md](AGENTS.md). First-week setup: [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md).
