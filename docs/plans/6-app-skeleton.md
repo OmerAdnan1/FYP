@@ -63,12 +63,12 @@ All from ADR-0003: FastAPI, uvicorn, pydantic-settings, SQLAlchemy, psycopg, Ale
 ## Tasks
 - [x] 1. uv workspace with `api`, `engine`, `contracts` (test: `uv sync --locked` works, ruff passes)
 - [x] 2. FastAPI app with settings, database session and `/health` (test: `test_health_returns_ok`)
-- [~] 3. Alembic in `api/migrations` (test: `alembic upgrade head` and `alembic check` against Docker PostgreSQL)
-- [ ] 4. `docker-compose.yml` (test: both services start and are reachable)
+- [x] 3. Alembic in `api/migrations` (test: `alembic upgrade head` and `alembic check` against Docker PostgreSQL)
+- [x] 4. `docker-compose.yml` (test: both services start and are reachable)
 - [x] 5. Next.js app in `web/` (test: `npm run lint`, `npx tsc --noEmit`, `npm run build`)
-- [ ] 6. `kb/` and `seed/` READMEs
+- [x] 6. `kb/` and `seed/` READMEs
 - [ ] 7. CI, Dependabot and pre-commit updates (test: CI green on the PR)
-- [ ] 8. Dockerfiles, if Docker can build them (test: `docker build` for both)
+- [ ] ~~8. Dockerfiles~~ moved to the hosting Issue (see Changes during build)
 - [ ] 9. Docs: commands, code map, three-person team
 
 ## Test plan
@@ -79,6 +79,9 @@ All from ADR-0003: FastAPI, uvicorn, pydantic-settings, SQLAlchemy, psycopg, Ale
 - `kb/` will be linted once its code is imported. It is excluded from ruff until then, so old code doesn't block CI.
 
 ## Changes during build
+- 2026-12-06 · Dockerfiles moved out of this Issue. CD only builds them on `main`, which doesn't exist until the first release, and how they're built depends on the hosting choice (its own ADR). Building them now would be guesswork.
+- 2026-12-06 · httpx2 replaces httpx as the test client's HTTP library: Starlette deprecated httpx for its test client.
+- 2026-12-06 · `npm run typecheck` (`next typegen && tsc --noEmit`) replaces `npx tsc --noEmit`: Next.js 16 generates route types such as `LayoutProps` that a fresh checkout doesn't have.
 
 ## Handoff
 - **State:** not started
