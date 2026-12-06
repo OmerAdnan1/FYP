@@ -1,13 +1,22 @@
 version: 2
+# Weekly dependency updates, one grouped PR per ecosystem. The `no-plan`
+# label lets the Plan check pass (version bumps don't need a plan).
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule: { interval: "weekly" }
-  - package-ecosystem: "pip"
-    directory: "/api"
+    labels: ["no-plan", "type:chore"]
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: "uv"
+    directory: "/"
     schedule: { interval: "weekly" }
-    open-pull-requests-limit: 3
+    labels: ["no-plan", "type:chore"]
+    groups:
+      python: { patterns: ["*"] }
   - package-ecosystem: "npm"
     directory: "/web"
     schedule: { interval: "weekly" }
-    open-pull-requests-limit: 3
+    labels: ["no-plan", "type:chore"]
+    groups:
+      web: { patterns: ["*"] }

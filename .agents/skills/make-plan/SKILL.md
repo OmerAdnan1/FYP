@@ -35,5 +35,5 @@ Fill every section of the template:
 ## 5. Stop for approval
 Show the file path and a five-line summary. **Do not write code.**
 - Set `Status: Approved` only when the user says so (or they edit it themselves).
-- Module plans, and any plan that touches `contracts/` or migrations, need both developers: suggest committing the plan (`docs: plan for #<n> <name>`) and opening a Draft PR with only the plan so the other developer can review it.
+- Module plans, and any plan that touches `contracts/` or migrations, need the whole team: suggest committing the plan (`docs: plan for #<n> <name>`) and opening a Draft PR with only the plan so teammates can review it.
 - For a module plan, offer to create the Issues from the table (`gh issue create`) after approval. Show the list first; create them only when the user agrees.

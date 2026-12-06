@@ -5,7 +5,7 @@ description: Review the current branch's changes against the plan, the report ru
 
 # Self-review
 
-Review like the other developer will: does it do what the Issue and plan say, is it safe, and can a teammate read and change it? Report only findings you can point to a line for. Read the code to confirm each one before reporting it.
+Review like a teammate will: does it do what the Issue and plan say, is it safe, and can a teammate read and change it? Report only findings you can point to a line for. Read the code to confirm each one before reporting it.
 
 ## 1. Gather
 - Diff: `git diff dev...HEAD` and `git diff` (uncommitted).

@@ -14,7 +14,7 @@ Plan: docs/plans/NN-short-name.md
 - [ ] Follows the report rules in AGENTS.md (org_id, versions, claim states, logs)
 - [ ] No secrets, no real client data
 - [ ] Docs / ADR / docs/context updated if behaviour, structure or a decision changed
-- [ ] Shared contract or migration changed? Both developers tagged
+- [ ] Shared contract or migration changed? Whole team tagged
 
 ## AI use
 None / Assisted / Mostly generated (tool: Claude Code / Codex / other). What I checked myself:

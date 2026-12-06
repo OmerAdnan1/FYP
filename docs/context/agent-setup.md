@@ -1,6 +1,6 @@
 # Agent setup
 
-How the AI tooling in this repo is put together, how to use it from Claude Code or Codex, and which outside add-ons are worth installing. Changes to this setup need both developers (CODEOWNERS).
+How the AI tooling in this repo is put together, how to use it from Claude Code or Codex, and which outside add-ons are worth installing. Changes to this setup need the whole team (CODEOWNERS).
 
 ## How it fits together
 

@@ -5,7 +5,7 @@ Defaults; follow what the folder already does if it differs, and raise it in the
 ## Shape of the code
 - **Routes are thin.** A route checks input (Pydantic), gets the org from the session, calls one service function, returns a response model. No SQL or model calls in routes.
 - **Services hold the logic.** Plain functions that take a SQLAlchemy `Session` and typed arguments. Add a repository or class only when the same query is needed in three or more places.
-- **One folder per feature area**, not per type: `api/versions/routes.py`, `api/versions/service.py`, `api/versions/models.py`, `api/versions/test_versions.py`.
+- **One folder per feature area**, not per type: `api/app/versions/routes.py`, `service.py`, `models.py`, with tests in `api/tests/versions/test_versions.py`. Register the router in `api/app/main.py` and import the models in `api/migrations/env.py`.
 - Functions short enough to read in one screen (~40 lines); files under ~400 lines. Nesting no deeper than 3 levels; return early instead.
 - Type hints on every function. `ruff` formats and lints; don't fight it.
 
@@ -28,7 +28,7 @@ def get(db: Session, *, org_id: UUID, doc_id: UUID) -> Document:
 ## Database
 - SQLAlchemy 2.0 `select()` style. Never build SQL with f-strings or `+`.
 - Every table has `org_id` and an index that starts with it.
-- Every schema change is an Alembic migration, reviewed by both developers.
+- Every schema change is an Alembic migration, reviewed by the whole team.
 - Submitted versions are never updated (rule 2): write a new row with `based_on`.
 
 ## Errors

@@ -2,20 +2,116 @@
 
 English-only B2B meeting and document intelligence platform. FYP F26-064 (FAST-NU). Supervisor: Ms. Aqsa Khalid.
 
-## Run it locally
-Needs Git, Docker Desktop, Python 3.12 + uv, Node.js LTS.
+Team: [@OmerAdnan1](https://github.com/OmerAdnan1) · [@SyedSaadAsif](https://github.com/SyedSaadAsif) · [@KhazinAwan](https://github.com/KhazinAwan)
+
+---
+
+## 1. Install the tools (once per machine)
+
+| Tool | Why | Get it |
+|---|---|---|
+| Git | version control (on Windows it also gives Git Bash, which Claude Code needs) | https://git-scm.com |
+| Docker Desktop | runs PostgreSQL and Qdrant locally | https://www.docker.com/products/docker-desktop |
+| uv | Python and its packages (installs Python 3.12 for you) | https://docs.astral.sh/uv/getting-started/installation/ |
+| Node.js LTS | the web app | https://nodejs.org |
+| GitHub CLI `gh` | Issues and PRs from the terminal (agents use it too) | https://cli.github.com, then `gh auth login` |
+| pre-commit | formats, lints and scans for secrets before each commit | `uv tool install pre-commit` |
+
+## 2. Get the project running
 
 ```bash
-git clone <repo-url> && cd quorum
-cp .env.example .env              # fill in your own keys, keep USE_FAKES=true at first
-docker compose up -d              # PostgreSQL + Qdrant
-cd api && uv sync && uv run alembic upgrade head && uv run uvicorn main:app --reload
+git clone https://github.com/OmerAdnan1/FYP.git && cd FYP   # you land on dev
+cp .env.example .env              # add your own keys; keep USE_FAKES=true (no paid model calls)
+pre-commit install                # once per clone
+docker compose up -d              # PostgreSQL + Qdrant (Docker Desktop must be running)
+uv sync                           # Python for api, engine, contracts
+
+# terminal 1: API → http://localhost:8000/docs
+cd api && uv run alembic upgrade head && uv run uvicorn app.main:app --reload
+
+# terminal 2: web → http://localhost:3000
 cd web && npm install && npm run dev
 ```
-API docs: http://localhost:8000/docs · Web: http://localhost:3000
+
+Stop the services with `docker compose down` (your data is kept).
+
+## 3. How we work
+
+`main` gets releases only. Everything else goes through **`dev`**, which is protected: changes arrive only by PR, approved by a teammate, with green checks.
+
+1. **Pick an Issue** on GitHub and assign it to yourself.
+2. **Branch from `dev`:**
+   ```bash
+   git switch dev && git pull
+   git switch -c feat/12-version-history      # feat|fix|docs|chore / <issue>-<short-name>
+   ```
+3. **Plan before code.** Write `docs/plans/12-version-history.md` from the template (or ask your AI agent to run `make-plan`). Commit it, push, and open a **Draft PR** so a teammate can check the plan. Code starts once the plan says `Status: Approved`. Small fixes, docs and chores skip the plan: add the `no-plan` label to the PR.
+4. **Build** in small commits with tests: `feat: add version compare route` ([Conventional Commits](https://www.conventionalcommits.org)).
+5. **Check** before pushing (the same checks CI runs):
+   ```bash
+   uv run ruff check . && uv run ruff format --check . && uv run pytest     # repo root
+   cd web && npm run lint && npm run typecheck && npm run build
+   ```
+6. **PR into `dev`**: fill the template, link the Issue (`Closes #12`) and the plan (`Plan: docs/plans/12-version-history.md`). One approval plus green checks, then **squash merge**.
+
+The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/ENGINEERING-PROCESS.md](docs/ENGINEERING-PROCESS.md). The report rules that code must never break are in [AGENTS.md](AGENTS.md).
+
+### Useful commands
+
+| Task | Command |
+|---|---|
+| Run Python tests | `uv run pytest` (repo root) |
+| Format Python | `uv run ruff format . && uv run ruff check . --fix` |
+| Add a Python package | `uv add --package quorum-api <pkg>` (or `quorum-engine`, `quorum-contracts`) |
+| New DB migration | `cd api && uv run alembic revision --autogenerate -m "add versions table"` then `uv run alembic upgrade head` |
+| Format web code | `cd web && npm run format` |
+| Add a web package | `cd web && npm install <pkg>` |
+
+A new library needs a reason in the plan; check [ADR-0003](docs/adr/0003-library-defaults.md) first.
+
+## 4. Using Claude Code (or Codex) with this repo
+
+The AI setup lives in the repo, so you get it just by cloning. Nothing to copy.
+
+**Claude Code**
+1. Install it: https://docs.claude.com/en/docs/claude-code (CLI, or the VS Code extension). On Windows, install Git first.
+2. Open a terminal in the `FYP` folder and run `claude`. Trust the folder when asked, and **approve the `context7` MCP server** (it gives Claude current library docs).
+3. That's it. Claude reads `CLAUDE.md` → `AGENTS.md` and loads the project's settings automatically:
+   - **Skills** (type them as commands):
+
+     | Command | What it does |
+     |---|---|
+     | `/make-plan` | writes the plan for an Issue or module, asks questions, stops for approval |
+     | `/implement-plan` | builds an approved plan task by task, tests first |
+     | `/verify` | runs every check CI runs |
+     | `/self-review` | reviews your branch against the plan and the report rules |
+     | `/open-pr` | opens the PR with the plan link |
+     | `/handoff` | saves where you stopped into the plan, so you (or another agent) can continue |
+     | `/tdd`, `/fix-build`, `/adr`, `/update-context`, `/engine-eval` | as named |
+
+   - **Hooks**: each session starts with a briefing on your branch's plan. Dangerous commands are blocked (push to `main`/`dev`, force-push, reading `.env`…), and files are formatted after edits.
+   - **Subagents**: `code-reviewer`, `security-reviewer`, `planner`.
+   - Commits and PRs get **no** Claude co-author line (switched off in `.claude/settings.json`).
+4. A typical session: *"Start Issue #12"* → `/make-plan` → you approve → `/implement-plan` → `/verify` → `/open-pr`. End with `/handoff`.
+5. Personal settings go in `.claude/settings.local.json` (git ignores it). Don't change the shared `.claude/settings.json` without a PR.
+
+**Codex** reads `AGENTS.md` and the skills in `.agents/skills/` on its own. Install it (`npm i -g @openai/codex`), run `codex` in the folder and trust the project. Ask it to "use the make-plan skill for #12". Switching tools mid-feature? Run `handoff` first.
+
+More detail, and optional add-ons (Matt Pocock's skills, Ponytail): [docs/context/agent-setup.md](docs/context/agent-setup.md). Rules for AI use (what never goes into a prompt, how to disclose it in PRs): [docs/AI-USAGE-POLICY.md](docs/AI-USAGE-POLICY.md).
+
+## 5. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `docker compose up` fails / can't connect | Start Docker Desktop and wait until it says "running" |
+| Port 5432 already in use | Another PostgreSQL is running: stop it, or change the port in `docker-compose.yml` and `.env` |
+| A commit is rejected because "files were modified by this hook" | pre-commit fixed the formatting: `git add` the files and commit again |
+| CI says `uv.lock` is out of date | Run `uv lock`, then commit `uv.lock` |
+| The **Plan check** fails on your PR | Add `Plan: docs/plans/<file>.md` to the PR body (plan must be Approved), or the `no-plan` label for small fixes |
+| Claude Code doesn't show the skills | Start `claude` from the repo folder, not a parent folder |
 
 ## Repo map
-`api/` backend · `engine/` AI workflows · `contracts/` shared types · `web/` frontend · `kb/` knowledge base · `seed/` demo data · `docs/` process and decisions · `docs/plans/` module and feature plans · `docs/context/` project context for AI agents
 
-## Working here
-Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Day-to-day work happens on `dev`; `main` only gets releases. Policies: [AI usage](docs/AI-USAGE-POLICY.md) · [Data and privacy](docs/DATA-AND-PRIVACY-POLICY.md) · [Security](SECURITY.md). Decisions: [docs/adr](docs/adr). AI agents: [AGENTS.md](AGENTS.md). First-week setup: [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md).
+`api/` FastAPI backend · `engine/` AI workflows · `contracts/` shared types · `web/` Next.js frontend · `kb/` knowledge base · `seed/` synthetic demo data · `docs/` process, policies, ADRs · `docs/plans/` plans · `docs/context/` project context for AI agents. Details: [docs/context/codemap.md](docs/context/codemap.md).
+
+Policies: [AI usage](docs/AI-USAGE-POLICY.md) · [Data and privacy](docs/DATA-AND-PRIVACY-POLICY.md) · [Security](SECURITY.md) · Decisions: [docs/adr](docs/adr) · Team setup: [docs/SETUP-CHECKLIST.md](docs/SETUP-CHECKLIST.md)

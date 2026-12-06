@@ -5,7 +5,7 @@
 - **Report refs:** FR- / UC- / NFR- / Ch5 sections
 - **Last updated:** YYYY-MM-DD
 
-<!-- Status: Draft → Approved (both developers) → In progress → Done -->
+<!-- Status: Draft → Approved (whole team) → In progress → Done -->
 
 ## Goal
 What the module does for the demo, in 3 to 5 sentences, and what "done" looks like at the demo.
@@ -19,7 +19,7 @@ What the module does for the demo, in 3 to 5 sentences, and what "done" looks li
 Documentation and Meeting reach knowledge only through the Memory API.
 
 ## Contracts
-Pydantic types in `contracts/` this module defines or uses. Changes need both developers.
+Pydantic types in `contracts/` this module defines or uses. Changes need the whole team.
 
 ## Data
 Tables and key columns (every table has `org_id`), and the migrations needed.

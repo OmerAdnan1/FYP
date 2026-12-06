@@ -18,7 +18,10 @@ function run(cmd, args, cwd) {
 // Windows paths are case-insensitive (c:\ vs C:\).
 const same = (p) => (process.platform === "win32" ? p.toLowerCase() : p);
 
+// The uv workspace root (repo root) holds ruff and its config; fall back to the
+// nearest pyproject.toml for code outside the workspace.
 function nearestPyproject(file) {
+  if (existsSync(path.join(projectDir, "pyproject.toml"))) return projectDir;
   let dir = path.dirname(file);
   while (same(dir).startsWith(same(projectDir))) {
     if (existsSync(path.join(dir, "pyproject.toml"))) return dir;
