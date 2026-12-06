@@ -63,9 +63,9 @@ All from ADR-0003: FastAPI, uvicorn, pydantic-settings, SQLAlchemy, psycopg, Ale
 ## Tasks
 - [x] 1. uv workspace with `api`, `engine`, `contracts` (test: `uv sync --locked` works, ruff passes)
 - [x] 2. FastAPI app with settings, database session and `/health` (test: `test_health_returns_ok`)
-- [ ] 3. Alembic in `api/migrations` (test: `alembic upgrade head` and `alembic check` against Docker PostgreSQL)
+- [~] 3. Alembic in `api/migrations` (test: `alembic upgrade head` and `alembic check` against Docker PostgreSQL)
 - [ ] 4. `docker-compose.yml` (test: both services start and are reachable)
-- [ ] 5. Next.js app in `web/` (test: `npm run lint`, `npx tsc --noEmit`, `npm run build`)
+- [x] 5. Next.js app in `web/` (test: `npm run lint`, `npx tsc --noEmit`, `npm run build`)
 - [ ] 6. `kb/` and `seed/` READMEs
 - [ ] 7. CI, Dependabot and pre-commit updates (test: CI green on the PR)
 - [ ] 8. Dockerfiles, if Docker can build them (test: `docker build` for both)
