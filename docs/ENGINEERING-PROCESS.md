@@ -33,9 +33,9 @@ How the team plans, builds, reviews and ships Quorum. Applies to everyone, inclu
 
 - Open a PR into `dev` as soon as there is something to look at; a Draft PR holding only the plan is the normal start. Link the Issue (`Closes #12`) and the plan (`Plan: docs/plans/12-....md`); the Plan check fails without it unless the PR has `no-plan`.
 - Fill the PR template: what changed, how it was tested, screenshots for UI, AI use.
-- **One approval from the other person** and **green CI** before merge. Squash-merge, so `dev` has one commit per Issue.
+- **One approval from another team member** and **green CI** before merge. Squash-merge, so `dev` has one commit per Issue.
 - Review within one working day. The reviewer checks: does it do what the Issue says, are there tests, any secrets or real data, does it follow the report rules (G-1 to G-22 in the module plan).
-- Changes to `contracts/`, database migrations, CI, module plans, or the agent setup (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`) need both people (CODEOWNERS enforces this).
+- Changes to `contracts/`, database migrations, CI, module plans, or the agent setup (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`) need the whole team: every other member approves (CODEOWNERS requests their reviews; GitHub enforces one, the team rule is all).
 
 ## 5. Definition of Done
 
@@ -56,7 +56,7 @@ An Issue is Done only when all are true:
 | Staging | every merge to `main` (CD) | synthetic demo data only | team, supervisor |
 | Demo | a tagged release | frozen demo data | professor demo |
 
-- **Releases:** at each phase sync point, open a PR `dev` → `main` (merge commit, not squash), both approve, then tag `main`.
+- **Releases:** at each phase sync point, open a PR `dev` → `main` (merge commit, not squash), the whole team approves, then tag `main`.
 - **Versioning:** SemVer tags `v0.1.0`, `v0.2.0`… one per phase. The release notes list closed Issues (GitHub generates them).
 - **Demo freeze:** 48 hours before a demo, only bug fixes merge. The demo runs from a tag, never from a moving `main`.
 

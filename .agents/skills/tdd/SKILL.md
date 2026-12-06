@@ -37,7 +37,7 @@ def test_submitted_version_cannot_be_edited(client, alpha_org, submitted_version
 ```
 - Fixtures for orgs (Alpha, Beta), sessions and sample data in `conftest.py`, built from synthetic seed data only.
 - `USE_FAKES=true`: fake model and Memory responses are fixed and deterministic. No network in tests.
-- Run: `cd api && uv run pytest -q` (or the single file while iterating).
+- Run from the repo root: `uv run pytest -q` (or one file while iterating: `uv run pytest api/tests/test_health.py`).
 
 ## Web (web/)
 - Vitest and Testing Library for components and functions with logic. Query by role and label, like a user.

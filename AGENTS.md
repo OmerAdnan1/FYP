@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for every AI coding agent in this repo (Claude Code, Codex, Cursor and others). Humans follow the same rules. Keep this file short and true: when an agent gets the project wrong twice, fix this file in a PR (both developers approve).
+Instructions for every AI coding agent in this repo (Claude Code, Codex, Cursor and others). Humans follow the same rules. Keep this file short and true: when an agent gets the project wrong twice, fix this file in a PR (the whole team approves).
 
 ## What this is
 Quorum (FYP F26-064): an English-only B2B meeting and document intelligence platform. This repo builds the professor demo: Memory (thin, on the existing knowledge base), Documentation (main demo) and Meeting. The FYP report is the spec; when code and report disagree, ask before changing either.
@@ -8,16 +8,19 @@ Quorum (FYP F26-064): an English-only B2B meeting and document intelligence plat
 ## Layout
 - `api/` FastAPI app: routes, version service, review, export (Python 3.12, uv)
 - `engine/` AI work: requirement extraction, drafting workflow, claim checker, suggestions
-- `contracts/` shared Pydantic types. **Do not change without being asked**; both devs must approve.
+- `contracts/` shared Pydantic types. **Do not change without being asked**; the whole team approves.
 - `web/` Next.js (App Router) + Tailwind + TypeScript
 - `kb/` existing Agentic-RAG knowledge base. Other modules never import it directly; they call the Memory API.
 - `seed/` synthetic Alpha/Beta demo data. The only data allowed.
 - `docs/` process, policies, ADRs, architecture · `docs/plans/` plans · `docs/context/` agent context
+- Python is one uv workspace (root `pyproject.toml`, one `uv.lock`, one `.venv`): run Python commands from the repo root unless a command says `cd api`.
 
 ## Commands
-- Start services: `docker compose up -d`
-- API: `cd api && uv run uvicorn main:app --reload` · tests `uv run pytest` · lint `uv run ruff check . && uv run ruff format --check .`
-- Web: `cd web && npm run dev` · `npm run lint` · `npx tsc --noEmit` · `npm run build`
+- Install: `uv sync` (repo root) · `cd web && npm install`
+- Start services: `docker compose up -d` (PostgreSQL + Qdrant)
+- API: `cd api && uv run uvicorn app.main:app --reload` (docs at http://localhost:8000/docs)
+- Python checks (repo root): tests `uv run pytest` · lint `uv run ruff check . && uv run ruff format --check .`
+- Web: `cd web && npm run dev` · `npm run lint` · `npm run typecheck` · `npm run build` · `npm run format`
 - DB migration: `cd api && uv run alembic revision --autogenerate -m "..."` then `uv run alembic upgrade head`
 - Everything CI runs, in one go: the `verify` skill (`.agents/skills/verify/SKILL.md`)
 
@@ -71,7 +74,7 @@ Never cut validation, error handling, the report rules, security or accessibilit
 - Conventional Commits: `feat:`, `fix:`, `docs:`, `test:`, `chore:`, `refactor:`, `ci:`. Breaking a shared contract: `feat!:`.
 - Commits and PRs carry **no AI co-author or "generated with" trailers**. AI use is disclosed in the PR's "AI use" line instead.
 - Never read `.env` or print secrets. Never put real client data, names or documents in code, tests or fixtures.
-- Shared files (`contracts/`, migrations, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, CI) change only through a PR both developers approve.
+- Shared files (`contracts/`, migrations, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, CI) change only through a PR the whole team approves.
 
 ## Project context (keep it current)
 Read before starting: the plan for your branch, `docs/context/lessons.md`, and `docs/context/codemap.md` if you don't know where things are. `docs/context/README.md` lists everything else.

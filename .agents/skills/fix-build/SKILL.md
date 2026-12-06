@@ -16,5 +16,5 @@ Goal: green, with the smallest diff that fixes the real cause. No redesigns, no 
 
 ## Don't
 - Silence errors: no `# noqa`, `# type: ignore`, `any`, `@ts-ignore`, `eslint-disable`, skipped or deleted tests, unless there's a written reason and the user agrees.
-- Change `contracts/` or migrations to make an error go away (both developers decide those).
+- Change `contracts/` or migrations to make an error go away (the whole team decides those).
 - Keep trying the same fix. After three failed attempts on the same error, stop and report what you tried and what you think is happening.

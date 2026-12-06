@@ -6,10 +6,16 @@ English-only B2B meeting and document intelligence platform. FYP F26-064 (FAST-N
 Needs Git, Docker Desktop, Python 3.12 + uv, Node.js LTS.
 
 ```bash
-git clone <repo-url> && cd quorum
+git clone https://github.com/OmerAdnan1/FYP.git && cd FYP
 cp .env.example .env              # fill in your own keys, keep USE_FAKES=true at first
 docker compose up -d              # PostgreSQL + Qdrant
-cd api && uv sync && uv run alembic upgrade head && uv run uvicorn main:app --reload
+uv sync                           # Python for api, engine, contracts (one workspace)
+pre-commit install                # format, lint and secret scan before each commit
+
+# terminal 1: API
+cd api && uv run alembic upgrade head && uv run uvicorn app.main:app --reload
+
+# terminal 2: web
 cd web && npm install && npm run dev
 ```
 API docs: http://localhost:8000/docs · Web: http://localhost:3000

@@ -22,7 +22,7 @@ How it works, in a few sentences or a short list: data flow, the main functions,
 |---|---|---|
 
 ## Contracts and migrations
-None. <!-- or list them: both developers must approve -->
+None. <!-- or list them: the whole team must approve -->
 
 ## Report rules check
 | Rule | How this plan respects it |

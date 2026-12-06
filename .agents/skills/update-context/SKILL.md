@@ -18,7 +18,7 @@ Context lives in the repo so every agent and teammate shares it. Write only fact
 | A new outside service receives data | `docs/processors.md` |
 
 ## Rules
-- The same lesson twice: propose moving it into `AGENTS.md` (a shared file, so both developers approve in a PR) and delete it from `lessons.md`.
+- The same lesson twice: propose moving it into `AGENTS.md` (a shared file, so the whole team approves in a PR) and delete it from `lessons.md`.
 - Don't write plans or hopes as facts; plans live in `docs/plans/`.
 - Keep `AGENTS.md` under about 200 lines; Codex truncates it beyond 32 KiB.
 - Never put secrets, real client data or document text in context files.

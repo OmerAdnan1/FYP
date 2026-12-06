@@ -1,6 +1,6 @@
 # Plan: Repo setup: app skeleton, green CI, team docs (#6)
 
-- **Status:** Approved
+- **Status:** Done
 - **Issue:** #6 · **Module plan:** none (repo-wide setup)
 - **Branch:** `chore/6-app-skeleton`
 - **Report refs:** Sec 4.7.2 (stack), Ch5 (components)
@@ -67,9 +67,9 @@ All from ADR-0003: FastAPI, uvicorn, pydantic-settings, SQLAlchemy, psycopg, Ale
 - [x] 4. `docker-compose.yml` (test: both services start and are reachable)
 - [x] 5. Next.js app in `web/` (test: `npm run lint`, `npx tsc --noEmit`, `npm run build`)
 - [x] 6. `kb/` and `seed/` READMEs
-- [ ] 7. CI, Dependabot and pre-commit updates (test: CI green on the PR)
+- [x] 7. CI, Dependabot and pre-commit updates (test: CI green on the PR)
 - [ ] ~~8. Dockerfiles~~ moved to the hosting Issue (see Changes during build)
-- [ ] 9. Docs: commands, code map, three-person team
+- [x] 9. Docs: commands, code map, three-person team
 
 ## Test plan
 - Automated: the full `verify` locally, then CI on the PR.
@@ -84,6 +84,7 @@ All from ADR-0003: FastAPI, uvicorn, pydantic-settings, SQLAlchemy, psycopg, Ale
 - 2026-12-06 · `npm run typecheck` (`next typegen && tsc --noEmit`) replaces `npx tsc --noEmit`: Next.js 16 generates route types such as `LayoutProps` that a fresh checkout doesn't have.
 
 ## Handoff
-- **State:** not started
-- **Next steps:** task 1
-- **Watch out for:** Docker Desktop must be running for tasks 3, 4 and 8.
+_Updated 2026-12-06 by Claude Code._
+- **State:** all tasks done except 8 (Dockerfiles, moved to the hosting Issue). Local checks pass: uv sync --locked, ruff, pytest, Alembic upgrade/check against Docker PostgreSQL, web lint/prettier/typecheck/build, pre-commit on all files.
+- **Next steps:** 1) a teammate reviews and approves the PR; 2) after merge, add `python` and `web` to the required checks on `dev`; 3) let Dependabot recreate its PRs on the new config.
+- **Watch out for:** keep the pre-commit ruff rev equal to the ruff in `uv.lock`; run Python commands from the repo root.

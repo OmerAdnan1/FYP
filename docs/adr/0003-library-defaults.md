@@ -6,7 +6,7 @@
 - **Report impact:** none (within report Sec 4.7.2 stack)
 
 ## Context
-Two developers and several AI agents will write code. Without an agreed list, each adds its own libraries and the code gets harder to read and maintain. The report fixes the stack (ADR-0001) but not the libraries inside it.
+Three developers and several AI agents will write code. Without an agreed list, each adds its own libraries and the code gets harder to read and maintain. The report fixes the stack (ADR-0001) but not the libraries inside it.
 
 ## Decision
 Use the libraries below by default. Anything else needs a line in the plan's "Libraries" section (why, and what was considered instead) and, if significant, its own ADR.

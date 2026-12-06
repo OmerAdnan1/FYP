@@ -10,20 +10,21 @@ Never report a check as passing unless you ran it in this session. If you couldn
 ## 1. What changed
 `git diff --name-only dev...HEAD` plus `git status --short`. Run the sections for the areas touched (all of them if unsure).
 
-## 2. Python (api/, engine/, contracts/)
+## 2. Python (api/, engine/, contracts/), from the repo root
 ```bash
-cd api
+uv sync --locked --all-packages
 uv run ruff check .
 uv run ruff format --check .
 uv run pytest -q
 ```
-If migrations changed: `docker compose up -d`, then `uv run alembic upgrade head` and `uv run alembic check` (no model changes without a migration).
+If models or migrations changed: `docker compose up -d`, then `cd api && uv run alembic upgrade head && uv run alembic check` (no model changes without a migration). Stop the services afterwards with `docker compose down`.
 
 ## 3. Web (web/)
 ```bash
 cd web
 npm run lint
-npx tsc --noEmit
+npm run format:check
+npm run typecheck
 npm run build
 npm test --if-present
 ```

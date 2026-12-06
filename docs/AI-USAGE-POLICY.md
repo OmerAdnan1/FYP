@@ -18,7 +18,7 @@ We use AI to move faster, not to stop thinking. The person who opens a PR owns e
 2. **Plan first**: the agent writes the plan in `docs/plans/` (`make-plan` skill) and stops. You check it against the module plan and contracts and approve it; the agent never approves its own plan.
 3. Let it work on **your feature branch only**. It does not push to `main` or `dev`, change CI secrets or merge.
 4. **Read every diff** before committing. Run the tests yourself.
-5. Shared files (`contracts/`, migrations, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, CI) change only through a PR both people approve, even if an agent wrote the change.
+5. Shared files (`contracts/`, migrations, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, CI) change only through a PR the whole team approves, even if an agent wrote the change.
 6. If an agent gets the project wrong, it writes a line in `docs/context/lessons.md`; the second time, fix `AGENTS.md` in a PR, so every agent gets it right.
 7. Switching tools (Claude Code ↔ Codex) is fine: run the `handoff` skill first, so the plan's Handoff section says where things stand.
 
