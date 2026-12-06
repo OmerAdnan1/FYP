@@ -17,9 +17,7 @@ AGENTS_MD_LIMIT = 32 * 1024
 
 
 def frontmatter(skill_file: Path) -> dict[str, str]:
-    match = re.match(
-        r"^---\n(.*?)\n---\n", skill_file.read_text(encoding="utf-8"), re.S
-    )
+    match = re.match(r"^---\n(.*?)\n---\n", skill_file.read_text(encoding="utf-8"), re.S)
     if not match:
         return {}
     fields = {}
@@ -31,12 +29,8 @@ def frontmatter(skill_file: Path) -> dict[str, str]:
 
 def main() -> int:
     errors = []
-    shared = (
-        {p.name for p in SHARED.iterdir() if p.is_dir()} if SHARED.exists() else set()
-    )
-    claude = (
-        {p.name for p in CLAUDE.iterdir() if p.is_dir()} if CLAUDE.exists() else set()
-    )
+    shared = {p.name for p in SHARED.iterdir() if p.is_dir()} if SHARED.exists() else set()
+    claude = {p.name for p in CLAUDE.iterdir() if p.is_dir()} if CLAUDE.exists() else set()
 
     for name in sorted(shared):
         fields = frontmatter(SHARED / name / "SKILL.md")
@@ -50,9 +44,7 @@ def main() -> int:
             )
 
     for name in sorted(claude - shared):
-        errors.append(
-            f".claude/skills/{name} has no shared skill in .agents/skills/{name}"
-        )
+        errors.append(f".claude/skills/{name} has no shared skill in .agents/skills/{name}")
 
     for name in sorted(claude & shared):
         pointer = (CLAUDE / name / "SKILL.md").read_text(encoding="utf-8")

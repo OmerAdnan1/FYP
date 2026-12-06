@@ -24,7 +24,7 @@ Use with `self-review` for changes touching auth, organization data, uploads, mo
 ## External calls
 - [ ] No fetching of URLs supplied by users or found in documents (SSRF). Fireflies and model providers use fixed base URLs from settings.
 - [ ] Webhooks (Fireflies) verify their signature or secret before doing anything.
-- [ ] httpx calls have timeouts.
+- [ ] HTTP client (httpx2) calls have timeouts.
 
 ## Secrets and logs
 - [ ] No keys, tokens or passwords in code, tests, fixtures or logs. Settings come from the environment.
