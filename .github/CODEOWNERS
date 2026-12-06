@@ -1,10 +1,10 @@
-# Replace with your GitHub usernames. Files listed here need review by the owners named.
-*                    @person-a @person-b
-/contracts/          @person-a @person-b
-/api/migrations/     @person-a @person-b
-/.github/            @person-a @person-b
-/AGENTS.md           @person-a @person-b
-/CLAUDE.md           @person-a @person-b
-/.agents/            @person-a @person-b
-/.claude/            @person-a @person-b
-/docs/plans/modules/ @person-a @person-b
+# Files listed here need review by one of the owners named.
+*                    @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/contracts/          @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/api/migrations/     @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/.github/            @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/AGENTS.md           @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/CLAUDE.md           @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/.agents/            @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/.claude/            @OmerAdnan1 @SyedSaadAsif @KhazinAwan
+/docs/plans/modules/ @OmerAdnan1 @SyedSaadAsif @KhazinAwan

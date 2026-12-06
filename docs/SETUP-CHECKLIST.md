@@ -6,7 +6,7 @@ Everything to set up **before** feature work, so nobody hits avoidable problems 
 1. [ ] Shared team email + password manager ([Accounts](ACCOUNTS-AND-ACCESS.md) #1, #2), 2FA on
 2. [ ] Apply for the GitHub Student Developer Pack (both)
 3. [ ] Repo is **private**, and every member has **Write** access (or both are owners of a GitHub organization)
-4. [ ] Fill the placeholders: `@person-a`/`@person-b` in `.github/CODEOWNERS`, account names in `docs/ACCOUNTS-AND-ACCESS.md`
+4. [x] CODEOWNERS filled in (OmerAdnan1, SyedSaadAsif, KhazinAwan) · [ ] account names in `docs/ACCOUNTS-AND-ACCESS.md`
 5. [ ] Branches: `dev` is the default branch; `main` gets releases only ([process §3](ENGINEERING-PROCESS.md#3-branches-and-commits))
 6. [ ] Branch protection on **both** `main` and `dev`: PR required, 1 approval, CI green (`api`, `web`, `secrets`, `plan`), CODEOWNERS review, no force-push
 7. [ ] Merge settings: squash merge for PRs into `dev`, with the commit message set to "Pull request title and description"; allow merge commits for the `dev` → `main` release PR; delete branches after merge
