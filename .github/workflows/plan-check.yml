@@ -1,0 +1,38 @@
+name: Plan check
+# Every PR links an approved plan (docs/plans/README.md), unless it has the
+# `no-plan` label (small fixes, docs, chores).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PR body links an approved plan
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          if [[ ",$LABELS," == *",no-plan,"* ]]; then
+            echo "no-plan label set: skipping."
+            exit 0
+          fi
+          plan=$(printf '%s' "$BODY" | grep -oE 'Plan: *`?docs/plans/[A-Za-z0-9._/-]+\.md' | grep -oE 'docs/plans/[A-Za-z0-9._/-]+\.md' | head -n 1 || true)
+          if [ -z "$plan" ]; then
+            echo "::error::Add 'Plan: docs/plans/<file>.md' to the PR body, or the no-plan label for a small fix, doc or chore."
+            exit 1
+          fi
+          if [ ! -f "$plan" ]; then
+            echo "::error::$plan is not in this branch. Commit the plan with the code."
+            exit 1
+          fi
+          status=$(grep -m1 -oE '\*\*Status:\*\* *[A-Za-z ]+' "$plan" | sed -E 's/\*\*Status:\*\* *//; s/ *$//')
+          case "$status" in
+            Approved|"In progress"|Done) echo "Plan $plan is $status." ;;
+            *) echo "::error::$plan has Status '$status'. A person must approve it first."; exit 1 ;;
+          esac
