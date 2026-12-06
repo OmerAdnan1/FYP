@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+secrets/
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+# Node
+node_modules/
+.next/
+# Data and outputs (never commit real documents)
+kb/storage/
+*.parquet
+uploads/
+exports/
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
