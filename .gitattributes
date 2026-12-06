@@ -1,0 +1,6 @@
+# Same line endings on every machine (matches .editorconfig), so Windows and
+# macOS/Linux checkouts don't show whole-file diffs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
