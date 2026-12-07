@@ -8,7 +8,7 @@ color:
   foreground: "#1F2933"
 typography:
   base:
-    family: "Arial"
+    family: "Source Sans 3"
   headings:
-    family: "Georgia"
+    family: "Source Sans 3"
     color: primary

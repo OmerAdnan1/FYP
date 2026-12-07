@@ -139,6 +139,9 @@ def _project_file(stamp: Stamp, template_names: set[str]) -> str:
     if "reference.docx" in template_names:
         lines.append("    reference-doc: _template/reference.docx")
     lines += ["  typst:", "    papersize: a4"]
+    if any(name.startswith("fonts/") for name in template_names):
+        # The template's own open fonts, so the PDF looks the same on every machine.
+        lines += ["    font-paths:", "      - _template/fonts"]
     if "page.typ" in template_names:
         lines += ["    template-partials:", "      - _template/page.typ"]
     if "_brand.yml" in template_names:
