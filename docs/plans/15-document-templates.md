@@ -34,7 +34,7 @@ templates/
   starter/v1/               plain template: Quarto defaults + the quorum extension (M2 writes starter@v1 today)
   alpha-tender/v1/          company template, a Quarto format extension named alpha-tender
     template.toml           title = "Alpha tender"
-    _extension.yml          formats: common (quorum shortcodes), docx (reference-doc), typst (partials, brand, fonts)
+    _extension.yml          formats: docx (reference-doc), typst (page.typ partial, mainfont, font-paths)
     reference.docx          Alpha styles, header logo, "Quorum Gap" and "Quorum Input Needed" styles
     reference-draft.docx    the same plus a "DRAFT, NOT APPROVED" header watermark
     typst-template.typ, typst-show.typ   page, colours, footer, watermark, gap and input boxes
@@ -93,7 +93,7 @@ Copies the folder to a temp dir, installs the template, writes status, version, 
 | `scripts/render_document.py` | new | one-command render |
 | `scripts/build_reference_docs.py` | new | builds a template's reference docs (change 11) |
 | `seed/documents/alpha-tender/**`, `seed/documents/alpha-proposal/**` | new | sample documents |
-| `docs/adr/0004-template-storage-and-versions.md` | new | templates in this repo, one folder per version |
+| `docs/adr/0004-document-format-and-rendering.md` | new | Quarto for Word and PDF; templates in this repo, one folder per version |
 | `.github/workflows/ci.yml` | changed | Quarto 1.11.9 setup step (whole team) |
 | `docs/context/codemap.md`, `docs/context/glossary.md` | changed | new folders and terms |
 | root `pyproject.toml` | maybe | pytest paths if `engine/tests` isn't collected |
@@ -157,6 +157,6 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 15. **The logo is paths only** (`logo.svg`, no text), so it never depends on an installed font. The company name next to it is Typst text.
 
 ## Handoff
-- **State:** tasks 1-6 done: spike, `templates.py`, samples, the `quorum` extension, `starter@v1`, `rendering.py`, the render script and `alpha-tender@v1`. 77 tests pass locally (render tests need Quarto). PDFs checked by eye (page images); the Word files are not yet checked by eye.
-- **Next steps:** open the Word outputs in Word and check the header, watermark and styles; task 7 (ADR-0004, codemap, glossary, notes for the contract owner); task 8 (Quarto in CI).
+- **State:** tasks 1-8 done. 77 tests pass locally and in CI (CI installs Quarto 1.11.9, so the render tests run there too). PDFs checked by eye as page images; the Word files are checked by tests (styles, header, watermark) but not yet opened in Word.
+- **Next steps:** (1) open a draft and an approved Word export in Word and check the header, watermark and gap/input styles; add screenshots to PR #16. (2) Tell the contract owner: render status keys are `quorum-status`/`quorum-version`/`quorum-commit` (change 1); `../assets/` is fixed by a filter at render (change 7); templates are `templates/<name>/v<N>/` (ADR-0004). (3) Task 9 once `format_check` is on `dev`. (4) `verify` and `self-review`, then mark the PR ready.
 - **Watch out for:** keep the samples in exactly the layout M2 writes. Render settings are `-M quorum-status/version/commit` (change 1).
