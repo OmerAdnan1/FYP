@@ -734,7 +734,7 @@ requires-dist = [
     { name = "quorum-contracts", editable = "contracts" },
     { name = "quorum-engine", editable = "engine" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
 ]
 
 [[package]]
