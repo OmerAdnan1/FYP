@@ -126,7 +126,9 @@ def test_style_values_are_checked(style: dict):
         template_build._checked_style(good | style)
 
 
-def test_a_template_without_a_header_has_no_header_part(pandoc, tmp_path: Path):
+def test_a_template_without_header_text_still_has_a_header_for_the_watermark(
+    pandoc, tmp_path: Path
+):
     folder = tmp_path / "plain"
     folder.mkdir()
     info = json.loads((TEMPLATES / "starter" / "v1" / "template.json").read_text("utf-8"))
@@ -134,9 +136,35 @@ def test_a_template_without_a_header_has_no_header_part(pandoc, tmp_path: Path):
 
     template_build.build(folder, pandoc)
 
-    names = zipfile.ZipFile(folder / "reference.docx").namelist()
-    assert "word/header1.xml" not in names
-    assert "word/styles.xml" in names
+    header = docx_part((folder / "reference.docx").read_bytes(), "word/header1.xml")
+    assert "<w:t" not in header  # no header text
+    assert "headerReference" in docx_part(
+        (folder / "reference.docx").read_bytes(), "word/document.xml"
+    )
+
+
+@pytest.mark.parametrize("name", ["alpha-tender", "starter"])
+def test_with_watermark_puts_the_text_in_the_header_and_keeps_the_rest(name: str):
+    reference = (TEMPLATES / name / "v1" / "reference.docx").read_bytes()
+
+    marked = template_build.with_watermark(reference, "DRAFT, NOT APPROVED")
+
+    header = docx_part(marked, "word/header1.xml")
+    assert 'string="DRAFT, NOT APPROVED"' in header
+    assert header.count("<v:shape ") == 1
+    original_header = docx_part(reference, "word/header1.xml")
+    assert "DRAFT" not in original_header  # the committed file never carries it
+    for part in ["word/styles.xml", "word/document.xml", "word/footer1.xml"]:
+        assert docx_part(marked, part) == docx_part(reference, part)
+
+
+def test_watermark_text_is_escaped():
+    reference = (TEMPLATES / "starter" / "v1" / "reference.docx").read_bytes()
+
+    marked = template_build.with_watermark(reference, 'A "B" <C> & D')
+
+    header = docx_part(marked, "word/header1.xml")
+    assert 'string="A &quot;B&quot; &lt;C&gt; &amp; D"' in header
 
 
 @needs_quarto

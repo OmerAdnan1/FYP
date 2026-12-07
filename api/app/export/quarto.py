@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from app.config import get_settings
-from app.export import templates
+from app.export import template_build, templates
 
 FORMATS = {"docx": ("docx", "docx"), "pdf": ("typst", "pdf")}  # ours → (Quarto's, extension)
 TIMEOUT_SECONDS = 180
@@ -85,6 +85,12 @@ def render(
     if to not in FORMATS:
         raise ValueError(f"unknown format: {to}")
     quarto_format, extension = FORMATS[to]
+    if stamp.watermark and "reference.docx" in template_files:
+        # Word gets the watermark on every page from the header of its reference document.
+        watermarked = template_build.with_watermark(
+            template_files["reference.docx"], stamp.watermark
+        )
+        template_files = {**template_files, "reference.docx": watermarked}
     with tempfile.TemporaryDirectory(prefix="quorum-render-") as temp:
         folder = Path(temp)
         _write_files(folder, files)

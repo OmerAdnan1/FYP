@@ -40,6 +40,26 @@ _FOOTER_REL = "rIdQuorumFooter"
 _WORD_NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 _REL_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _PART_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml"
+# The watermark is a VML WordArt shape, the same kind Word itself inserts.
+_VML_NS = (
+    'xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"'
+)
+_WORDART_FORMULAS = (
+    "sum #0 0 10800",
+    "prod #0 2 1",
+    "sum 21600 0 @1",
+    "sum 0 0 @2",
+    "sum 21600 0 @3",
+    "if @0 @3 0",
+    "if @0 21600 @1",
+    "if @0 0 @2",
+    "if @0 @4 21600",
+    "mid @5 @6",
+    "mid @8 @5",
+    "mid @7 @8",
+    "mid @6 @7",
+    "sum @6 0 @5",
+)
 
 
 def build(folder: Path, pandoc: Path) -> None:
@@ -78,18 +98,37 @@ def reference_docx(default: bytes, style: dict[str, str], header: str | None) ->
 
     parts["word/theme/theme1.xml"] = _theme(parts["word/theme/theme1.xml"].decode(), style)
     parts["word/styles.xml"] = _styles(parts["word/styles.xml"].decode(), style)
-    parts["word/document.xml"] = _page_setup(parts["word/document.xml"].decode(), header)
-    if header:
-        parts["word/header1.xml"] = _header_xml(header, style["primary"]).encode()
-        parts["word/footer1.xml"] = _footer_xml().encode()
-        parts["word/_rels/document.xml.rels"] = _add_relationships(
-            parts["word/_rels/document.xml.rels"].decode()
-        )
-        parts["[Content_Types].xml"] = _add_content_types(parts["[Content_Types].xml"].decode())
+    parts["word/document.xml"] = _page_setup(parts["word/document.xml"].decode())
+    # Every template has a header part, even with no header text: the DRAFT watermark goes
+    # there at render time (`with_watermark`), so Word shows it on every page.
+    parts["word/header1.xml"] = _header_xml(header, style["primary"]).encode()
+    parts["word/footer1.xml"] = _footer_xml().encode()
+    parts["word/_rels/document.xml.rels"] = _add_relationships(
+        parts["word/_rels/document.xml.rels"].decode()
+    )
+    parts["[Content_Types].xml"] = _add_content_types(parts["[Content_Types].xml"].decode())
+    return _zip(source.namelist(), parts)
 
+
+def with_watermark(reference: bytes, text: str) -> bytes:
+    """A copy of a built reference.docx whose header carries `text` diagonally across every
+    page, like Word's own "DRAFT" watermark. Used for every export that isn't approved."""
+    source = zipfile.ZipFile(io.BytesIO(reference))
+    parts = {name: source.read(name) for name in source.namelist()}
+    if "word/header1.xml" not in parts:
+        raise ValueError("reference.docx has no header part: rebuild it with template_build")
+    # The watermark paragraph goes first in the header, right after its opening tag.
+    start, rest = parts["word/header1.xml"].decode().split("<w:hdr ", 1)
+    tag, body = rest.split(">", 1)
+    header = f"{start}<w:hdr {tag}>{_watermark_xml(text)}{body}"
+    parts["word/header1.xml"] = header.encode()
+    return _zip(source.namelist(), parts)
+
+
+def _zip(order: list[str], parts: dict[str, bytes | str]) -> bytes:
     output = io.BytesIO()
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
-        for name in source.namelist() + sorted(set(parts) - set(source.namelist())):
+        for name in order + sorted(set(parts) - set(order)):
             target.writestr(zipfile.ZipInfo(name, _FIXED_TIME), _as_bytes(parts[name]))
     return output.getvalue()
 
@@ -157,15 +196,13 @@ def _styles(styles: str, style: dict[str, str]) -> bytes:
     return _replace_once(styles, r"</w:styles>", flag + "</w:styles>").encode()
 
 
-def _page_setup(document: str, header: str | None) -> bytes:
+def _page_setup(document: str) -> bytes:
     """A4 pages with 2.2 cm side margins, plus the header and footer references."""
-    references = ""
-    if header:
-        # Pandoc's document.xml already declares the `r:` namespace these use.
-        references = (
-            f'<w:headerReference w:type="default" r:id="{_HEADER_REL}" />'
-            f'<w:footerReference w:type="default" r:id="{_FOOTER_REL}" />'
-        )
+    # Pandoc's document.xml already declares the `r:` namespace these use.
+    references = (
+        f'<w:headerReference w:type="default" r:id="{_HEADER_REL}" />'
+        f'<w:footerReference w:type="default" r:id="{_FOOTER_REL}" />'
+    )
     page = (
         '<w:pgSz w:w="11906" w:h="16838" />'
         '<w:pgMar w:top="1701" w:right="1247" w:bottom="1418" w:left="1247" '
@@ -175,13 +212,40 @@ def _page_setup(document: str, header: str | None) -> bytes:
     return _replace_once(document, r"</w:sectPr>", page + "</w:sectPr>").encode()
 
 
-def _header_xml(text: str, primary: str) -> str:
+def _header_xml(text: str | None, primary: str) -> str:
+    start = f'<?xml version="1.0" encoding="UTF-8"?><w:hdr {_WORD_NS} {_VML_NS}>'
+    if not text:
+        return start + "<w:p />" + "</w:hdr>"
     return (
-        f'<?xml version="1.0" encoding="UTF-8"?><w:hdr {_WORD_NS}>'
-        '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" '
+        start + '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" '
         f'w:color="{primary[1:]}" /></w:pBdr><w:jc w:val="right" /></w:pPr>'
         f'<w:r><w:rPr><w:color w:val="{primary[1:]}" /><w:sz w:val="18" /></w:rPr>'
         f'<w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p></w:hdr>'
+    )
+
+
+def _watermark_xml(text: str) -> str:
+    """Word's WordArt watermark: grey text, rotated, centred on the page, behind the text."""
+    style = (
+        "position:absolute;margin-left:0;margin-top:0;width:470pt;height:90pt;rotation:315;"
+        "z-index:-251657216;mso-position-horizontal:center;"
+        "mso-position-horizontal-relative:margin;mso-position-vertical:center;"
+        "mso-position-vertical-relative:margin"
+    )
+    return (
+        '<w:p><w:pPr><w:spacing w:after="0" /></w:pPr><w:r><w:pict>'
+        '<v:shapetype id="_x0000_t136" coordsize="21600,21600" o:spt="136" adj="10800" '
+        'path="m@7,l@8,m@5,21600l@6,21600e"><v:formulas>'
+        + "".join(f'<v:f eqn="{eqn}" />' for eqn in _WORDART_FORMULAS)
+        + '</v:formulas><v:path textpathok="t" o:connecttype="custom" '
+        'o:connectlocs="@9,0;@10,10800;@11,21600;@12,10800" o:connectangles="270,180,90,0" />'
+        '<v:textpath on="t" fitshape="t" /><o:lock v:ext="edit" text="t" shapetype="t" />'
+        "</v:shapetype>"
+        f'<v:shape id="QuorumWatermark" type="#_x0000_t136" style="{style}" '
+        'o:allowincell="f" fillcolor="#d9d9d9" stroked="f"><v:fill opacity=".6" />'
+        f'<v:textpath style="font-family:&quot;Arial&quot;;font-size:1pt" '
+        f'string="{escape(text, {chr(34): "&quot;"})}" /></v:shape>'
+        "</w:pict></w:r></w:p>"
     )
 
 
