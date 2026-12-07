@@ -1,0 +1,12 @@
+---
+title: "Proposal: Customer support desk for Beta Corp"
+quorum:
+  document_type: business_proposal
+  template: alpha-tender@v1
+toc: true
+number-sections: true
+---
+
+{{< include sections/s-6d2e9b51.qmd >}}
+{{< include sections/s-7f4a1c60.qmd >}}
+{{< include sections/s-8b3e5d74.qmd >}}

@@ -118,7 +118,7 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 ## Tasks
 - [x] 1. Spike on Quarto 1.11.9 with a throwaway document: shared shortcode extension used from a format extension, `custom-style` in DOCX, Typst escaping, `reference-doc` chosen per render, reading `data/inputs.json` from Lua, setting the render status. Record results under "Changes during build". (test: none, findings only)
 - [x] 2. `templates.py` (test: lists `starter@v1` and `alpha-tender@v1`; rejects `../x@v1`, `Alpha@v1`, `x@v0` and unknown refs; install copies into the render dir only)
-- [ ] 3. Sample documents (test: asset names equal their SHA-256 prefix; section keys match their `{#sec-…}` ids and the include lines; input keys valid; one supplied and one missing input)
+- [x] 3. Sample documents (test: asset names equal their SHA-256 prefix; section keys match their `{#sec-…}` ids and the include lines; input keys valid; one supplied and one missing input)
 - [ ] 4. `quorum` extension: gap, input, fingerprint (test: DOCX text has "MISSING:", the value with unit, "INPUT NEEDED"; a value like `**x** #set page()` prints literally)
 - [ ] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
 - [ ] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
@@ -144,8 +144,10 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 4. **The DOCX reference doc is chosen per render** in the temp project's `_quarto.yml` (`format: <name>-docx: reference-doc: _extensions/<name>/reference-draft.docx`). The path is relative to the project folder.
 5. **Confirmed:** `custom-style` works in DOCX (Pandoc creates the style if the reference doc lacks it); the Lua shortcode reads `data/inputs.json` next to `document.qmd` with `pandoc.json.decode`; gap text and input values emitted as `Str` come out escaped in both DOCX and Typst (`**x** #set page()` prints literally).
 6. **The reference docs are built by a script, not by hand.** LibreOffice isn't installed, and a script is easier to review and repeat. `templates/alpha-tender/v1/build_reference_docs.py` (stdlib `zipfile` only) patches Pandoc's default `reference.docx`: Alpha fonts and colours, the Quorum Gap and Input Needed styles, a header with the company name, and the watermark in the draft copy. The header shows the company name as text, not a logo, to avoid image relationships in the XML; the logo appears in the PDF.
+7. **Picture paths are rewritten at render time.** Contract §5.1 writes pictures as `../assets/<name>` (relative to the section file, which suits the editor). Quarto inlines each section into `document.qmd`, so that path breaks rendering: Word silently drops the picture and Typst refuses it ("would escape the project root"). The `quorum` extension gets an `asset-paths.lua` filter that turns `../assets/` into `assets/`, and the renderer turns the filter on. The contract and the stored files stay as they are. Tell the contract owner, because M3's preview has the same problem.
+8. **Include lines** work with or without blank lines between them, so the samples don't depend on how `layout.py` spaces them.
 
 ## Handoff
-- **State:** task 1 (spike) and task 2 (`templates.py`) done. Quarto 1.11.9 installed on this laptop.
-- **Next steps:** task 3 (sample documents), then task 4 (`quorum` extension).
+- **State:** tasks 1-3 done (spike, `templates.py`, samples in `seed/documents/`). Quarto 1.11.9 installed on this laptop.
+- **Next steps:** task 4 (`quorum` extension: gap, input, fingerprint, asset-paths), then task 5.
 - **Watch out for:** keep the samples in exactly the layout M2 writes. Render settings are `-M quorum-status/version/commit` (change 1).

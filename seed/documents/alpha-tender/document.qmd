@@ -1,0 +1,14 @@
+---
+title: "Response to Beta RFP 2026-14"
+quorum:
+  document_type: tender_response
+  template: alpha-tender@v1
+toc: true
+number-sections: true
+---
+
+{{< include sections/s-1f0c2a91.qmd >}}
+{{< include sections/s-2b7d4e03.qmd >}}
+{{< include sections/s-3c9a6f12.qmd >}}
+{{< include sections/s-4e1b8d27.qmd >}}
+{{< include sections/s-5a6c3f48.qmd >}}

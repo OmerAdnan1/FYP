@@ -1,0 +1,16 @@
+{
+  "monthly_fee": {
+    "value": "850,000",
+    "unit": "PKR per month",
+    "source_note": "Rate card approved by the Alpha sales director, Dec 2026",
+    "supplied_by": "00000000-0000-4000-8000-00000000a001",
+    "supplied_at": "2026-12-07T11:00:00Z"
+  },
+  "agent_count": {
+    "value": "",
+    "unit": "agents",
+    "source_note": null,
+    "supplied_by": null,
+    "supplied_at": null
+  }
+}

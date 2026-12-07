@@ -1,0 +1,28 @@
+## Pricing {#sec-4e1b8d27}
+
+The monthly price per seat is {{< input price_per_seat >}}. The platform goes live on
+{{< input go_live_date >}}.
+
+The total cost for the contract term follows @eq-total:
+
+$$
+C = p \times n \times m
+$$ {#eq-total}
+
+where $p$ is the price per seat, $n$ the number of seats and $m$ the number of months.
+
++------------------+------------------------------+
+| Item             | Included                     |
++==================+==============================+
+| Platform licence | Yes, for every seat          |
++------------------+------------------------------+
+| Training         | Two workshops per office     |
++------------------+------------------------------+
+| Support          | Working hours, Monday-Friday |
++------------------+------------------------------+
+
+: What the price includes {#tbl-included}
+
+::: {.callout-warning}
+Prices exclude sales tax, which is added at the rate in force on the invoice date.
+:::
