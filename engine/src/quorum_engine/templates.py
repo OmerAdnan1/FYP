@@ -57,11 +57,11 @@ def list_templates(templates_dir: Path) -> list[Template]:
 def get_template(templates_dir: Path, template_id: str) -> Template:
     match = TEMPLATE_REF.fullmatch(template_id)
     if match is None:
-        raise BadTemplateRef(template_id)
+        raise BadTemplateRef(f"not a template ref (expected <name>@v<N>): {template_id!r}")
     name, version = match.group("name"), int(match.group("version"))
     folder = templates_dir / name / f"v{version}"
     if not (folder / "template.toml").is_file():
-        raise UnknownTemplate(template_id)
+        raise UnknownTemplate(f"unknown template: {template_id}")
     return _load(folder, name, version)
 
 

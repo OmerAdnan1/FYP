@@ -89,7 +89,9 @@ Copies the folder to a temp dir, installs the template, writes status, version, 
 | `templates/starter/v1/*`, `templates/alpha-tender/v1/*` | new | templates, plus a README on how the .docx files were made |
 | `engine/src/quorum_engine/templates.py` | new | template lookup and install |
 | `engine/tests/test_templates.py`, `test_samples.py`, `test_render.py` | new | render tests skip when Quarto is missing |
+| `engine/src/quorum_engine/rendering.py` | new | render a document folder (change 9) |
 | `scripts/render_document.py` | new | one-command render |
+| `scripts/build_reference_docs.py` | new | builds a template's reference docs (change 11) |
 | `seed/documents/alpha-tender/**`, `seed/documents/alpha-proposal/**` | new | sample documents |
 | `docs/adr/0004-template-storage-and-versions.md` | new | templates in this repo, one folder per version |
 | `.github/workflows/ci.yml` | changed | Quarto 1.11.9 setup step (whole team) |
@@ -119,8 +121,8 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 - [x] 1. Spike on Quarto 1.11.9 with a throwaway document: shared shortcode extension used from a format extension, `custom-style` in DOCX, Typst escaping, `reference-doc` chosen per render, reading `data/inputs.json` from Lua, setting the render status. Record results under "Changes during build". (test: none, findings only)
 - [x] 2. `templates.py` (test: lists `starter@v1` and `alpha-tender@v1`; rejects `../x@v1`, `Alpha@v1`, `x@v0` and unknown refs; install copies into the render dir only)
 - [x] 3. Sample documents (test: asset names equal their SHA-256 prefix; section keys match their `{#sec-…}` ids and the include lines; input keys valid; one supplied and one missing input)
-- [ ] 4. `quorum` extension: gap, input, fingerprint (test: DOCX text has "MISSING:", the value with unit, "INPUT NEEDED"; a value like `**x** #set page()` prints literally)
-- [ ] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
+- [x] 4. `quorum` extension: gap, input, fingerprint (test: DOCX text has "MISSING:", the value with unit, "INPUT NEEDED"; a value like `**x** #set page()` prints literally)
+- [x] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
 - [ ] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
 - [ ] 7. ADR-0004, codemap and glossary; send the `<name>/v<N>/` detail to the contract owner for §5.3
 - [ ] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
@@ -146,8 +148,13 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 6. **The reference docs are built by a script, not by hand.** LibreOffice isn't installed, and a script is easier to review and repeat. `templates/alpha-tender/v1/build_reference_docs.py` (stdlib `zipfile` only) patches Pandoc's default `reference.docx`: Alpha fonts and colours, the Quorum Gap and Input Needed styles, a header with the company name, and the watermark in the draft copy. The header shows the company name as text, not a logo, to avoid image relationships in the XML; the logo appears in the PDF.
 7. **Picture paths are rewritten at render time.** Contract §5.1 writes pictures as `../assets/<name>` (relative to the section file, which suits the editor). Quarto inlines each section into `document.qmd`, so that path breaks rendering: Word silently drops the picture and Typst refuses it ("would escape the project root"). The `quorum` extension gets an `asset-paths.lua` filter that turns `../assets/` into `assets/`, and the renderer turns the filter on. The contract and the stored files stay as they are. Tell the contract owner, because M3's preview has the same problem.
 8. **Include lines** work with or without blank lines between them, so the samples don't depend on how `layout.py` spaces them.
+9. **The render logic is an engine module, `quorum_engine/rendering.py`** (`render_document`, `find_quarto`), with `scripts/render_document.py` as a thin command line on top. M3 imports it instead of copying a script, and the tests call it directly.
+10. **The renderer copies only the content** (`document.qmd`, `sections/`, `data/`, `assets/`) and writes its own `_quarto.yml` (execution off, `filters: [quorum]`, and for a Word draft `reference-draft.docx`). A stored `_quarto.yml`, `_extensions/` or Lua file in a document folder is ignored, so a document can't turn on code or filters (rule 6; tested). A template without `reference-draft.docx` can't render a Word draft: the renderer refuses instead of leaving out the watermark.
+11. **The reference-doc builder is shared:** `scripts/build_reference_docs.py <template folder>` reads a `[docx]` table in `template.toml` (fonts, two colours, header text). The brand goes into the Office theme (fonts, accent and link colours), which Pandoc's default styles already use. The output is byte-for-byte repeatable (fixed zip times).
+12. **Typst watermark at 40pt, never hyphenated.** At 54pt it wrapped onto two lines on A4.
+13. **Note for no-network rendering (M3, D2-4):** Quarto's Typst output imports `@preview/fontawesome` for callout icons. `quarto render` uses the copy bundled with Quarto (no download seen), but a bare `typst compile` downloads it. Check this again inside the no-network container.
 
 ## Handoff
-- **State:** tasks 1-3 done (spike, `templates.py`, samples in `seed/documents/`). Quarto 1.11.9 installed on this laptop.
-- **Next steps:** task 4 (`quorum` extension: gap, input, fingerprint, asset-paths), then task 5.
+- **State:** tasks 1-5 done: spike, `templates.py`, samples, the `quorum` extension, `starter@v1`, `rendering.py` and the render script. 66 tests pass locally (render tests need Quarto). Quarto 1.11.9 installed on this laptop.
+- **Next steps:** task 6 (`alpha-tender@v1`: brand, Source Sans 3 font, logo, reference docs via `scripts/build_reference_docs.py`, `page.typ`). Then the ADR, context docs and CI.
 - **Watch out for:** keep the samples in exactly the layout M2 writes. Render settings are `-M quorum-status/version/commit` (change 1).
