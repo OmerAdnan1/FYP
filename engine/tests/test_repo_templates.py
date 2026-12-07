@@ -16,8 +16,15 @@ def word_part(path: Path, name: str) -> str:
         return docx.read(name).decode("utf-8")
 
 
-def test_repo_ships_the_starter_template() -> None:
-    assert "starter@v1" in {t.template_id for t in REPO_TEMPLATES}
+def test_repo_ships_the_starter_and_alpha_templates() -> None:
+    assert {"starter@v1", "alpha-tender@v1"} <= {t.template_id for t in REPO_TEMPLATES}
+
+
+def test_alpha_template_bundles_its_font_and_licence() -> None:
+    fonts = TEMPLATES_DIR / "alpha-tender" / "v1" / "fonts"
+    for name in ["Regular", "It", "Bold", "BoldIt"]:
+        assert (fonts / f"SourceSans3-{name}.ttf").is_file(), name
+    assert "SIL Open Font License" in (fonts / "OFL.md").read_text(encoding="utf-8")
 
 
 def test_shared_extension_has_the_shortcodes_and_filters() -> None:

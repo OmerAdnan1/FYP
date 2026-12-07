@@ -14,6 +14,7 @@ REPO = Path(__file__).resolve().parents[2]
 TEMPLATES = REPO / "templates"
 SAMPLES = REPO / "seed" / "documents"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
+TEMPLATE_IDS = ["starter@v1", "alpha-tender@v1"]
 
 try:
     QUARTO = rendering.find_quarto(os.environ.get("QUARTO_PATH"))
@@ -127,18 +128,30 @@ def test_docx_prints_version_and_commit_when_given(tmp_path: Path) -> None:
     assert f"Version v2 · {COMMIT}" in docx_text(output)
 
 
-def test_draft_docx_has_the_watermark_and_approved_does_not(tmp_path: Path) -> None:
-    draft = render(SAMPLES / "alpha-tender", tmp_path / "draft", status="draft")
-    approved = render(SAMPLES / "alpha-tender", tmp_path / "approved", status="approved")
+@pytest.mark.parametrize("template", TEMPLATE_IDS)
+def test_draft_docx_has_the_watermark_and_approved_does_not(template: str, tmp_path: Path) -> None:
+    draft = render(SAMPLES / "alpha-tender", tmp_path / "d", template_id=template, status="draft")
+    approved = render(
+        SAMPLES / "alpha-tender", tmp_path / "a", template_id=template, status="approved"
+    )
 
     assert "DRAFT, NOT APPROVED" in docx_part(draft, "word/header1.xml")
     assert "DRAFT, NOT APPROVED" not in docx_part(approved, "word/header1.xml")
 
 
+def test_alpha_docx_carries_the_company_header(tmp_path: Path) -> None:
+    output = render(SAMPLES / "alpha-proposal", tmp_path, template_id="alpha-tender@v1")
+
+    assert "Alpha Ltd" in docx_part(output, "word/header1.xml")
+
+
 @pytest.mark.parametrize("status", ["draft", "approved"])
 @pytest.mark.parametrize("sample", ["alpha-tender", "alpha-proposal"])
-def test_samples_render_to_pdf(sample: str, status: str, tmp_path: Path) -> None:
-    output = render(SAMPLES / sample, tmp_path, output_format="pdf", status=status)
+@pytest.mark.parametrize("template", TEMPLATE_IDS)
+def test_samples_render_to_pdf(template: str, sample: str, status: str, tmp_path: Path) -> None:
+    output = render(
+        SAMPLES / sample, tmp_path, template_id=template, output_format="pdf", status=status
+    )
 
     assert output.read_bytes().startswith(b"%PDF")
 

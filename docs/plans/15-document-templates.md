@@ -38,7 +38,7 @@ templates/
     reference.docx          Alpha styles, header logo, "Quorum Gap" and "Quorum Input Needed" styles
     reference-draft.docx    the same plus a "DRAFT, NOT APPROVED" header watermark
     typst-template.typ, typst-show.typ   page, colours, footer, watermark, gap and input boxes
-    _brand.yml, logo.svg, fonts/ (Source Sans 3, SIL OFL, with OFL.txt)
+    logo.svg, fonts/ (Source Sans 3 regular, italic, bold, bold italic; SIL OFL, with OFL.md)
 ```
 - **Versions:** one folder per version (`<name>/v<N>/`). A published version folder is never edited; a change is a new `v<N+1>` folder, so `quorum.template: alpha-tender@v1` always means the same look.
 - **Template ref:** `^[a-z][a-z0-9-]{0,63}@v[1-9][0-9]*$`, checked before it ever becomes a path.
@@ -123,7 +123,7 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 - [x] 3. Sample documents (test: asset names equal their SHA-256 prefix; section keys match their `{#sec-…}` ids and the include lines; input keys valid; one supplied and one missing input)
 - [x] 4. `quorum` extension: gap, input, fingerprint (test: DOCX text has "MISSING:", the value with unit, "INPUT NEEDED"; a value like `**x** #set page()` prints literally)
 - [x] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
-- [ ] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
+- [x] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
 - [ ] 7. ADR-0004, codemap and glossary; send the `<name>/v<N>/` detail to the contract owner for §5.3
 - [ ] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
 - [ ] 9. When the format check is on `dev`: both samples return no problems
@@ -153,8 +153,10 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 11. **The reference-doc builder is shared:** `scripts/build_reference_docs.py <template folder>` reads a `[docx]` table in `template.toml` (fonts, two colours, header text). The brand goes into the Office theme (fonts, accent and link colours), which Pandoc's default styles already use. The output is byte-for-byte repeatable (fixed zip times).
 12. **Typst watermark at 40pt, never hyphenated.** At 54pt it wrapped onto two lines on A4.
 13. **Note for no-network rendering (M3, D2-4):** Quarto's Typst output imports `@preview/fontawesome` for callout icons. `quarto render` uses the copy bundled with Quarto (no download seen), but a bare `typst compile` downloads it. Check this again inside the no-network container.
+14. **No `_brand.yml`.** Quarto reads a brand file at project level, not from a format extension, and it doesn't style Word. The brand lives in two readable places instead: the `[docx]` table in `template.toml` (Word, through the reference-doc builder) and `page.typ` (PDF: colours, logo header, heading rules). The font is set with `mainfont` and `font-paths: [fonts]` in `_extension.yml`; Source Sans 3 is embedded in the PDF (checked).
+15. **The logo is paths only** (`logo.svg`, no text), so it never depends on an installed font. The company name next to it is Typst text.
 
 ## Handoff
-- **State:** tasks 1-5 done: spike, `templates.py`, samples, the `quorum` extension, `starter@v1`, `rendering.py` and the render script. 66 tests pass locally (render tests need Quarto). Quarto 1.11.9 installed on this laptop.
-- **Next steps:** task 6 (`alpha-tender@v1`: brand, Source Sans 3 font, logo, reference docs via `scripts/build_reference_docs.py`, `page.typ`). Then the ADR, context docs and CI.
+- **State:** tasks 1-6 done: spike, `templates.py`, samples, the `quorum` extension, `starter@v1`, `rendering.py`, the render script and `alpha-tender@v1`. 77 tests pass locally (render tests need Quarto). PDFs checked by eye (page images); the Word files are not yet checked by eye.
+- **Next steps:** open the Word outputs in Word and check the header, watermark and styles; task 7 (ADR-0004, codemap, glossary, notes for the contract owner); task 8 (Quarto in CI).
 - **Watch out for:** keep the samples in exactly the layout M2 writes. Render settings are `-M quorum-status/version/commit` (change 1).

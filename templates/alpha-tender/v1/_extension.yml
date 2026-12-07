@@ -1,0 +1,16 @@
+title: Alpha tender
+author: Quorum
+version: 1.0.0
+quarto-required: ">=1.11.0"
+contributes:
+  formats:
+    docx:
+      # The renderer switches to reference-draft.docx (with the watermark) for drafts.
+      reference-doc: reference.docx
+    typst:
+      mainfont: "Source Sans 3"
+      font-paths:
+        - fonts
+      section-numbering: "1.1.1"
+      template-partials:
+        - page.typ
