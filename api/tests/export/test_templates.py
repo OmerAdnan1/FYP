@@ -87,7 +87,11 @@ def test_committed_styles_match_template_json(pandoc, tmp_path: Path, name: str)
     committed = TEMPLATES / name / "v1"
     # Compare the files inside the .docx: zlib compresses the same parts to different bytes
     # on different machines (Windows laptops, Linux CI).
-    assert docx_parts(folder / "reference.docx") == docx_parts(committed / "reference.docx")
+    built_parts = docx_parts(folder / "reference.docx")
+    committed_parts = docx_parts(committed / "reference.docx")
+    assert built_parts.keys() == committed_parts.keys()
+    for part, data in built_parts.items():
+        assert data == committed_parts[part], part  # names the part that differs
     # Git may check text files out with CRLF line endings on Windows.
     built_brand = (folder / "_brand.yml").read_text(encoding="utf-8").splitlines()
     assert built_brand == (committed / "_brand.yml").read_text(encoding="utf-8").splitlines()

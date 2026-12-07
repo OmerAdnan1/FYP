@@ -94,7 +94,9 @@ def brand_yml(style: dict[str, str]) -> str:
 def reference_docx(default: bytes, style: dict[str, str], header: str | None) -> bytes:
     """Pandoc's default reference.docx with this template's look."""
     source = zipfile.ZipFile(io.BytesIO(default))
-    parts = {name: source.read(name) for name in source.namelist()}
+    # Pandoc's Windows build stores these XML parts with CRLF line ends, its Linux build with
+    # LF. Use LF, so the same template.json gives the same reference.docx on every machine.
+    parts = {name: _lf_line_ends(name, source.read(name)) for name in source.namelist()}
 
     parts["word/theme/theme1.xml"] = _theme(parts["word/theme/theme1.xml"].decode(), style)
     parts["word/styles.xml"] = _styles(parts["word/styles.xml"].decode(), style)
@@ -131,6 +133,12 @@ def _zip(order: list[str], parts: dict[str, bytes | str]) -> bytes:
         for name in order + sorted(set(parts) - set(order)):
             target.writestr(zipfile.ZipInfo(name, _FIXED_TIME), _as_bytes(parts[name]))
     return output.getvalue()
+
+
+def _lf_line_ends(name: str, data: bytes) -> bytes:
+    if name.endswith((".xml", ".rels")):
+        return data.replace(b"\r\n", b"\n")
+    return data
 
 
 def _checked_style(style: dict[str, str]) -> dict[str, str]:
