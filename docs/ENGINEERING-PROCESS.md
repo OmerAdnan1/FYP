@@ -7,7 +7,7 @@ How the team plans, builds, reviews and ships Quorum. Applies to everyone, inclu
 - **Every piece of work is an Issue** before anyone codes it. Title says the outcome ("Version history screen"), body has *what*, *done when*, and the report refs (FR, UC, NFR).
 - **One Project board** (GitHub Projects) with columns: Backlog → Ready → In progress → In review → Done.
 - **Labels:** `module:documentation`, `module:meeting`, `module:memory`, `type:feature`, `type:bug`, `type:chore`, `type:docs`, `priority:must/should/could` (report MoSCoW), `no-plan`, `report-impact`.
-- **Milestones** = the phases in `documentation-two-person-split.md` (Phase 0, 1, 2, 3, 4). A milestone closes at its sync point.
+- **Milestones** = the phases in the module plans' "Phases and Issues" tables (Phase 0, 1, 2, 3, 4). A milestone closes at its sync point.
 - **Assignee** = the one person who owns it. Nobody starts an Issue assigned to someone else without asking.
 - **Plans before code.** Every module gets a module plan and every feature Issue a feature plan in `docs/plans/` ([how](plans/README.md)), approved by a person before building. Small fixes, docs and chores skip the plan and get the `no-plan` label.
 
@@ -34,7 +34,7 @@ How the team plans, builds, reviews and ships Quorum. Applies to everyone, inclu
 - Open a PR into `dev` as soon as there is something to look at; a Draft PR holding only the plan is the normal start. Link the Issue (`Closes #12`) and the plan (`Plan: docs/plans/12-....md`); the Plan check fails without it unless the PR has `no-plan`.
 - Fill the PR template: what changed, how it was tested, screenshots for UI, AI use.
 - **One approval from another team member** and **green CI** before merge. Squash-merge, so `dev` has one commit per Issue.
-- Review within one working day. The reviewer checks: does it do what the Issue says, are there tests, any secrets or real data, does it follow the report rules (G-1 to G-22 in the module plan).
+- Review within one working day. The reviewer checks: does it do what the Issue says, are there tests, any secrets or real data, does it follow the report rules (1 to 9 in `AGENTS.md`).
 - Changes to `contracts/`, database migrations, CI, module plans, or the agent setup (`AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`) need the whole team: every other member approves (CODEOWNERS requests their reviews; GitHub enforces one, the team rule is all).
 
 ## 5. Definition of Done

@@ -1,22 +1,24 @@
 version: 2
-# Weekly dependency updates, one grouped PR per ecosystem. The `no-plan`
-# label lets the Plan check pass (version bumps don't need a plan).
+# Weekly dependency updates. Minor and patch updates come as one grouped PR per
+# ecosystem; each major update gets its own PR, so one breaking upgrade can't
+# block the safe ones. The `no-plan` label lets the Plan check pass (version
+# bumps don't need a plan).
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule: { interval: "weekly" }
     labels: ["no-plan", "type:chore"]
     groups:
-      actions: { patterns: ["*"] }
+      actions: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: "uv"
     directory: "/"
     schedule: { interval: "weekly" }
     labels: ["no-plan", "type:chore"]
     groups:
-      python: { patterns: ["*"] }
+      python: { patterns: ["*"], update-types: ["minor", "patch"] }
   - package-ecosystem: "npm"
     directory: "/web"
     schedule: { interval: "weekly" }
     labels: ["no-plan", "type:chore"]
     groups:
-      web: { patterns: ["*"] }
+      web: { patterns: ["*"], update-types: ["minor", "patch"] }
