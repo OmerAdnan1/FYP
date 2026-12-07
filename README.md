@@ -13,7 +13,7 @@ Team: [@OmerAdnan1](https://github.com/OmerAdnan1) · [@SyedSaadAsif](https://gi
 | Git | version control (on Windows it also gives Git Bash, which Claude Code needs) | https://git-scm.com |
 | Docker Desktop | runs PostgreSQL and Qdrant locally | https://www.docker.com/products/docker-desktop |
 | uv | Python and its packages (installs Python 3.12 for you) | https://docs.astral.sh/uv/getting-started/installation/ |
-| Node.js LTS | the web app | https://nodejs.org |
+| Node.js (version in `.nvmrc`) | the web app | https://nodejs.org, or `nvm install` in the repo |
 | GitHub CLI `gh` | Issues and PRs from the terminal (agents use it too) | https://cli.github.com, then `gh auth login` |
 | pre-commit | formats, lints and scans for secrets before each commit | `uv tool install pre-commit` |
 
@@ -109,6 +109,8 @@ More detail, and optional add-ons (Matt Pocock's skills, Ponytail): [docs/contex
 | CI says `uv.lock` is out of date | Run `uv lock`, then commit `uv.lock` |
 | The **Plan check** fails on your PR | Add `Plan: docs/plans/<file>.md` to the PR body (plan must be Approved), or the `no-plan` label for small fixes |
 | Claude Code doesn't show the skills | Start `claude` from the repo folder, not a parent folder |
+| WSL: `docker` says it can't connect to `/var/run/docker.sock` | In Docker Desktop turn on Settings → Resources → WSL Integration for your distro, then restart Docker Desktop **while Ubuntu is running** (whale icon → Restart). Needed again if Ubuntu restarts and the error comes back |
+| WSL: `npm`/`node` is the Windows one (path starts with `/mnt/c/`) | Install Node inside WSL with [nvm](https://github.com/nvm-sh/nvm), then `nvm install` in the repo (reads `.nvmrc`) |
 
 ## Repo map
 
