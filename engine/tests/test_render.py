@@ -19,6 +19,8 @@ TEMPLATE_IDS = ["starter@v1", "alpha-tender@v1"]
 try:
     QUARTO = rendering.find_quarto(os.environ.get("QUARTO_PATH"))
 except rendering.QuartoUnavailable:
+    if os.environ.get("CI") == "true":
+        raise  # CI installs Quarto; a missing one must fail the run, not skip it
     pytest.skip("Quarto is not installed", allow_module_level=True)
 
 

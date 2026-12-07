@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - name: Install Quarto (renders documents, ADR-0004; keep in step with the README)
+        uses: quarto-dev/quarto-actions/setup@v2
+        with: { version: "1.11.9" }
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked --all-packages
       - name: Lint

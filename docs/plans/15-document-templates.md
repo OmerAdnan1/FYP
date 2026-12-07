@@ -125,7 +125,7 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 - [x] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
 - [x] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
 - [x] 7. ADR-0004, codemap and glossary; send the `<name>/v<N>/` detail to the contract owner for §5.3
-- [ ] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
+- [x] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
 - [ ] 9. When the format check is on `dev`: both samples return no problems
 
 ## Test plan
