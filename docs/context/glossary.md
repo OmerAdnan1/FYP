@@ -16,6 +16,10 @@ Domain terms, as the report and the code use them. Add a term when an Issue, the
 | Supported / Partial / Conflict / Gap | The only claim states. Gap = not supported after at most two regenerations. |
 | Uncertain | The extra claim state used by the Meeting module. |
 | Missing input | A price, date or quantity found only in documents. It stays missing until a person supplies a current value. |
+| Input placeholder | `{{< input key >}}` in a section. Prints the value a person supplied in `data/inputs.json`, or a highlighted "INPUT NEEDED". This is how a missing input appears in a document. |
+| Gap placeholder | `{{< gap "what is missing" >}}` in a section. Prints a highlighted "MISSING: …" box. A claim in state Gap becomes one; a version with any gap can't be approved. |
+| Template ref | `<name>@v<N>`, for example `alpha-tender@v1`: one exact version of a company template in `templates/<name>/v<N>/`. A document records it so it always renders the same way. |
+| Reference doc | The Word file (`reference.docx`) whose styles Pandoc copies into every Word export. Each template has a second one, `reference-draft.docx`, with the "DRAFT, NOT APPROVED" watermark. |
 | Suggestion | A proposed change the system offers. Only a person accepts it. |
 | Job | A row in the PostgreSQL Job table for long work, polled by a worker. Max 3 attempts. |
 | Alpha / Beta | The synthetic demo organizations in `seed/`. The only data allowed. |

@@ -14,6 +14,7 @@ Team: [@OmerAdnan1](https://github.com/OmerAdnan1) · [@SyedSaadAsif](https://gi
 | Docker Desktop | runs PostgreSQL and Qdrant locally | https://www.docker.com/products/docker-desktop |
 | uv | Python and its packages (installs Python 3.12 for you) | https://docs.astral.sh/uv/getting-started/installation/ |
 | Node.js (version in `.nvmrc`) | the web app | https://nodejs.org, or `nvm install` in the repo |
+| Quarto 1.11.9 (bundles Pandoc and Typst) | renders documents to Word and PDF ([ADR-0004](docs/adr/0004-document-format-and-rendering.md)) | `winget install --id Posit.Quarto --version 1.11.9`, or https://quarto.org/docs/download/ |
 | GitHub CLI `gh` | Issues and PRs from the terminal (agents use it too) | https://cli.github.com, then `gh auth login` |
 | pre-commit | formats, lints and scans for secrets before each commit | `uv tool install pre-commit` |
 
