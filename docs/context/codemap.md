@@ -19,8 +19,7 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
 | `engine/src/quorum_engine/tables.py`, `sequences.py` | Tables from Pandoc's tree and their cell-by-cell compare; longest common subsequence | `tables_in()`, `compare_tables()`, `common_pairs()` |
 | `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
-| `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ` + logo | `uv run python -m app.export.template_build <folder>` (from `api/`) |
-| `seed/documents/alpha-tender/` | Hand-written example document | |
+| `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ`, logo and `fonts/` (open fonts) | `uv run python -m app.export.template_build <folder>` (from `api/`) |
 | `web/app/documents/` | Document list, the version editor (CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
 | `web/e2e/`, `web/playwright.config.ts` | Playwright end-to-end test of the review loop (starts API + web) | `npm run e2e` |
 | `web/lib/` | API client, generated API types, preview, table paste, Job polling, word diff | `api.ts` |
@@ -33,7 +32,7 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
 | `kb/` | Existing Agentic-RAG knowledge base (to be imported), reached only through the Memory API | |
 | `seed/` | Synthetic Alpha/Beta demo data | |
-| `seed/documents/` | Sample documents in the document layout (Alpha tender, Alpha proposal); test input for rendering and other modules | |
+| `seed/documents/` | Sample documents in exactly the version store's layout (Alpha tender, Alpha proposal); test input for rendering and other modules | `api/tests/export/test_samples.py` |
 | `docker-compose.yml` | Local PostgreSQL 17 and Qdrant | `docker compose up -d` |
 | `docs/plans/` | Module and feature plans | `docs/plans/README.md` |
 | `.agents/skills/` | Agent workflows (plan, build, verify, review, PR, handoff…) | one `SKILL.md` per folder |

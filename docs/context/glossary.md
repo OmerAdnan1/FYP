@@ -19,7 +19,7 @@ Domain terms, as the report and the code use them. Add a term when an Issue, the
 | Input placeholder | `{{< input key >}}` in a section. Prints the value a person supplied in `data/inputs.json`, or a highlighted "INPUT NEEDED". This is how a missing input appears in a document. |
 | Gap placeholder | `{{< gap "what is missing" >}}` in a section. Prints a highlighted "MISSING: …" box. A claim in state Gap becomes one; a version with any gap can't be approved. |
 | Template ref | `<name>@v<N>`, for example `alpha-tender@v1`: one exact version of a company template in `templates/<name>/v<N>/`. A document records it so it always renders the same way. |
-| Reference doc | The Word file (`reference.docx`) whose styles Pandoc copies into every Word export. Each template has a second one, `reference-draft.docx`, with the "DRAFT, NOT APPROVED" watermark. |
+| Reference doc | The Word file (`reference.docx`) whose styles, header and footer Pandoc copies into every Word export. Built from `template.json` by `app.export.template_build`; for an unapproved export the renderer adds the watermark to a copy's header. |
 | Suggestion | A proposed change the system offers. Only a person accepts it. |
 | Job | A row in the PostgreSQL Job table for long work, polled by a worker. Max 3 attempts. |
 | Alpha / Beta | The synthetic demo organizations in `seed/`. The only data allowed. |

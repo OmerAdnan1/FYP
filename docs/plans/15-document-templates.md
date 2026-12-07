@@ -126,7 +126,7 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 - [x] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
 - [x] 7. ADR-0004, codemap and glossary; send the `<name>/v<N>/` detail to the contract owner for §5.3
 - [x] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
-- [ ] 9. When the format check is on `dev`: both samples return no problems
+- [x] 9. When the format check is available (PR #17): both samples return no problems (`api/tests/export/test_samples.py`)
 
 ## Test plan
 - Automated: `uv run pytest engine/tests` (render tests run when Quarto is installed), ruff, the `verify` skill.
@@ -155,8 +155,14 @@ None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashli
 13. **Note for no-network rendering (M3, D2-4):** Quarto's Typst output imports `@preview/fontawesome` for callout icons. `quarto render` uses the copy bundled with Quarto (no download seen), but a bare `typst compile` downloads it. Check this again inside the no-network container.
 14. **No `_brand.yml`.** Quarto reads a brand file at project level, not from a format extension, and it doesn't style Word. The brand lives in two readable places instead: the `[docx]` table in `template.toml` (Word, through the reference-doc builder) and `page.typ` (PDF: colours, logo header, heading rules). The font is set with `mainfont` and `font-paths: [fonts]` in `_extension.yml`; Source Sans 3 is embedded in the PDF (checked).
 15. **The logo is paths only** (`logo.svg`, no text), so it never depends on an installed font. The company name next to it is Typst text.
+16. **One design for both PRs: #17's renderer and templates win (decided by OmerAdnan1, 2026-12-07).** PR #17 (version control, #18) built the same pieces a second way and wires them into the export Job and cache. This branch now builds on #17 and keeps only what #17 lacked:
+    - Word watermark on every page: every built `reference.docx` has a header part, and `quarto.render` uses `template_build.with_watermark()` on a copy for any export that isn't approved ("DRAFT, NOT APPROVED" or "SUPERSEDED"). Before, Word only had a banner on page 1.
+    - The proposal sample (`seed/documents/alpha-proposal/`), now in exactly #17's layout (`assets/` paths, starter template), and `api/tests/export/test_samples.py` for both samples (layout, format check, render).
+    - ADR-0004 rewritten for the shared design; glossary, codemap, architecture and seed README updated.
+    - Removed as duplicates of #17: `quorum_engine/templates.py` and `rendering.py`, `scripts/render_document.py` and `build_reference_docs.py`, the format-extension templates (`template.toml`, `_extension.yml`, `reference-draft.docx`), the `gap`/`input`/`fingerprint`/`asset-paths`/`typst-definitions` Lua files, this branch's tender sample, and their tests. Changes 1-4, 6-11 and 14 above describe that removed code.
+    - Moved to #17 because its CI needed them: the Quarto CI step, and the bundled Source Sans 3 font for `alpha-tender@v1` (Linux CI has no Georgia or Arial).
 
 ## Handoff
-- **State:** tasks 1-8 done. 77 tests pass locally and in CI (CI installs Quarto 1.11.9, so the render tests run there too). PDFs checked by eye as page images; the Word files are checked by tests (styles, header, watermark) but not yet opened in Word.
-- **Next steps:** (1) open a draft and an approved Word export in Word and check the header, watermark and gap/input styles; add screenshots to PR #16. (2) Tell the contract owner: render status keys are `quorum-status`/`quorum-version`/`quorum-commit` (change 1); `../assets/` is fixed by a filter at render (change 7); templates are `templates/<name>/v<N>/` (ADR-0004). (3) Task 9 once `format_check` is on `dev`. (4) `verify` and `self-review`, then mark the PR ready.
-- **Watch out for:** keep the samples in exactly the layout M2 writes. Render settings are `-M quorum-status/version/commit` (change 1).
+- **State:** all 9 tasks done, rebuilt on PR #17 (change 16). Merge #17 first; this PR's base is `Document-version-control` until then, so its diff shows only M1's additions. Export, template and sample tests pass locally with Quarto 1.11.9 and a PostgreSQL database.
+- **Next steps:** (1) open a draft and an approved Word export in Word and check the watermark on every page; add screenshots to the PR. (2) After #17 merges, change this PR's base to `dev`.
+- **Watch out for:** the Word watermark is VML WordArt in the header (what Word itself writes); LibreOffice shows it too, Google Docs may not. `reference.docx` files are built by `app.export.template_build`, never edited by hand.
