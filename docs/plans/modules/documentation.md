@@ -175,6 +175,6 @@ Exact versions and APIs are checked against current docs in each feature plan.
 ## Changes during build
 
 ## Handoff
-- **State:** plan drafted, waiting for team approval. No code yet.
-- **Next steps:** team reviews and approves; create the Issues from the table; install Quarto; start D0-1 with its feature plan.
-- **Watch out for:** confirm the Fig 4.1 states against the report before D1-3.
+- **State (2026-12-07):** PR #17 builds D0-1, D1-1 to D1-6, D2-1, D2-2 (no evidence appendix yet), D2-3, D2-5, D2-6, D3-1 and D4-3. 315 Python tests and 21 web tests pass; migrations 0001-0005 apply cleanly. Not built: D2-4 (render isolation), D3-2 (AI writer), D3-3 (charts), D4-1 (suggestions), D4-2 (second template), D4-4 (full demo flow).
+- **Next steps:** team approves this plan; merge PR #17, then PR #16 (Quarto in CI, Word watermark on every page, the proposal sample, ADR-0004); open Issues for the rows not built yet.
+- **Watch out for:** confirm the Fig 4.1 states against the report. On Supabase use the session pooler (5432) and turn the Data API off (contract section 11). A version with "INPUT NEEDED" can still be approved; decide whether missing inputs should block approval like gaps do.

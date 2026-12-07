@@ -344,7 +344,7 @@ new draft: from Returned or Approved only → a new Draft (number + 1, based_on 
 | `version_events` | id, org_id, version_id, event (`create`, `submit`, `approve`, `return_for_changes`, `supersede`, `new_draft`), from_state, to_state, user_id, created_at |
 | `edit_events` | id, org_id, version_id, commit_sha, kind (table in 4.3), section_key, user_id, created_at |
 
-Row-level security is on for every table, with no policies. That blocks Supabase's public API; the app connects as the table owner. New tables do the same (see migration `0001`).
+Row-level security is on for every table, with no policies. That blocks Supabase's public API; the app connects as the table owner. New tables do the same (see migration `0001`). Alembic's own `alembic_version` table has no RLS, so turn the Data API off in the Supabase dashboard (Project settings → Data API): the app never uses it.
 
 ### 6.3 HTTP API
 
@@ -631,7 +631,7 @@ apply_changes(db, repos_dir, user, version_id, *, expected_head,
 
 | Environment variable | Default | Meaning |
 |---|---|---|
-| `DATABASE_URL` | local PostgreSQL | Supabase: the session pooler on port 5432, `?sslmode=require` |
+| `DATABASE_URL` | local PostgreSQL | Supabase: the session pooler on port 5432, `?sslmode=require`. Never the transaction pooler (6543). Each process keeps at most 5 connections (`app/db.py`), because the pooler's client limit is shared by everyone |
 | `USE_FAKES` | `true` | Fake Memory, checker and model calls |
 | `DEV_LOGIN` | `false` | Enables the dev login routes. Local and demo only |
 | `SESSION_SECRET` | — | Required when `DEV_LOGIN` is off |
