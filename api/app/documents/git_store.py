@@ -3,6 +3,8 @@
 Layout of refs:
 - `refs/heads/draft`: the editable draft. One commit per save.
 - `refs/tags/v{N}`: a submitted version. A tag is created once and never moved (rule 2).
+- `refs/heads/main`: the approved version, and nothing else. It moves only when a reviewer
+  approves a version, so edits never reach `main` until a person approved them.
 
 Callers build the repo path from the database row (`{org_id}/{document_id}.git`),
 never from request input, and hold a database lock on the version row while
@@ -19,6 +21,7 @@ from pygit2.enums import FileMode
 
 DRAFT = "draft"
 _DRAFT_REF = "refs/heads/draft"
+_MAIN_REF = "refs/heads/main"
 _EMAIL_DOMAIN = "users.quorum.invalid"  # commit emails carry the user id, not a real address
 
 
@@ -169,6 +172,28 @@ def start_draft(path: Path, *, from_version: int) -> str:
     return target
 
 
+def publish_approved(path: Path, *, version_number: int) -> str:
+    """Point `main` at tag `v{N}`, the version a reviewer just approved. Returns its SHA.
+
+    `main` is set, not merged: it always equals the one approved version, even when that
+    version was drafted from an older one. Safe to repeat.
+    """
+    repo = _open(path)
+    target = tag_target(path, version_number)
+    if target is None:
+        raise NotFound(tag_name(version_number))
+    repo.references.create(_MAIN_REF, target, force=True)
+    # Tools that open the repo show the approved document by default.
+    repo.set_head(_MAIN_REF)
+    return target
+
+
+def approved_head(path: Path) -> str | None:
+    """SHA that `main` points to, or None before anything was approved."""
+    ref = _open(path).references.get(_MAIN_REF)
+    return str(ref.target) if ref else None
+
+
 def tag_target(path: Path, version_number: int) -> str | None:
     ref = _open(path).references.get(f"refs/tags/{tag_name(version_number)}")
     return str(ref.target) if ref else None
@@ -177,6 +202,34 @@ def tag_target(path: Path, version_number: int) -> str | None:
 def verify_tag(path: Path, version_number: int, expected_sha: str) -> bool:
     """True when tag `v{N}` points to the SHA recorded in PostgreSQL."""
     return tag_target(path, version_number) == expected_sha
+
+
+def version_tags(path: Path) -> dict[int, str]:
+    """Every `v{N}` tag in the repo: version number → SHA."""
+    repo = _open(path)
+    tags = {}
+    for name in repo.references:
+        number = name.removeprefix("refs/tags/v")
+        if name.startswith("refs/tags/v") and number.isdigit():
+            tags[int(number)] = str(repo.references[name].target)
+    return tags
+
+
+def undo_submit(path: Path, *, version_number: int) -> str:
+    """Put a failed submit back: the draft branch returns at tag `v{N}`, and the tag goes.
+
+    Only for a submit whose database commit never happened (the nightly reconcile checks
+    that under a row lock). Returns the draft head.
+    """
+    repo = _open(path)
+    if repo.references.get(_DRAFT_REF) is not None:
+        raise DraftExists(str(path))
+    target = tag_target(path, version_number)
+    if target is None:
+        raise NotFound(tag_name(version_number))
+    repo.references.create(_DRAFT_REF, target)
+    repo.references.delete(f"refs/tags/{tag_name(version_number)}")
+    return target
 
 
 # --- helpers ---------------------------------------------------------------

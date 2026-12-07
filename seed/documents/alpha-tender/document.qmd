@@ -1,0 +1,21 @@
+---
+title: "Response to Beta RFP 2026-14"
+subtitle: "Onboarding services"
+quorum:
+  document_type: tender_response
+  template: alpha-tender@v1
+toc: true
+number-sections: true
+---
+
+{{< include sections/s-1a2b3c4d.qmd >}}
+
+{{< include sections/s-2b3c4d5e.qmd >}}
+
+{{< include sections/s-3c4d5e6f.qmd >}}
+
+{{< include sections/s-4d5e6f70.qmd >}}
+
+{{< include sections/s-5e6f7081.qmd >}}
+
+{{< include sections/s-6f708192.qmd >}}

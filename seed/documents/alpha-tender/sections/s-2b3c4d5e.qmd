@@ -1,0 +1,10 @@
+## Delivery approach {#sec-2b3c4d5e}
+
+We work in four steps, each with a named owner and a clear exit test (@fig-approach).
+
+![Alpha's four-step delivery approach](assets/img-7014de5140d83787.png){#fig-approach width=90%}
+
+1. **Discover**: interview each Beta department and agree the onboarding journeys.
+2. **Set up**: configure the platform, roles and single sign-on.
+3. **Train**: train Beta's managers first, so they can support their teams.
+4. **Go live**: switch on department by department, with Alpha on call.

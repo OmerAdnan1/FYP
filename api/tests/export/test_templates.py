@@ -1,0 +1,179 @@
+"""Company templates: finding them, who may use them, and their Word and PDF styles."""
+
+import io
+import json
+import shutil
+import uuid
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from app.auth.seed import ALPHA_ID, BETA_ID
+from app.config import REPO_ROOT
+from app.export import quarto, template_build, templates
+
+TEMPLATES = REPO_ROOT / "templates"
+EXAMPLE = REPO_ROOT / "seed" / "documents" / "alpha-tender"
+
+try:
+    QUARTO = quarto.find_quarto()
+except quarto.RenderFailed:
+    QUARTO = None
+
+needs_quarto = pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
+
+
+def docx_part(data: bytes, name: str) -> str:
+    return zipfile.ZipFile(io.BytesIO(data)).read(name).decode()
+
+
+def test_load_reads_owner_and_document_types():
+    alpha = templates.load(TEMPLATES, "alpha-tender@v1")
+
+    assert alpha.organization_id == ALPHA_ID
+    assert alpha.document_types == ("tender_response",)
+    assert alpha.usable_by(ALPHA_ID)
+    assert not alpha.usable_by(BETA_ID)
+
+
+def test_the_starter_is_usable_by_any_organization():
+    starter = templates.load(TEMPLATES, templates.STARTER)
+
+    assert starter.usable_by(ALPHA_ID) and starter.usable_by(BETA_ID)
+
+
+@pytest.mark.parametrize(
+    "ref", ["alpha-tender@v9", "../alpha-tender@v1", "alpha-tender", "Alpha@v1", "x@v0", ""]
+)
+def test_unknown_or_malformed_references_are_refused(ref: str):
+    with pytest.raises(templates.TemplateNotFound):
+        templates.load(TEMPLATES, ref)
+
+
+def test_pick_gives_an_organization_its_own_template():
+    assert templates.pick(TEMPLATES, ALPHA_ID, "tender_response") == "alpha-tender@v1"
+    assert templates.pick(TEMPLATES, ALPHA_ID, "proposal") == templates.STARTER
+    assert templates.pick(TEMPLATES, BETA_ID, "tender_response") == templates.STARTER
+
+
+def test_pick_takes_the_newest_version(tmp_path: Path):
+    shutil.copytree(TEMPLATES / "alpha-tender", tmp_path / "alpha-tender")
+    shutil.copytree(tmp_path / "alpha-tender" / "v1", tmp_path / "alpha-tender" / "v2")
+
+    assert templates.pick(tmp_path, ALPHA_ID, "tender_response") == "alpha-tender@v2"
+
+
+def test_template_files_leave_out_template_json():
+    names = set(templates.files(templates.load(TEMPLATES, "alpha-tender@v1")))
+
+    assert names == {"_brand.yml", "reference.docx", "page.typ", "logo.svg"}
+
+
+@pytest.mark.parametrize("name", ["alpha-tender", "starter"])
+def test_committed_styles_match_template_json(pandoc, tmp_path: Path, name: str):
+    # _brand.yml and reference.docx are built files: nobody edits them by hand.
+    folder = tmp_path / name
+    shutil.copytree(TEMPLATES / name / "v1", folder)
+
+    template_build.build(folder, pandoc)
+
+    committed = TEMPLATES / name / "v1"
+    assert (folder / "reference.docx").read_bytes() == (committed / "reference.docx").read_bytes()
+    # Git may check text files out with CRLF line endings on Windows.
+    built_brand = (folder / "_brand.yml").read_text(encoding="utf-8").splitlines()
+    assert built_brand == (committed / "_brand.yml").read_text(encoding="utf-8").splitlines()
+
+
+def test_reference_docx_carries_the_look(pandoc):
+    data = (TEMPLATES / "alpha-tender" / "v1" / "reference.docx").read_bytes()
+
+    theme = docx_part(data, "word/theme/theme1.xml")
+    assert 'typeface="Georgia"' in theme and 'typeface="Arial"' in theme
+    assert 'val="0B5E6B"' in theme
+    assert 'w:styleId="QuorumFlag"' in docx_part(data, "word/styles.xml")
+    assert "Alpha · Tender response" in docx_part(data, "word/header1.xml")
+    assert 'w:w="11906"' in docx_part(data, "word/document.xml")  # A4
+
+
+@pytest.mark.parametrize(
+    "style",
+    [
+        {"primary": "red"},
+        {"primary": '#000000"/><evil/>'},
+        {"body_font": "Arial</w:t>"},
+        {"heading_font": 'x"\nbrand: evil'},
+    ],
+)
+def test_style_values_are_checked(style: dict):
+    good = {
+        "primary": "#0B5E6B",
+        "secondary": "#C46A12",
+        "text": "#1F2933",
+        "body_font": "Arial",
+        "heading_font": "Georgia",
+    }
+
+    with pytest.raises(ValueError):
+        template_build._checked_style(good | style)
+
+
+def test_a_template_without_a_header_has_no_header_part(pandoc, tmp_path: Path):
+    folder = tmp_path / "plain"
+    folder.mkdir()
+    info = json.loads((TEMPLATES / "starter" / "v1" / "template.json").read_text("utf-8"))
+    (folder / "template.json").write_text(json.dumps(info), encoding="utf-8")
+
+    template_build.build(folder, pandoc)
+
+    names = zipfile.ZipFile(folder / "reference.docx").namelist()
+    assert "word/header1.xml" not in names
+    assert "word/styles.xml" in names
+
+
+@needs_quarto
+def test_the_example_renders_in_alpha_style_in_word():
+    alpha = templates.load(TEMPLATES, "alpha-tender@v1")
+
+    docx = quarto.render(
+        quarto.read_folder(EXAMPLE),
+        to="docx",
+        stamp=quarto.Stamp(state="approved", version="v1", sha="b" * 40),
+        template_files=templates.files(alpha),
+        extensions_dir=TEMPLATES / "_extensions",
+        quarto=QUARTO,
+    )
+
+    assert "Alpha · Tender response" in docx_part(docx, "word/header1.xml")
+    assert 'typeface="Georgia"' in docx_part(docx, "word/theme/theme1.xml")
+    assert "QuorumFlag" in docx_part(docx, "word/document.xml")  # INPUT NEEDED is styled
+
+
+@needs_quarto
+def test_the_example_renders_in_alpha_style_as_pdf():
+    alpha = templates.load(TEMPLATES, "alpha-tender@v1")
+
+    pdf = quarto.render(
+        quarto.read_folder(EXAMPLE),
+        to="pdf",
+        stamp=quarto.Stamp(state="draft", version="draft v1", sha="b" * 40),
+        template_files=templates.files(alpha),
+        extensions_dir=TEMPLATES / "_extensions",
+        quarto=QUARTO,
+    )
+
+    assert pdf.startswith(b"%PDF")
+    assert b"Georgia" in pdf  # the heading font from _brand.yml is embedded
+
+
+def test_an_unknown_owner_id_is_read_as_a_uuid(tmp_path: Path):
+    folder = tmp_path / "other" / "v1"
+    folder.mkdir(parents=True)
+    owner = uuid.uuid4()
+    (folder / "template.json").write_text(
+        json.dumps({"organization_id": str(owner), "document_types": ["report"]}),
+        encoding="utf-8",
+    )
+
+    assert templates.load(tmp_path, "other@v1").organization_id == owner
+    assert templates.pick(tmp_path, owner, "report") == "other@v1"

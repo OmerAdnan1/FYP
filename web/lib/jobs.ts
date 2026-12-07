@@ -1,0 +1,59 @@
+import type { components } from "./api-types";
+
+export type Job = components["schemas"]["JobOut"];
+
+type WaitOptions = {
+  /** Called after every check, so the screen can say why it is still waiting. */
+  onProgress?: (job: Job) => void;
+  intervalMs?: number;
+  timeoutMs?: number;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Checks a background Job until it has finished (succeeded or failed) and returns it.
+ * Throws if it is still running after `timeoutMs`; the Job itself keeps going.
+ */
+export async function waitForJob(
+  fetchJob: () => Promise<Job>,
+  {
+    onProgress,
+    intervalMs = 1500,
+    timeoutMs = 5 * 60_000,
+    sleep = wait,
+  }: WaitOptions = {},
+): Promise<Job> {
+  for (let waited = 0; ; waited += intervalMs) {
+    const job = await fetchJob();
+    onProgress?.(job);
+    if (job.state === "succeeded" || job.state === "failed") {
+      return job;
+    }
+    if (waited >= timeoutMs) {
+      throw new Error("The job is taking too long. Try again later.");
+    }
+    await sleep(intervalMs);
+  }
+}
+
+/** A sentence for the user about a Job's error code (codes never contain document text). */
+export function jobErrorMessage(code: string | null): string {
+  switch (code) {
+    case "render_failed":
+      return "The export could not be rendered.";
+    case "quarto_missing":
+      return "The export tool (Quarto) is not installed on the server.";
+    case "version_not_found":
+      return "This version no longer exists.";
+    case "template_missing":
+    case "template_not_allowed":
+      return "This document's company template is not available.";
+    case "worker_lost":
+      return "The export stopped unexpectedly.";
+    default:
+      return "The job failed.";
+  }
+}

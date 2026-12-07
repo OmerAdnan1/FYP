@@ -26,6 +26,18 @@ Quorum drafts professional documents (tender response first, then a business pro
 | New Issue D2-1: Job table and worker | Rendering and generation are Jobs (rule 7), and the Job table doesn't exist yet |
 | Tag integrity check on read moves to Phase 1 (D1-3) | The spec says "on every read"; only the nightly cleanup stays in Phase 4 |
 | States: Draft, Submitted, Approved, Returned, Superseded | Chosen 2026-12-07 as the reading of Fig 4.1; the report isn't in the repo. Check against the report before D1-3 |
+| Pictures are written `assets/<name>`, not `../assets/<name>` | Quarto's `include` pastes each section into `document.qmd`, so paths are relative to it; Typst refuses `../` as outside the project (found 2026-12-07) |
+| Each repo has a `main` branch that holds only the approved version | Asked for 2026-12-07: unapproved edits stay on `draft`; `main` is set to the tag at approval |
+| Render cache key is `(org_id, commit_sha, template_ref, format, state)`, not `(sha, template, format)` | Approving or superseding a version changes its watermark but not its commit, so the state must be in the key (found 2026-12-07) |
+| D2-2 is split: render Job, cache, stamp and download now; evidence appendix with M5, section HTML preview later | The appendix needs claims (M5) and the browser preview already covers editing; D2-3 template comes next |
+| Templates are folders in this repo, `templates/<name>/v<N>/` (ref `<name>@v<N>`), not their own Git repo | Open question 4, decided 2026-12-07 as the simplest: versions are new folders and a released one never changes. A template names its owner organization; another organization's is refused |
+| One `template.json` per template; `_brand.yml` and `reference.docx` are built from it (`app.export.template_build`) | Quarto's brand.yml styles Typst (PDF) but not Word, so Word's styles are built from the same values |
+| The PDF page layout is a `page.typ` partial (header, logo, footer), not a whole Typst custom format | It keeps Quarto's own template and only changes the page; Quarto's brand logo uses the page background, which the DRAFT watermark needs |
+| Review comments are anchored by section key + start/end (UTF-16 units) on the submitted version; the quoted words are read from Git | Submitted text never changes, so the anchor stays exact, and no document text goes into PostgreSQL |
+| Compare details are grouped per section (`tables`, `pictures`, `values`, `gaps_*`) plus a top-level `inputs` list, not separate top-level lists | The screen shows them per section; decided 2026-12-07 |
+| Value changes are found by pattern (amounts, %, dates, durations including number words, numbers), paired by kind | Simple and explainable; ids, shortcodes and picture names are ignored |
+| Nightly reconcile is a command run by the server's scheduler, not a Job | It works across all organizations and needs no user; Jobs run as a user |
+| Charts and claim states in compare wait for D3-3 and M5 | Neither exists yet |
 
 ## Components
 | Component | Folder | Owner | Talks to |
@@ -148,7 +160,8 @@ Exact versions and APIs are checked against current docs in each feature plan.
 1. **Quarto, Docker and CI.** Neither is installed on this laptop yet. CI needs Quarto (official setup action) for the format check and render tests. D2-4 needs Docker.
 2. **Fig 4.1 states** were chosen without the report at hand. Check them before D1-3.
 3. **Windows paths and pygit2.** The repos live on disk, outside OneDrive sync, to avoid lock conflicts. `DOCUMENT_REPOS_DIR` is a setting.
-4. **Templates as their own Git repo** (spec section 9) versus a folder in this repo with a version in `template.yml`. Decide in the D2-3 feature plan.
+4. **Templates as their own Git repo** (spec section 9) versus a folder in this repo. Decided at D2-3: a folder per version in this repo (see Changes from the spec).
+9. **Template fonts** (Arial, Georgia, Calibri) must be installed where Quarto runs. Without them Typst falls back to its own fonts with a warning. The D2-4 container must install them, or the templates move to open fonts.
 5. **Requirement extraction (FR-13/14)** for tender outlines belongs to the engine. Until it exists, the outline comes from the template only.
 6. **Model for the demo** (spec open point 3): Ollama or fakes in development, credits for the demo run.
 7. **Who designs the company template** (spec open point 2): about a day of work.

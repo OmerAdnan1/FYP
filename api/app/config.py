@@ -2,7 +2,9 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
+from fastapi import Depends
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -15,8 +17,32 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
     web_origin: str = "http://localhost:3000"  # the only origin allowed by CORS
+    # Dev login: pick a seeded user with no password. Local development and the demo only.
+    dev_login: bool = False
+    # Signs the session cookie. Required unless dev_login is on (then a fixed dev value is used).
+    session_secret: str | None = None
+    # One bare Git repo per document lives here. Keep it outside synced folders (OneDrive).
+    document_repos_dir: Path = Path.home() / ".quorum" / "document-repos"
+    # Pandoc for the format check. Unset: the one on PATH or the one bundled with Quarto.
+    pandoc_path: Path | None = None
+    # Quarto for rendering Word and PDF. Unset: the one on PATH or the default install.
+    quarto_path: Path | None = None
+    # Quorum's Quarto extension (gap and input shortcodes) and, later, company templates.
+    templates_dir: Path = REPO_ROOT / "templates"
+    # Finished Word and PDF exports. Keep it outside synced folders (OneDrive).
+    render_dir: Path = Path.home() / ".quorum" / "renders"
+    # Nightly `git bundle` backups of every document repo, one folder per day.
+    backup_dir: Path = Path.home() / ".quorum" / "backups"
+    backup_keep_days: int = 7
 
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def get_repos_dir() -> Path:
+    return get_settings().document_repos_dir
+
+
+ReposDir = Annotated[Path, Depends(get_repos_dir)]

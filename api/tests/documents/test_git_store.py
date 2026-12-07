@@ -176,3 +176,71 @@ def test_verify_tag_detects_a_mismatch(repo: Path):
     assert git_store.verify_tag(repo, 1, head) is True
     assert git_store.verify_tag(repo, 1, "0" * 40) is False
     assert git_store.verify_tag(repo, 2, head) is False
+
+
+def _save(repo: Path, text: bytes) -> str:
+    return git_store.commit_changes(
+        repo,
+        expected_head=git_store.draft_head(repo),
+        changes={"sections/s-4f1c.qmd": text},
+        author=ALICE,
+        message="edit: Timeline",
+    )
+
+
+def test_main_does_not_exist_until_a_version_is_approved(repo: Path):
+    _save(repo, b"## Timeline\n\nEdited.\n")
+    git_store.submit(repo, version_number=1, expected_head=git_store.draft_head(repo))
+
+    assert git_store.approved_head(repo) is None
+
+
+def test_approving_points_main_at_the_version_and_edits_stay_on_draft(repo: Path):
+    v1 = git_store.submit(repo, version_number=1, expected_head=git_store.draft_head(repo))
+
+    assert git_store.publish_approved(repo, version_number=1) == v1
+    git_store.start_draft(repo, from_version=1)
+    _save(repo, b"## Timeline\n\nWork in progress.\n")
+
+    assert git_store.approved_head(repo) == v1
+    assert git_store.read_files(repo, "main") == FILES
+
+
+def test_approving_a_later_version_moves_main(repo: Path):
+    git_store.submit(repo, version_number=1, expected_head=git_store.draft_head(repo))
+    git_store.publish_approved(repo, version_number=1)
+    git_store.start_draft(repo, from_version=1)
+    _save(repo, b"## Timeline\n\nVersion two.\n")
+    v2 = git_store.submit(repo, version_number=2, expected_head=git_store.draft_head(repo))
+
+    git_store.publish_approved(repo, version_number=2)
+
+    assert git_store.approved_head(repo) == v2
+    assert git_store.publish_approved(repo, version_number=2) == v2  # safe to repeat
+
+
+def test_publishing_a_missing_version_fails(repo: Path):
+    with pytest.raises(git_store.NotFound):
+        git_store.publish_approved(repo, version_number=7)
+
+
+def test_version_tags_lists_only_version_tags(repo: Path):
+    head = git_store.draft_head(repo)
+    git_store.submit(repo, version_number=1, expected_head=head)
+    git_store._open(repo).references.create("refs/tags/release", head)
+
+    assert git_store.version_tags(repo) == {1: head}
+
+
+def test_undo_submit_brings_the_draft_back_and_drops_the_tag(repo: Path):
+    head = git_store.draft_head(repo)
+    git_store.submit(repo, version_number=1, expected_head=head)
+
+    assert git_store.undo_submit(repo, version_number=1) == head
+    assert git_store.draft_head(repo) == head
+    assert git_store.tag_target(repo, 1) is None
+
+
+def test_undo_submit_refuses_when_a_draft_exists(repo: Path):
+    with pytest.raises(git_store.DraftExists):
+        git_store.undo_submit(repo, version_number=1)

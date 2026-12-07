@@ -1,0 +1,6 @@
+## Team {#sec-4d5e6f70}
+
+A delivery lead, two platform engineers and one trainer work on Beta's rollout for its
+whole length[^team]. The delivery lead is Beta's single point of contact.
+
+[^team]: Named team members are confirmed at contract signature.
