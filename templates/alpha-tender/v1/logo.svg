@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Alpha Ltd mark (synthetic demo brand): a navy tile with a white "A" and an amber bar. -->
-  <rect width="64" height="64" rx="12" fill="#1B365D"/>
-  <path fill="#FFFFFF" fill-rule="evenodd"
-        d="M32 10 L52 50 H42.5 L38.6 41.5 H25.4 L21.5 50 H12 Z M28.6 34.5 H35.4 L32 26.8 Z"/>
-  <rect x="12" y="53" width="40" height="3.5" rx="1.75" fill="#E6A028"/>
+  <!-- Synthetic logo for the demo company Alpha: a rounded square with a peak. -->
+  <rect x="0" y="0" width="64" height="64" rx="12" fill="#0B5E6B"/>
+  <path d="M14 50 L32 14 L50 50 L41 50 L32 31 L23 50 Z" fill="#FFFFFF"/>
+  <rect x="25" y="40" width="14" height="5" fill="#C46A12"/>
 </svg>

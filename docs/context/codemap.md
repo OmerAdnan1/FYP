@@ -2,22 +2,33 @@
 
 Where things live. Update it in the same PR that adds or moves a folder, entry point or major module (`update-context` skill).
 
-_Last checked: 2026-12-07 (document templates, Issue #15)._
+_Last checked: 2026-12-07 (Documentation module through D2-2). Full module contract: `docs/contract.md`._
 
 | Path | What | Entry point |
 |---|---|---|
 | `pyproject.toml`, `uv.lock` | uv workspace for all Python code; ruff and pytest config | run Python commands from the repo root |
-| `api/app/` | FastAPI app, one folder per feature (`health/` so far) | `api/app/main.py` (`uv run uvicorn app.main:app`) |
+| `api/app/` | FastAPI app, one folder per feature | `api/app/main.py` (`uv run uvicorn app.main:app`) |
+| `api/app/auth/` | Organizations, users, session cookie, dev login, `CurrentUser` | `uv run python -m app.auth.seed` (seed users) |
+| `api/app/documents/git_store.py` | The only code that opens document Git repos (draft branch, `vN` tags, `main` = approved) | |
+| `api/app/documents/`, `api/app/versions/` | Documents, versions, state machine, sections, pictures, routes | `versions/service.py` |
+| `api/app/compare/` | Compare two versions: sections added, removed, moved, renamed, edited | `sections.py` (`compare()`), `GET /versions/{a}/compare/{b}` |
+| `api/app/review/` | Review comments anchored to exact words; the version a reviewer last decided on | `GET/POST /versions/{id}/comments`, `GET /versions/{id}/last-reviewed` |
+| `api/app/maintenance/` | Nightly reconcile (failed submits, orphan repos, tag check) and `git bundle` backups | `uv run python -m app.maintenance.reconcile` (from `api/`) |
+| `api/app/jobs/` | Background Jobs table and worker | `uv run python -m app.jobs.worker` (from `api/`) |
+| `api/app/export/` | Quarto render (Word, PDF, DRAFT stamp), templates, render Job, cache, download | `quarto.py` (also a CLI), `templates.py` |
+| `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
+| `engine/src/quorum_engine/tables.py`, `sequences.py` | Tables from Pandoc's tree and their cell-by-cell compare; longest common subsequence | `tables_in()`, `compare_tables()`, `common_pairs()` |
+| `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
+| `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ` + logo | `uv run python -m app.export.template_build <folder>` (from `api/`) |
+| `seed/documents/alpha-tender/` | Hand-written example document | |
+| `web/app/documents/` | Document list, the version editor (CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
+| `web/e2e/`, `web/playwright.config.ts` | Playwright end-to-end test of the review loop (starts API + web) | `npm run e2e` |
+| `web/lib/` | API client, generated API types, preview, table paste, Job polling, word diff | `api.ts` |
 | `api/app/config.py` | Settings from env vars / `.env` | `get_settings()` |
 | `api/app/db.py` | SQLAlchemy engine, `Base`, `DbSession` dependency | |
 | `api/migrations/` | Alembic migrations (whole team approves) | `cd api && uv run alembic upgrade head` |
 | `api/tests/` | API tests (pytest, `TestClient`) | `uv run pytest` |
-| `engine/src/quorum_engine/` | AI and document logic with no web code: requirement extraction, drafting, claim checker, suggestions (to come) | |
-| `engine/src/quorum_engine/templates.py` | Find company templates by ref (`alpha-tender@v1`) and copy one into a render folder | `get_template()`, `install_template()` |
-| `engine/src/quorum_engine/rendering.py` | Render a document folder to DOCX or PDF with Quarto, in a temporary copy; draft watermark | `render_document()` |
-| `templates/` | Company templates, one folder per version (`<name>/v<N>/`, never edited once published), and the shared `quorum` Quarto extension (`gap`, `input` shortcodes and render filters) in `templates/_extensions/quorum/` | ADR-0004 |
-| `scripts/render_document.py` | Render a document folder by hand | `uv run python scripts/render_document.py seed/documents/alpha-tender --to pdf` |
-| `scripts/build_reference_docs.py` | Build a template's Word `reference.docx` and `reference-draft.docx` from its `template.toml` | `uv run python scripts/build_reference_docs.py templates/alpha-tender/v1` |
+| `engine/src/quorum_engine/` | Format check (built); requirement extraction, drafting, claim checker, suggestions (to come) | |
 | `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes; empty so far) | |
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
 | `kb/` | Existing Agentic-RAG knowledge base (to be imported), reached only through the Memory API | |

@@ -1,16 +1,12 @@
 {
   "price_per_seat": {
-    "value": "1200",
-    "unit": "PKR per seat per month",
-    "source_note": "Pricing sheet approved by finance, Nov 2026",
-    "supplied_by": "00000000-0000-4000-8000-00000000a001",
-    "supplied_at": "2026-12-07T10:15:00Z"
+    "value": "1,200",
+    "unit": "PKR",
+    "source_note": "Alpha price list 2026, approved by finance (synthetic)",
+    "supplied_by": "00000000-0000-4000-8000-00000000a101",
+    "supplied_at": "2026-12-07T10:00:00Z"
   },
-  "go_live_date": {
-    "value": null,
-    "unit": null,
-    "source_note": null,
-    "supplied_by": null,
-    "supplied_at": null
+  "setup_fee": {
+    "value": null
   }
 }

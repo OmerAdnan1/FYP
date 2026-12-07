@@ -1,1 +1,60 @@
 @import "tailwindcss";
+
+/* The rough document preview (markdown-it output). */
+.preview {
+  @apply text-sm leading-6;
+}
+.preview h2 {
+  @apply mt-6 mb-2 text-lg font-semibold;
+}
+.preview h3 {
+  @apply mt-4 mb-2 font-semibold;
+}
+.preview h4 {
+  @apply mt-3 mb-1 font-medium;
+}
+.preview p,
+.preview ul,
+.preview ol,
+.preview table,
+.preview blockquote {
+  @apply my-2;
+}
+.preview ul {
+  @apply list-disc pl-6;
+}
+.preview ol {
+  @apply list-decimal pl-6;
+}
+.preview table {
+  @apply border-collapse;
+}
+.preview th,
+.preview td {
+  @apply border px-2 py-1;
+}
+.preview blockquote {
+  @apply border-l-4 pl-3 text-gray-600;
+}
+.preview img {
+  @apply max-w-full;
+}
+.preview a {
+  @apply underline;
+}
+.preview code {
+  @apply rounded bg-gray-100 px-1;
+}
+
+/* Gaps and missing inputs say what they are in text, not by colour alone. */
+.quorum-gap,
+.quorum-input-needed,
+.quorum-blocked {
+  @apply rounded bg-amber-100 px-1 font-medium text-amber-900;
+}
+.quorum-input {
+  @apply rounded bg-blue-50 px-1;
+}
+.quorum-pagebreak {
+  @apply block border-t border-dashed text-center text-xs text-gray-500;
+}

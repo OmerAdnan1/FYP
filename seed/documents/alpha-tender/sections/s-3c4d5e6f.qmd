@@ -1,0 +1,18 @@
+## Onboarding timeline {#sec-3c4d5e6f}
+
+Alpha completes onboarding within six weeks of contract signature (@tbl-plan).
+
+| Phase    | Weeks | Owner        |
+|----------|------:|--------------|
+| Discover |     1 | Alpha        |
+| Set up   |     2 | Alpha        |
+| Train    |     2 | Alpha + Beta |
+| Go live  |     1 | Beta         |
+
+: Onboarding plan {#tbl-plan}
+
+The phases add up to six weeks (@eq-total):
+
+$$
+1 + 2 + 2 + 1 = 6
+$$ {#eq-total}

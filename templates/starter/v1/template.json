@@ -1,0 +1,14 @@
+{
+  "name": "Starter",
+  "description": "Plain look for any organization until it has its own template.",
+  "organization_id": null,
+  "document_types": [],
+  "header": null,
+  "style": {
+    "primary": "#1F3A5F",
+    "secondary": "#5B6B7F",
+    "text": "#1A1A1A",
+    "body_font": "Calibri",
+    "heading_font": "Calibri"
+  }
+}

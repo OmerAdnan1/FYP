@@ -17,6 +17,7 @@ Team: [@OmerAdnan1](https://github.com/OmerAdnan1) · [@SyedSaadAsif](https://gi
 | Quarto 1.11.9 (bundles Pandoc and Typst) | renders documents to Word and PDF ([ADR-0004](docs/adr/0004-document-format-and-rendering.md)) | `winget install --id Posit.Quarto --version 1.11.9`, or https://quarto.org/docs/download/ |
 | GitHub CLI `gh` | Issues and PRs from the terminal (agents use it too) | https://cli.github.com, then `gh auth login` |
 | pre-commit | formats, lints and scans for secrets before each commit | `uv tool install pre-commit` |
+| Quarto 1.11.9 | Word and PDF exports, and the Pandoc that checks every save | `winget install --id Posit.Quarto --version 1.11.9`, or https://quarto.org/docs/download/ |
 
 ## 2. Get the project running
 
@@ -25,6 +26,7 @@ git clone https://github.com/OmerAdnan1/FYP.git && cd FYP   # you land on dev
 cp .env.example .env              # add your own keys; keep USE_FAKES=true (no paid model calls)
 pre-commit install                # once per clone
 docker compose up -d              # PostgreSQL + Qdrant (Docker Desktop must be running)
+                                  # or Supabase: DATABASE_URL = the session pooler, port 5432 (docs/contract.md section 11)
 uv sync                           # Python for api, engine, contracts
 
 # terminal 1: API → http://localhost:8000/docs
