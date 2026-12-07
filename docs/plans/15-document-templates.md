@@ -1,0 +1,144 @@
+# Plan: M1 Document format and templates: shortcodes, company template v1, samples (#15)
+
+- **Status:** Approved
+- **Issue:** #15 (Jira KAN-3) · **Module plan:** [docs/plans/modules/documentation.md](modules/documentation.md) (on branch `Document-version-control` until it merges)
+- **Branch:** `feat/15-document-templates`
+- **Report refs:** G-6 (missing input), G-15 (document text is data), D-01 (TemplateVersion), Ch5
+- **Owner:** OmerAdnan1
+
+<!-- Status: Draft → Approved (a person sets this) → In progress → Done. Approved by OmerAdnan1 on 2026-12-07. -->
+
+## Goal and done when
+A document folder in the agreed layout (module contract §4.2) renders to branded DOCX and PDF with one command. Gaps and missing inputs are clearly visible, and "DRAFT, NOT APPROVED" appears unless the status is `approved`. M3 (rendering) reuses the same template lookup.
+
+This covers the module plan's **D0-1** (minimal `gap`/`input` shortcodes, example documents, render script) and **D2-3** (company template v1). The brand is an invented, synthetic "Alpha Ltd".
+
+Done when:
+- Both samples render to DOCX and PDF with `alpha-tender@v1`, as draft and as approved (8 files), on Windows and in CI.
+- Draft outputs carry the watermark; approved outputs don't; both show version and short SHA when given.
+- A gap prints a "MISSING: …" box; an input with a value prints value and unit (and source note); an empty or unknown input prints "INPUT NEEDED".
+- Both samples pass the format check (task 9, once it is on `dev`).
+
+## Out of scope
+- The Markdown profile, file layout and format check: M2 owner, already fixed in the module contract (§4, §5.1, §5.2). M1 uses them as they are.
+- Creating `document.qmd` and `_quarto.yml` (M2). The render Job, cache, evidence appendix, HTML preview and no-network container (M3). A second company template (D4-2).
+- Claims and chart files in the samples (their formats aren't approved yet).
+- Any change to `contracts/`. M1 adds no shared types: `data/inputs.json` follows contract §4.4 as plain JSON.
+
+## Approach
+
+**Folder layout (repo root)**
+```
+templates/
+  _extensions/quorum/       shared extension: shortcodes gap.lua, input.lua; filter fingerprint.lua
+  starter/v1/               plain template: Quarto defaults + the quorum extension (M2 writes starter@v1 today)
+  alpha-tender/v1/          company template, a Quarto format extension named alpha-tender
+    template.toml           title = "Alpha tender"
+    _extension.yml          formats: common (quorum shortcodes), docx (reference-doc), typst (partials, brand, fonts)
+    reference.docx          Alpha styles, header logo, "Quorum Gap" and "Quorum Input Needed" styles
+    reference-draft.docx    the same plus a "DRAFT, NOT APPROVED" header watermark
+    typst-template.typ, typst-show.typ   page, colours, footer, watermark, gap and input boxes
+    _brand.yml, logo.svg, fonts/ (Source Sans 3, SIL OFL, with OFL.txt)
+```
+- **Versions:** one folder per version (`<name>/v<N>/`). A published version folder is never edited; a change is a new `v<N+1>` folder, so `quorum.template: alpha-tender@v1` always means the same look.
+- **Template ref:** `^[a-z][a-z0-9-]{0,63}@v[1-9][0-9]*$`, checked before it ever becomes a path.
+
+**Shortcodes**
+- `gap "text"`: DOCX gets a `Div` with `custom-style="Quorum Gap"`; Typst gets `#quorum-gap[` + text + `]`, where the text is a Pandoc `Str` that the Typst writer escapes, so document text never becomes Typst code (rule 6). Other formats: `[MISSING: text]`.
+- `input key`: reads `data/inputs.json` next to `document.qmd`. Prints `value unit` as a `Str` (plain text, never parsed as Markdown) and the source note as a footnote. An empty value, unknown key, invalid key, or a missing or broken file prints "INPUT NEEDED: key" in the highlight style. Logs carry only the key (rule 8).
+- `fingerprint.lua`: when `quorum.version_label` or `quorum.commit_sha` is set, DOCX gets a last line "Version v2 · a1b2c3d" and Typst shows it in the footer.
+
+**Watermark (fail-safe):** shown unless `quorum.status` is exactly `approved`; no status means a watermark.
+- PDF: Typst page background with rotated grey text, driven by `quorum.status` through `typst-show.typ`.
+- DOCX: a reference doc can't read metadata, so the renderer picks `reference-draft.docx` or `reference.docx`.
+
+**`engine/src/quorum_engine/templates.py`** (stdlib only, paths passed in):
+```python
+@dataclass(frozen=True)
+class Template:
+    template_id: str  # "alpha-tender@v1"
+    name: str
+    title: str
+    version: int
+    path: Path
+
+
+def list_templates(templates_dir: Path) -> list[Template]: ...
+
+
+def get_template(templates_dir: Path, template_id: str) -> Template: ...
+
+
+def install_template(templates_dir: Path, template_id: str, render_dir: Path) -> str: ...
+```
+- `get_template` raises `BadTemplateRef` (pattern doesn't match) or `UnknownTemplate` (no such folder).
+- `install_template` copies the quorum and format extensions into `render_dir/_extensions` and returns the format name prefix (`alpha-tender`).
+
+M3 calls these. No HTTP route until M8 needs a template picker.
+
+**`scripts/render_document.py`** (manual use now; M3 moves the logic into its Job):
+`uv run python scripts/render_document.py seed/documents/alpha-tender --template alpha-tender@v1 --status draft --to docx --out out/ [--version-label v1 --commit-sha <sha>]`
+Copies the folder to a temp dir, installs the template, writes status, version, SHA and the right `reference-doc` into the temp `_quarto.yml`, runs `quarto render` with a timeout (rule 7), and copies the result out. It never changes the source folder.
+
+**Samples** in `seed/documents/alpha-tender/` and `seed/documents/alpha-proposal/`: plain folders in exactly the M2 layout. Together they use every allowed item in contract §5.1, including `gap`, `input` with and without a value, and `pagebreak`. Synthetic Alpha/Beta content only.
+
+## Files
+| File | New / changed | What |
+|---|---|---|
+| `templates/_extensions/quorum/*` | new | gap, input, fingerprint |
+| `templates/starter/v1/*`, `templates/alpha-tender/v1/*` | new | templates, plus a README on how the .docx files were made |
+| `engine/src/quorum_engine/templates.py` | new | template lookup and install |
+| `engine/tests/test_templates.py`, `test_samples.py`, `test_render.py` | new | render tests skip when Quarto is missing |
+| `scripts/render_document.py` | new | one-command render |
+| `seed/documents/alpha-tender/**`, `seed/documents/alpha-proposal/**` | new | sample documents |
+| `docs/adr/0004-template-storage-and-versions.md` | new | templates in this repo, one folder per version |
+| `.github/workflows/ci.yml` | changed | Quarto 1.11.9 setup step (whole team) |
+| `docs/context/codemap.md`, `docs/context/glossary.md` | changed | new folders and terms |
+| root `pyproject.toml` | maybe | pytest paths if `engine/tests` isn't collected |
+
+## Contracts and migrations
+None.
+
+## Report rules check
+| Rule | How this plan respects it |
+|---|---|
+| 1 org_id from session | n/a: no routes or tables |
+| 2 submitted versions never change | Template versions are immutable folders; nothing here writes to a document repo |
+| 3 claim states, max 2 regenerations | n/a |
+| 4 missing input | An input with no value prints INPUT NEEDED, never a guessed value |
+| 5 drafts are never evidence | n/a |
+| 6 document text is data | Gap text and input values are emitted as `Str` or escaped by the writer, never as raw output; no Typst `@preview` packages; `execute: enabled: false` kept |
+| 7 timeouts, retries, Jobs | `quarto render` runs with a timeout |
+| 8 logs: ids, states, times | Logs carry keys and template ids only |
+| 9 humans decide | Only a person fills `inputs.json`; the watermark goes only on an explicit `approved` |
+
+## Libraries
+None new in Python (stdlib `tomllib`, `shutil`, `subprocess`, `zipfile`, `hashlib`). Tool: Quarto 1.11.9 (bundles Pandoc and Typst; already chosen in the module contract). Font: Source Sans 3 (SIL OFL), stored in the repo so rendering needs no network. Considered: python-docx to generate the reference docs (rejected: a new dependency and fiddly header XML; hand-made in LibreOffice with written steps is enough).
+
+## Tasks
+- [ ] 1. Spike on Quarto 1.11.9 with a throwaway document: shared shortcode extension used from a format extension, `custom-style` in DOCX, Typst escaping, `reference-doc` chosen per render, reading `data/inputs.json` from Lua, setting `quorum.status`. Record results under "Changes during build". (test: none, findings only)
+- [ ] 2. `templates.py` (test: lists `starter@v1` and `alpha-tender@v1`; rejects `../x@v1`, `Alpha@v1`, `x@v0` and unknown refs; install copies into the render dir only)
+- [ ] 3. Sample documents (test: asset names equal their SHA-256 prefix; section keys match their `{#sec-…}` ids and the include lines; input keys valid; one supplied and one missing input)
+- [ ] 4. `quorum` extension: gap, input, fingerprint (test: DOCX text has "MISSING:", the value with unit, "INPUT NEEDED"; a value like `**x** #set page()` prints literally)
+- [ ] 5. `starter@v1` and `render_document.py` (test: both samples render to DOCX and PDF; the source folder is unchanged; a timeout is reported)
+- [ ] 6. `alpha-tender@v1`: brand, font, reference docs, Typst partials, watermark (test: draft DOCX header contains "DRAFT, NOT APPROVED", approved doesn't; PDFs produced for both; screenshots in the PR)
+- [ ] 7. ADR-0004, codemap and glossary; send the `<name>/v<N>/` detail to the contract owner for §5.3
+- [ ] 8. CI: `quarto-dev/quarto-actions/setup` with 1.11.9 in the python job (whole-team review)
+- [ ] 9. When the format check is on `dev`: both samples return no problems
+
+## Test plan
+- Automated: `uv run pytest engine/tests` (render tests run when Quarto is installed), ruff, the `verify` skill.
+- Manual: render both samples × DOCX/PDF × draft/approved and open them in Word or LibreOffice and a PDF viewer.
+
+## Risks and open questions
+- The format check and `layout.py` aren't pushed yet. If M2's real output differs from contract §4.2, the samples follow the code.
+- DOCX doesn't embed fonts: Word without Source Sans 3 falls back to another font. PDF is exact.
+- The spike may force small changes (for example a body banner instead of a header watermark in DOCX). They go under "Changes during build".
+- The `.docx` reference files are binary and hand-made; reviewers check them through the rendered outputs.
+
+## Changes during build
+
+## Handoff
+- **State:** plan approved; branch created; no code yet.
+- **Next steps:** install Quarto 1.11.9, then task 1 (spike).
+- **Watch out for:** keep the samples in exactly the layout M2 writes.
