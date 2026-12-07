@@ -27,7 +27,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
@@ -36,7 +36,7 @@
     "eslint-config-next": "16.5.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "3.10.2",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.2"
   }

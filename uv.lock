@@ -1021,7 +1021,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "pillow", specifier = ">=13.0.0" },
-    { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "pydantic-settings", specifier = ">=2.6" },
     { name = "pygit2", specifier = ">=1.21.0" },
     { name = "python-multipart", specifier = ">=0.0.34" },
@@ -1029,7 +1029,7 @@ requires-dist = [
     { name = "quorum-contracts", editable = "contracts" },
     { name = "quorum-engine", editable = "engine" },
     { name = "sqlalchemy", specifier = ">=2.0.36" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
 ]
 
 [[package]]
