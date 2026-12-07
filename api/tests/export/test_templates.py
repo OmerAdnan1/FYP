@@ -28,6 +28,11 @@ def docx_part(data: bytes, name: str) -> str:
     return zipfile.ZipFile(io.BytesIO(data)).read(name).decode()
 
 
+def docx_parts(path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(path) as docx:
+        return {name: docx.read(name) for name in docx.namelist()}
+
+
 def test_load_reads_owner_and_document_types():
     alpha = templates.load(TEMPLATES, "alpha-tender@v1")
 
@@ -67,7 +72,8 @@ def test_pick_takes_the_newest_version(tmp_path: Path):
 def test_template_files_leave_out_template_json():
     names = set(templates.files(templates.load(TEMPLATES, "alpha-tender@v1")))
 
-    assert names == {"_brand.yml", "reference.docx", "page.typ", "logo.svg"}
+    fonts = {f"fonts/SourceSans3-{style}.ttf" for style in ["Regular", "It", "Bold", "BoldIt"]}
+    assert names == {"_brand.yml", "reference.docx", "page.typ", "logo.svg", "fonts/OFL.md"} | fonts
 
 
 @pytest.mark.parametrize("name", ["alpha-tender", "starter"])
@@ -79,7 +85,9 @@ def test_committed_styles_match_template_json(pandoc, tmp_path: Path, name: str)
     template_build.build(folder, pandoc)
 
     committed = TEMPLATES / name / "v1"
-    assert (folder / "reference.docx").read_bytes() == (committed / "reference.docx").read_bytes()
+    # Compare the files inside the .docx: zlib compresses the same parts to different bytes
+    # on different machines (Windows laptops, Linux CI).
+    assert docx_parts(folder / "reference.docx") == docx_parts(committed / "reference.docx")
     # Git may check text files out with CRLF line endings on Windows.
     built_brand = (folder / "_brand.yml").read_text(encoding="utf-8").splitlines()
     assert built_brand == (committed / "_brand.yml").read_text(encoding="utf-8").splitlines()
@@ -89,7 +97,7 @@ def test_reference_docx_carries_the_look(pandoc):
     data = (TEMPLATES / "alpha-tender" / "v1" / "reference.docx").read_bytes()
 
     theme = docx_part(data, "word/theme/theme1.xml")
-    assert 'typeface="Georgia"' in theme and 'typeface="Arial"' in theme
+    assert 'typeface="Source Sans 3"' in theme
     assert 'val="0B5E6B"' in theme
     assert 'w:styleId="QuorumFlag"' in docx_part(data, "word/styles.xml")
     assert "Alpha · Tender response" in docx_part(data, "word/header1.xml")
@@ -145,7 +153,7 @@ def test_the_example_renders_in_alpha_style_in_word():
     )
 
     assert "Alpha · Tender response" in docx_part(docx, "word/header1.xml")
-    assert 'typeface="Georgia"' in docx_part(docx, "word/theme/theme1.xml")
+    assert 'typeface="Source Sans 3"' in docx_part(docx, "word/theme/theme1.xml")
     assert "QuorumFlag" in docx_part(docx, "word/document.xml")  # INPUT NEEDED is styled
 
 
@@ -163,7 +171,7 @@ def test_the_example_renders_in_alpha_style_as_pdf():
     )
 
     assert pdf.startswith(b"%PDF")
-    assert b"Georgia" in pdf  # the heading font from _brand.yml is embedded
+    assert b"SourceSans3" in pdf  # the template's bundled font, on any machine
 
 
 def test_an_unknown_owner_id_is_read_as_a_uuid(tmp_path: Path):

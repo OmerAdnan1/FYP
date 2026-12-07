@@ -161,7 +161,7 @@ Exact versions and APIs are checked against current docs in each feature plan.
 2. **Fig 4.1 states** were chosen without the report at hand. Check them before D1-3.
 3. **Windows paths and pygit2.** The repos live on disk, outside OneDrive sync, to avoid lock conflicts. `DOCUMENT_REPOS_DIR` is a setting.
 4. **Templates as their own Git repo** (spec section 9) versus a folder in this repo. Decided at D2-3: a folder per version in this repo (see Changes from the spec).
-9. **Template fonts** (Arial, Georgia, Calibri) must be installed where Quarto runs. Without them Typst falls back to its own fonts with a warning. The D2-4 container must install them, or the templates move to open fonts.
+9. **Template fonts**: `alpha-tender@v1` bundles its open font (Source Sans 3, SIL OFL) in `fonts/`, so PDFs look the same everywhere (Linux CI has no Arial or Georgia). The starter uses Calibri, which Typst replaces with its own font where Calibri is missing.
 5. **Requirement extraction (FR-13/14)** for tender outlines belongs to the engine. Until it exists, the outline comes from the template only.
 6. **Model for the demo** (spec open point 3): Ollama or fakes in development, credits for the demo run.
 7. **Who designs the company template** (spec open point 2): about a day of work.
