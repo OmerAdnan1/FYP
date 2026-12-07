@@ -8,7 +8,7 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pydantic-settings>=2.6",
     "sqlalchemy>=2.0.36",
-    "psycopg[binary]>=3.2",
+    "psycopg[binary]>=3.3.9",
     "alembic>=1.14",
     "quorum-contracts",
     "quorum-engine",
