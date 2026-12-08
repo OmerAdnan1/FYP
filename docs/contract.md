@@ -312,7 +312,7 @@ A save can break a reference in another section (so renaming a heading id is pos
   - Built so far: `starter@v1` (plain, any organization) and `alpha-tender@v1` (Alpha's tender responses; synthetic brand).
   - **Choosing:** `templates.pick(templates_dir, org_id, document_type)` gives the newest version of the organization's own template for that document type, else `starter@v1`. `POST /documents` uses it and stores the result in `documents.template_ref` (and, for people reading the repo, in `quorum.template`).
   - **Rendering:** the template's files (not template.json) are copied into `_template/`, and Quorum's `_quarto.yml` points Word at `_template/reference.docx`, Typst at `_template/page.typ` (A4), and the brand at `_template/_brand.yml`. A document may not bring its own `_template/`.
-  - **Fonts** must be installed where Quarto runs. Otherwise Typst falls back to its own fonts with a warning.
+  - **Fonts:** a template may bundle open fonts in `fonts/` (`alpha-tender@v1` bundles Source Sans 3); the renderer points Typst at them, so PDFs look the same on every machine. Other fonts must be installed where Quarto runs, or Typst falls back to its own with a warning. Word files name the font but don't embed it.
 - **Stamp (built):** the `stamp.lua` filter in the same extension prints the watermark, a banner and the version/commit line from the `quorum-render` block that M3 writes into `_quarto.yml`. A document cannot set it.
 
 ---
@@ -463,20 +463,6 @@ apply_changes(db, repos_dir, user, version_id, *, expected_head,
 - A Job still `running` after 15 min lost its worker and is claimed again; on its last attempt it becomes `failed` with `worker_lost`.
 - The user who asked must still exist in the same organization (`user_gone` otherwise).
 - `GET /jobs/{id}` returns `{id, kind, state, attempts, error_code, result}`. The web app polls it. Another organization's Job is 404.
-
----|---|
-| id, org_id | |
-| kind | `render`, `generate`, `extract_requirements`, `reconcile` |
-| payload | ids only, for example `{version_id, format}` |
-| state | `queued`, `running`, `succeeded`, `failed` |
-| attempts | at most 3 |
-| error_code | a short code, never text from a document |
-| result | ids only, for example `{render_output_id}` |
-| created_at, started_at, finished_at | |
-
-- The worker claims jobs with `SELECT … FOR UPDATE SKIP LOCKED`.
-- Every step must be safe to run twice.
-- `GET /jobs/{id}` returns `{id, kind, state, attempts, error_code, result}`. The web app polls it.
 
 ---
 
@@ -648,7 +634,7 @@ apply_changes(db, repos_dir, user, version_id, *, expected_head,
 - **Quarto 1.11.9**, which bundles Pandoc 3.10. Install it with `winget install --id Posit.Quarto --version 1.11.9`.
 - **Python libraries:** pygit2, python-statemachine, Pillow and python-multipart.
 - **Web:** openapi-typescript, CodeMirror 6, markdown-it (M8) and jsdiff (`diff` 9, M9).
-- **CI:** the Python job doesn't install Quarto yet. Until a team PR adds `quarto-dev/quarto-actions/setup` (version 1.11.9), tests that save or submit are skipped in CI.
+- **CI:** the Python job installs Quarto 1.11.9 (`quarto-dev/quarto-actions/setup`) and fails if Pandoc can't be found, so the format check, save and export tests always run.
 
 **Commands**
 - API: `cd api && uv run uvicorn app.main:app --reload` (docs at http://localhost:8000/docs).
