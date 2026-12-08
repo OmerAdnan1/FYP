@@ -1,6 +1,6 @@
 # Module plan: Meeting
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owners:** Khazin
 - **Report refs:** FR-11, FR-15, FR-16, FR-17, FR-19, FR-20, FR-24, FR-25, FR-26, FR-27, FR-28 (plan only) / UC-10, UC-11, UC-12, UC-13 (step 1) / F9–F13 / NFR Background processing, Input limits, Outcome quality, Fault handling, Isolation, Data protection, Language support / AT-08, AT-09, AT-10, AT-12 / Sec 4.1.6, 5.2.3, 5.4.1, 5.4.4, 5.7.1, 5.7.2, 5.7.3 / Tables 4.3, 4.5, 4.23, 4.24 / Fig 4.7 / A2, A7, A9, A10, A11 (changed, see ADR-0002), D-08
 - **Last updated:** 2026-12-07
