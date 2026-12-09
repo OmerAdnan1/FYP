@@ -81,12 +81,17 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         version_id=str(version.id),
         sha=content.sha,
     )
+    template_files = templates.files(template)
+    # Everything the render needs is read. End the transaction (nothing was written) so the
+    # connection goes back to the pool for the minutes Quarto may take. The rows reload in
+    # a new, short transaction afterwards.
+    db.commit()
     try:
         data = quarto.render(
             files,
             to=to,
             stamp=stamp,
-            template_files=templates.files(template),
+            template_files=template_files,
             extensions_dir=settings.templates_dir / "_extensions",
             runner=render_runner,
             limits=runner.Limits(

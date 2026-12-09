@@ -158,6 +158,29 @@ def test_a_bad_output_fails_at_once_and_stores_nothing(
     assert not folders.exists() or not any(folders.rglob("*.*"))
 
 
+def test_no_database_transaction_is_open_while_quarto_runs(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    """A render can take minutes; holding a pooled connection in a transaction that long
+    would starve the API (R3-14)."""
+    seen = {}
+
+    class Watching:
+        name = "fake"
+
+        def run(self, folder, args, limits):
+            seen["in_transaction"] = db.in_transaction()
+            return runner.RunResult(exit_code=1, timed_out=False, duration_ms=5)
+
+    monkeypatch.setattr(export.runner, "from_settings", lambda settings: Watching())
+
+    job = render(client, db, draft["id"])
+
+    assert seen == {"in_transaction": False}
+    # The failure is still recorded on the Job afterwards.
+    assert (job["state"], job["error_code"]) == ("queued", "render_failed")
+
+
 def test_a_render_that_takes_too_long_is_stopped_and_retried(
     client: TestClient, db: Session, draft: dict, monkeypatch
 ):
