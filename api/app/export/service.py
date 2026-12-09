@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import config
@@ -125,8 +126,14 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         duration_ms=duration_ms,
     )
     _write_file(file_path(output), data)
-    db.add(output)
-    db.flush()
+    try:
+        with db.begin_nested():  # a savepoint, so a clash undoes only this insert
+            db.add(output)
+    except IntegrityError:
+        # Another Job stored the same file while this one rendered: keep theirs.
+        file_path(output).unlink(missing_ok=True)
+        existing = _row_with_key(db, output)
+        return _result(existing, cached=True)
     return _result(output, cached=False)
 
 
@@ -185,7 +192,10 @@ def _renderer_version(render_runner: runner.Runner) -> str:
 
 
 def _cached(db: Session, content: versions.Content, to: str, renderer: str) -> RenderOutput | None:
-    return db.scalars(
+    """The stored render for this key, if its file is still there. A row whose file is
+    gone (disk cleaned, restored backup) is deleted, so the version renders again instead
+    of giving 404 forever."""
+    output = db.scalars(
         select(RenderOutput).where(
             RenderOutput.org_id == content.version.org_id,
             RenderOutput.commit_sha == content.sha,
@@ -195,6 +205,25 @@ def _cached(db: Session, content: versions.Content, to: str, renderer: str) -> R
             RenderOutput.renderer_version == renderer,
         )
     ).first()
+    if output is not None and not file_path(output).is_file():
+        db.delete(output)
+        db.flush()
+        return None
+    return output
+
+
+def _row_with_key(db: Session, output: RenderOutput) -> RenderOutput:
+    """The stored row with the same cache key as `output`."""
+    return db.scalars(
+        select(RenderOutput).where(
+            RenderOutput.org_id == output.org_id,
+            RenderOutput.commit_sha == output.commit_sha,
+            RenderOutput.template_ref == output.template_ref,
+            RenderOutput.format == output.format,
+            RenderOutput.state == output.state,
+            RenderOutput.renderer_version == output.renderer_version,
+        )
+    ).one()
 
 
 def _result(output: RenderOutput, *, cached: bool) -> dict:

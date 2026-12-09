@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.models import Organization, Role, User
@@ -102,6 +103,43 @@ def test_the_second_request_uses_the_cache(
         "cached": True,
     }
     assert len(list(folders.rglob("*.docx"))) == 1
+
+
+def test_a_lost_file_is_rendered_again_instead_of_404_forever(
+    client: TestClient, db: Session, draft: dict
+):
+    first = render(client, db, draft["id"])
+    lost = db.get(RenderOutput, uuid.UUID(first["result"]["render_output_id"]))
+    export.file_path(lost).unlink()
+
+    response = client.post(f"/versions/{draft['id']}/render", params={"format": "docx"})
+
+    assert response.json()["state"] == "queued"  # not a cache hit on a missing file
+    assert db.get(RenderOutput, lost.id) is None  # the stale row is gone
+    jobs.run_one(db, HANDLERS)
+    second = client.get(f"/jobs/{response.json()['id']}").json()
+    assert second["state"] == "succeeded"
+    assert download(client, second).status_code == 200
+
+
+def test_two_renders_of_the_same_file_keep_one_row_and_one_file(
+    client: TestClient, db: Session, draft: dict, folders: Path, monkeypatch
+):
+    first = render(client, db, draft["id"])
+    # The second Job misses the cache, as if it looked before the first one stored its row.
+    monkeypatch.setattr(export, "_cached", lambda *args: None)
+    response = client.post(f"/versions/{draft['id']}/render", params={"format": "docx"})
+
+    jobs.run_one(db, HANDLERS)
+    second = client.get(f"/jobs/{response.json()['id']}").json()
+
+    assert second["state"] == "succeeded", second
+    assert second["result"]["render_output_id"] == first["result"]["render_output_id"]
+    rows = db.scalars(
+        select(RenderOutput).where(RenderOutput.version_id == uuid.UUID(draft["id"]))
+    ).all()
+    assert len(rows) == 1
+    assert len(list(folders.rglob("*.docx"))) == 1  # the duplicate file was deleted
 
 
 def test_a_change_to_the_renderer_renders_again(
