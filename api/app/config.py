@@ -2,9 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends
+from pydantic import PositiveInt
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +28,10 @@ class Settings(BaseSettings):
     pandoc_path: Path | None = None
     # Quarto for rendering Word and PDF. Unset: the one on PATH or the default install.
     quarto_path: Path | None = None
+    # How Quarto runs. Only "local" for now: no Docker (ADR-0007, changed 2026-12-09).
+    render_runner: Literal["local"] = "local"
+    # The whole render, per attempt; on timeout Quarto and everything it started is killed.
+    render_timeout_seconds: PositiveInt = 180
     # Quorum's Quarto extension (gap and input shortcodes) and, later, company templates.
     templates_dir: Path = REPO_ROOT / "templates"
     # Finished Word and PDF exports. Keep it outside synced folders (OneDrive).

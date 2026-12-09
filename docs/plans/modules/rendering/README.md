@@ -71,8 +71,10 @@ This package replaced the earlier one-file plan `rendering-export.md` (removed).
 
 ## Changes during build
 - 2026-12-09 · M3-1 and M3-5 above were built before this package was adopted; they stay.
+- 2026-12-09 · R3-01 done: `find_pandoc` order is configured, Quarto's bundled, then PATH; CI installs a distro Pandoc and fails if the format check's Pandoc differs from `quarto pandoc`.
+- 2026-12-09 · R3-03 done (local runner only): `api/app/export/runner.py` holds `Limits`, `RunResult`, `Runner`, `LocalRunner`, `from_settings`, `find_quarto`, `RenderFailed(code)` and the offline environment (moved from `quarto.py`). `Runner.version()` from contract 1.4 is left for R3-04, its first user. Settings `RENDER_RUNNER` (only `local`) and `RENDER_TIMEOUT_SECONDS`. Process-tree kill tested on Windows; Linux runs in CI.
 
 ## Handoff
-- **State (2026-12-09):** package adopted. Built on `M3-Rendering`: M3-1 (version ID on page 1), M3-5 (re-check before render, offline environment). Starting R3-01.
-- **Next steps (critical path without Docker):** R3-01 → R3-03 (LocalRunner) → R3-14, R3-05 → R3-04 (migration, team approval) → R3-02 → R3-08; R3-07 any time; R3-10 when the claims shape (contract 4.5) is approved; R3-11 after the new codes exist.
+- **State (2026-12-09):** package adopted. Built on `M3-Rendering`: M3-1 (version ID on page 1), M3-5 (re-check before render, offline environment). R3-01 and R3-03 done.
+- **Next steps (critical path without Docker):** R3-14, R3-05 → R3-04 (migration, team approval) → R3-02 → R3-08; R3-07 any time; R3-10 when the claims shape (contract 4.5) is approved; R3-11 after the new codes exist.
 - **Watch out for:** the stamp filter only accepts `[A-Z ,]` watermark text; write picture paths as `assets/<name>`; don't use Quarto's brand `logo` for Typst (see `docs/context/lessons.md`).

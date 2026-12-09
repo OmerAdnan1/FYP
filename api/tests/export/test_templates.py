@@ -11,17 +11,17 @@ import pytest
 
 from app.auth.seed import ALPHA_ID, BETA_ID
 from app.config import REPO_ROOT
-from app.export import quarto, template_build, templates
+from app.export import quarto, runner, template_build, templates
 
 TEMPLATES = REPO_ROOT / "templates"
 EXAMPLE = REPO_ROOT / "seed" / "documents" / "alpha-tender"
 
 try:
-    QUARTO = quarto.find_quarto()
-except quarto.RenderFailed:
-    QUARTO = None
+    RUNNER = runner.LocalRunner(runner.find_quarto())
+except runner.RenderFailed:
+    RUNNER = None
 
-needs_quarto = pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
+needs_quarto = pytest.mark.skipif(RUNNER is None, reason="Quarto not installed")
 
 
 def docx_part(data: bytes, name: str) -> str:
@@ -153,7 +153,7 @@ def test_the_example_renders_in_alpha_style_in_word():
         stamp=quarto.Stamp(state="approved", version="v1", version_id="v-1", sha="b" * 40),
         template_files=templates.files(alpha),
         extensions_dir=TEMPLATES / "_extensions",
-        quarto=QUARTO,
+        runner=RUNNER,
     )
 
     assert "Alpha · Tender response" in docx_part(docx, "word/header1.xml")
@@ -171,7 +171,7 @@ def test_the_example_renders_in_alpha_style_as_pdf():
         stamp=quarto.Stamp(state="draft", version="draft v1", version_id="v-1", sha="b" * 40),
         template_files=templates.files(alpha),
         extensions_dir=TEMPLATES / "_extensions",
-        quarto=QUARTO,
+        runner=RUNNER,
     )
 
     assert pdf.startswith(b"%PDF")

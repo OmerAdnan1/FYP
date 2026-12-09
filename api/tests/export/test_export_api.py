@@ -13,15 +13,15 @@ from app.auth.models import Organization, Role, User
 from app.auth.seed import ALPHA_ID
 from app.documents import git_store, layout
 from app.documents.models import Document
-from app.export import quarto
+from app.export import runner
 from app.export import service as export
 from app.jobs import service as jobs
 from app.versions import service as versions
 
 try:
-    quarto.find_quarto()
+    runner.find_quarto()
     HAS_QUARTO = True
-except quarto.RenderFailed:
+except runner.RenderFailed:
     HAS_QUARTO = False
 
 pytestmark = [
@@ -133,13 +133,34 @@ def test_an_approved_version_has_no_draft_stamp(
 
 def test_a_failed_render_is_retried(client: TestClient, db: Session, draft: dict, monkeypatch):
     def broken(*args, **kwargs):
-        raise quarto.RenderFailed("Quarto failed with exit code 1")
+        raise runner.RenderFailed("render_failed", "Quarto failed with exit code 1")
 
     monkeypatch.setattr(export.quarto, "render", broken)
 
     job = render(client, db, draft["id"])
 
     assert (job["state"], job["error_code"], job["attempts"]) == ("queued", "render_failed", 1)
+
+
+def test_a_render_that_takes_too_long_is_stopped_and_retried(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    seen = {}
+
+    class TooSlow:
+        name = "fake"
+
+        def run(self, folder, args, limits):
+            seen["timeout"] = limits.timeout_seconds
+            return runner.RunResult(exit_code=-9, timed_out=True, duration_ms=1000)
+
+    monkeypatch.setattr(export.runner, "from_settings", lambda settings: TooSlow())
+    monkeypatch.setattr(export.config.get_settings(), "render_timeout_seconds", 1)
+
+    job = render(client, db, draft["id"])
+
+    assert seen["timeout"] == 1  # the setting reaches the runner
+    assert (job["state"], job["error_code"], job["attempts"]) == ("queued", "render_timeout", 1)
 
 
 def tamper(repos_dir: Path, org: Organization, draft: dict, change) -> None:

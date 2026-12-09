@@ -1,7 +1,6 @@
 """Rendering with Quarto: the example document gives Word and PDF with gaps and inputs."""
 
 import io
-import os
 import zipfile
 from pathlib import Path
 
@@ -10,19 +9,19 @@ from pypdf import PdfReader
 
 from app.config import REPO_ROOT
 from app.documents import layout
-from app.export import quarto, templates
-from app.export.quarto import RenderFailed
+from app.export import quarto, runner, templates
+from app.export.runner import Limits, RenderFailed, RunResult
 from quorum_engine import format_check
 
 EXAMPLE = REPO_ROOT / "seed" / "documents" / "alpha-tender"
 EXTENSIONS = REPO_ROOT / "templates" / "_extensions"
 
 try:
-    QUARTO = quarto.find_quarto()
+    RUNNER = runner.LocalRunner(runner.find_quarto())
 except RenderFailed:
-    QUARTO = None
+    RUNNER = None
 
-needs_quarto = pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
+needs_quarto = pytest.mark.skipif(RUNNER is None, reason="Quarto not installed")
 
 
 DRAFT_ID = "11111111-1111-4111-8111-111111111111"
@@ -46,7 +45,7 @@ def render(
         stamp=stamp,
         template_files=templates.files(templates.load(TEMPLATES, template)),
         extensions_dir=EXTENSIONS,
-        quarto=QUARTO,
+        runner=RUNNER,
     )
 
 
@@ -117,7 +116,7 @@ def test_unsafe_or_reserved_paths_are_refused(name: str):
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=Path("unused"),
+            runner=FakeRunner(RunResult(0, False, 0)),
         )
 
 
@@ -129,19 +128,34 @@ def test_unknown_format_is_refused():
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=Path("unused"),
+            runner=FakeRunner(RunResult(0, False, 0)),
         )
 
 
-def test_missing_quarto_is_reported(monkeypatch, tmp_path: Path):
-    monkeypatch.setattr(quarto.shutil, "which", lambda name: None)
-    monkeypatch.setattr(quarto, "_WINDOWS_QUARTO", tmp_path / "none.exe")
+class FakeRunner:
+    """Stands in for Quarto: records what it was asked and returns a fixed result."""
 
-    with pytest.raises(RenderFailed):
-        quarto.find_quarto(tmp_path / "also-none")
+    name = "fake"
+
+    def __init__(self, result: RunResult):
+        self.result = result
+        self.calls = []
+
+    def run(self, folder: Path, args: list[str], limits: Limits) -> RunResult:
+        self.calls.append((args, limits))
+        return self.result
 
 
-def test_a_failing_quarto_is_reported_without_document_text(tmp_path: Path):
+@pytest.mark.parametrize(
+    ("result", "code"),
+    [
+        (RunResult(exit_code=1, timed_out=False, duration_ms=5), "render_failed"),
+        (RunResult(exit_code=-9, timed_out=True, duration_ms=180_000), "render_timeout"),
+        (RunResult(exit_code=0, timed_out=False, duration_ms=5), "render_failed"),  # no file
+    ],
+    ids=["non-zero exit", "timeout", "no output file"],
+)
+def test_a_failing_quarto_gives_a_code_and_no_document_text(result: RunResult, code: str):
     with pytest.raises(RenderFailed) as error:
         quarto.render(
             {"document.qmd": b"secret text"},
@@ -149,10 +163,30 @@ def test_a_failing_quarto_is_reported_without_document_text(tmp_path: Path):
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=tmp_path / "not-a-program",
+            runner=FakeRunner(result),
         )
 
+    assert error.value.code == code
     assert "secret" not in str(error.value)
+
+
+def test_the_runner_gets_the_render_command_and_the_limits():
+    fake = FakeRunner(RunResult(exit_code=1, timed_out=False, duration_ms=5))
+
+    with pytest.raises(RenderFailed):
+        quarto.render(
+            {"document.qmd": b"# Hi"},
+            to="pdf",
+            stamp=DRAFT,
+            template_files={},
+            extensions_dir=EXTENSIONS,
+            runner=fake,
+            limits=Limits(timeout_seconds=7),
+        )
+
+    assert fake.calls == [
+        (["render", "document.qmd", "--to", "typst", "--no-execute"], Limits(timeout_seconds=7))
+    ]
 
 
 @needs_quarto
@@ -212,36 +246,6 @@ def test_a_document_cannot_turn_code_execution_back_on(tmp_path: Path):
     render(files, "docx")
 
     assert not marker.exists()
-
-
-def test_quarto_runs_offline_without_the_servers_secrets(monkeypatch, tmp_path: Path):
-    """No network: proxies point at a closed local port. No secrets: only the variables a
-    render needs are passed on."""
-    monkeypatch.setenv("DATABASE_URL", "postgresql://secret")
-    monkeypatch.setenv("HTTPS_PROXY", "http://real-proxy.example:8080")
-    seen = {}
-
-    def fake_run(command, **kwargs):
-        seen.update(kwargs["env"])  # writes no output file, so render() then fails
-
-    monkeypatch.setattr(quarto.subprocess, "run", fake_run)
-    extensions = tmp_path / "_extensions"
-    extensions.mkdir()
-
-    with pytest.raises(RenderFailed):
-        quarto.render(
-            {"document.qmd": b"# Hi\n"},
-            to="pdf",
-            stamp=DRAFT,
-            template_files={},
-            extensions_dir=extensions,
-            quarto=tmp_path / "quarto",
-        )
-
-    assert "DATABASE_URL" not in seen
-    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
-        assert seen[name] == quarto.NO_NETWORK_PROXY
-    assert seen["PATH"] == os.environ["PATH"]  # Quarto still finds its own tools
 
 
 @needs_quarto

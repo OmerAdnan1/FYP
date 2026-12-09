@@ -18,7 +18,7 @@ from app.auth.session import SessionUser
 from app.documents import git_store, layout
 from app.documents.models import Document
 from app.errors import NotFound
-from app.export import quarto, templates
+from app.export import quarto, runner, templates
 from app.export.models import RenderOutput
 from app.jobs import service as jobs
 from app.jobs.models import Job
@@ -61,9 +61,9 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
 
     settings = config.get_settings()
     try:
-        quarto_path = quarto.find_quarto(settings.quarto_path)
-    except quarto.RenderFailed as error:
-        raise jobs.JobError("quarto_missing", retry=False) from error
+        render_runner = runner.from_settings(settings)
+    except runner.RenderFailed as error:
+        raise jobs.JobError(error.code, retry=False) from error  # quarto_missing
     try:
         template = templates.load(settings.templates_dir, content.document.template_ref)
     except templates.TemplateNotFound as error:
@@ -87,10 +87,12 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
             stamp=stamp,
             template_files=templates.files(template),
             extensions_dir=settings.templates_dir / "_extensions",
-            quarto=quarto_path,
+            runner=render_runner,
+            limits=runner.Limits(timeout_seconds=settings.render_timeout_seconds),
         )
-    except quarto.RenderFailed as error:
-        raise jobs.JobError("render_failed") from error
+    except runner.RenderFailed as error:
+        # render_timeout and render_failed may pass on a second try: the Jobs policy retries.
+        raise jobs.JobError(error.code) from error
 
     output = RenderOutput(
         id=uuid.uuid4(),
