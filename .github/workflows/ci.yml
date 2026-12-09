@@ -25,8 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
+      - name: Install Quarto (format check and exports; keep in step with the README)
+        uses: quarto-dev/quarto-actions/setup@v2
+        with: { version: "1.11.9" }
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked --all-packages
+      - name: Pandoc is found (otherwise the format check and export tests would skip)
+        run: uv run python -c "from quorum_engine.format_check import find_pandoc; print(find_pandoc())"
       - name: Lint
         run: uv run ruff check . && uv run ruff format --check .
       - name: Migrations apply cleanly and match the models

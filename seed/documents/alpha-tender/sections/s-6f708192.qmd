@@ -1,0 +1,8 @@
+## Compliance {#sec-6f708192}
+
+Alpha meets the data protection requirements in section 4 of the RFP. Data is stored in
+the region Beta chooses and is deleted within 30 days of contract end.
+
+{{< gap "ISO 27001 certificate not found in company memory" >}}
+
+{{< gap "Insurance cover amount for professional liability" >}}

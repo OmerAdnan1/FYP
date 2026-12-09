@@ -1,0 +1,11 @@
+## Our understanding {#sec-1a2b3c4d}
+
+Beta wants to move 400 staff onto a new onboarding platform before the start of its
+next financial year. Alpha has run this kind of rollout for organisations of a similar
+size, and this response explains how we would do it (@sec-2b3c4d5e), how long it takes
+(@sec-3c4d5e6f) and what it costs (@sec-5e6f7081).
+
+::: {.callout-note}
+All figures in this response are for the scope described in Beta RFP 2026-14 and
+assume the platform is available to Alpha from contract signature.
+:::

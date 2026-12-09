@@ -1,0 +1,194 @@
+"""Export through the API: queue a render Job, run the worker, download, and hit the cache."""
+
+import io
+import uuid
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.auth.models import Organization, Role, User
+from app.auth.seed import ALPHA_ID
+from app.documents.models import Document
+from app.export import quarto
+from app.export import service as export
+from app.jobs import service as jobs
+
+try:
+    quarto.find_quarto()
+    HAS_QUARTO = True
+except quarto.RenderFailed:
+    HAS_QUARTO = False
+
+pytestmark = [
+    pytest.mark.skipif(not HAS_QUARTO, reason="Quarto not installed"),
+    pytest.mark.usefixtures("pandoc"),  # submit runs the format check
+]
+
+HANDLERS = {export.JOB_KIND: export.run_render_job}
+
+
+@pytest.fixture(autouse=True)
+def folders(monkeypatch, repos_dir: Path, tmp_path: Path) -> Path:
+    """The worker uses the test's repos and a temporary render folder."""
+    renders = tmp_path / "renders"
+    monkeypatch.setattr(export, "repos_dir", lambda: repos_dir)
+    monkeypatch.setattr(export, "render_dir", lambda: renders)
+    return renders
+
+
+@pytest.fixture
+def draft(client: TestClient, alpha_author: User, login) -> dict:
+    login(alpha_author)
+    response = client.post(
+        "/documents", json={"title": "Response to Beta RFP", "document_type": "tender_response"}
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def render(client: TestClient, db: Session, version_id: str, to: str = "docx") -> dict:
+    """Ask for an export, let the worker run, and return the finished Job."""
+    response = client.post(f"/versions/{version_id}/render", params={"format": to})
+    assert response.status_code == 202, response.text
+    jobs.run_one(db, HANDLERS)
+    return client.get(f"/jobs/{response.json()['id']}").json()
+
+
+def download(client: TestClient, job: dict):
+    return client.get(f"/render-outputs/{job['result']['render_output_id']}/file")
+
+
+def word_text(data: bytes) -> str:
+    return zipfile.ZipFile(io.BytesIO(data)).read("word/document.xml").decode()
+
+
+def test_a_draft_exports_to_pdf(client: TestClient, db: Session, draft: dict):
+    job = render(client, db, draft["id"], "pdf")
+
+    assert job["state"] == "succeeded", job
+    assert job["result"]["cached"] is False
+    file = download(client, job)
+    assert file.status_code == 200
+    assert file.content.startswith(b"%PDF")
+    assert file.headers["content-type"] == "application/pdf"
+    assert "Response-to-Beta-RFP-v1-draft.pdf" in file.headers["content-disposition"]
+
+
+def test_a_draft_export_is_stamped_with_its_head(client: TestClient, db: Session, draft: dict):
+    text = word_text(download(client, render(client, db, draft["id"])).content)
+
+    assert "DRAFT, NOT APPROVED" in text
+    assert f"Commit {draft['head_sha']}" in text
+
+
+def test_the_second_request_uses_the_cache(
+    client: TestClient, db: Session, draft: dict, folders: Path
+):
+    first = render(client, db, draft["id"])
+
+    response = client.post(f"/versions/{draft['id']}/render", params={"format": "docx"})
+
+    second = response.json()
+    assert second["state"] == "succeeded"  # finished at once, no worker needed
+    assert second["result"] == {
+        "render_output_id": first["result"]["render_output_id"],
+        "cached": True,
+    }
+    assert len(list(folders.rglob("*.docx"))) == 1
+
+
+def test_a_new_save_is_rendered_again(client: TestClient, db: Session, draft: dict):
+    first = render(client, db, draft["id"])
+    key = draft["sections"][0]["key"]
+    client.put(
+        f"/versions/{draft['id']}/sections/{key}",
+        json={"content": "## Introduction\n\nChanged.\n", "expected_head": draft["head_sha"]},
+    )
+
+    second = render(client, db, draft["id"])
+
+    assert second["result"]["render_output_id"] != first["result"]["render_output_id"]
+
+
+def test_an_approved_version_has_no_draft_stamp(
+    client: TestClient, db: Session, draft: dict, alpha_reviewer: User, login
+):
+    submitted = client.post(
+        f"/versions/{draft['id']}/submit", json={"expected_head": draft["head_sha"]}
+    ).json()
+    login(alpha_reviewer)
+    client.post(f"/versions/{draft['id']}/decision", json={"decision": "approve"})
+
+    text = word_text(download(client, render(client, db, draft["id"])).content)
+
+    assert "DRAFT" not in text
+    assert f"Version v1 · Approved · Commit {submitted['commit_sha']}" in text
+
+
+def test_a_failed_render_is_retried(client: TestClient, db: Session, draft: dict, monkeypatch):
+    def broken(*args, **kwargs):
+        raise quarto.RenderFailed("Quarto failed with exit code 1")
+
+    monkeypatch.setattr(export.quarto, "render", broken)
+
+    job = render(client, db, draft["id"])
+
+    assert (job["state"], job["error_code"], job["attempts"]) == ("queued", "render_failed", 1)
+
+
+def test_unknown_format_is_422(client: TestClient, draft: dict):
+    response = client.post(f"/versions/{draft['id']}/render", params={"format": "html"})
+
+    assert response.status_code == 422
+
+
+def test_another_org_cannot_export_or_download(
+    client: TestClient, db: Session, draft: dict, beta_author: User, login
+):
+    job = render(client, db, draft["id"])
+    login(beta_author)
+
+    assert (
+        client.post(f"/versions/{draft['id']}/render", params={"format": "pdf"}).status_code == 404
+    )
+    assert download(client, job).status_code == 404
+    assert client.get(f"/jobs/{job['id']}").status_code == 404
+
+
+def test_a_new_document_gets_its_organizations_template(
+    client: TestClient, db: Session, login, draft: dict
+):
+    seeded_alpha = db.get(Organization, ALPHA_ID)
+    if seeded_alpha is None:  # the test rolls back, so this never stays
+        seeded_alpha = Organization(id=ALPHA_ID, name="Alpha")
+        db.add(seeded_alpha)
+    author = User(org_id=ALPHA_ID, email="t-author@alpha.test", name="T", role=Role.AUTHOR)
+    db.add(author)
+    db.flush()
+    login(author)
+
+    created = client.post(
+        "/documents", json={"title": "Bid", "document_type": "tender_response"}
+    ).json()
+
+    assert created["template_ref"] == "alpha-tender@v1"
+    assert draft["template_ref"] == "starter@v1"  # an organization without its own
+
+
+@pytest.mark.parametrize(
+    ("template_ref", "code"),
+    [("alpha-tender@v1", "template_not_allowed"), ("gone@v1", "template_missing")],
+)
+def test_a_template_that_is_missing_or_not_the_orgs_fails_the_job(
+    client: TestClient, db: Session, draft: dict, template_ref: str, code: str
+):
+    # The test organization isn't the seeded Alpha that owns alpha-tender.
+    db.get(Document, uuid.UUID(draft["document_id"])).template_ref = template_ref
+    db.flush()
+
+    job = render(client, db, draft["id"])
+
+    assert (job["state"], job["error_code"]) == ("failed", code)
