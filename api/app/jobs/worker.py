@@ -1,0 +1,31 @@
+"""The worker: runs due Jobs one at a time. Start it next to the API:
+
+cd api && uv run python -m app.jobs.worker
+"""
+
+import logging
+import time
+
+from app.db import SessionLocal
+from app.export.service import JOB_KIND as RENDER
+from app.export.service import run_render_job
+from app.jobs.service import Handler, run_one
+
+POLL_SECONDS = 2
+
+# kind → handler. Each module adds its Jobs here (render, generate, …).
+HANDLERS: dict[str, Handler] = {RENDER: run_render_job}
+
+
+def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger(__name__).info("worker started: %s", ", ".join(sorted(HANDLERS)) or "-")
+    while True:
+        with SessionLocal() as db:
+            ran = run_one(db, HANDLERS)
+        if ran is None:
+            time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,7 @@
+## Pricing {#sec-5e6f7081}
+
+Price per seat per month: {{< input price_per_seat >}}
+
+One-off setup fee: {{< input setup_fee >}}
+
+{{< pagebreak >}}

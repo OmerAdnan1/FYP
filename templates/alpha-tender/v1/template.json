@@ -1,0 +1,14 @@
+{
+  "name": "Alpha tender response",
+  "description": "Alpha's look for tender responses (synthetic demo company).",
+  "organization_id": "00000000-0000-4000-8000-00000000a001",
+  "document_types": ["tender_response"],
+  "header": "Alpha · Tender response",
+  "style": {
+    "primary": "#0B5E6B",
+    "secondary": "#C46A12",
+    "text": "#1F2933",
+    "body_font": "Source Sans 3",
+    "heading_font": "Source Sans 3"
+  }
+}

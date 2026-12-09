@@ -1,0 +1,12 @@
+{
+  "price_per_seat": {
+    "value": "1,200",
+    "unit": "PKR",
+    "source_note": "Alpha price list 2026, approved by finance (synthetic)",
+    "supplied_by": "00000000-0000-4000-8000-00000000a101",
+    "supplied_at": "2026-12-07T10:00:00Z"
+  },
+  "setup_fee": {
+    "value": null
+  }
+}

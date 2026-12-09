@@ -1,0 +1,14 @@
+# Built from template.json by app.export.template_build. Do not edit by hand.
+color:
+  palette:
+    brand-primary: "#1F3A5F"
+    brand-secondary: "#5B6B7F"
+  primary: brand-primary
+  secondary: brand-secondary
+  foreground: "#1A1A1A"
+typography:
+  base:
+    family: "Calibri"
+  headings:
+    family: "Calibri"
+    color: primary

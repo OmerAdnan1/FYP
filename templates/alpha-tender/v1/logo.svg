@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Synthetic logo for the demo company Alpha: a rounded square with a peak. -->
+  <rect x="0" y="0" width="64" height="64" rx="12" fill="#0B5E6B"/>
+  <path d="M14 50 L32 14 L50 50 L41 50 L32 31 L23 50 Z" fill="#FFFFFF"/>
+  <rect x="25" y="40" width="14" height="5" fill="#C46A12"/>
+</svg>

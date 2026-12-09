@@ -1,0 +1,9 @@
+title: Quorum
+author: Quorum
+version: 1.0.0
+quarto-required: ">=1.11.0"
+contributes:
+  shortcodes:
+    - quorum.lua
+  filters:
+    - stamp.lua

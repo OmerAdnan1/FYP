@@ -8,4 +8,7 @@ When the same lesson shows up twice, move it into `AGENTS.md` in a PR and delete
 - YYYY-MM-DD · <rule to follow>. Why: <what went wrong or what is non-obvious>.
 -->
 
-_No lessons yet._
+- 2026-12-07 · Add an import in the same edit as its first use (or after it). Why: the format hook runs `ruff --fix` after every edit and deletes an import that isn't used yet.
+- 2026-12-07 · Don't use Quarto's brand `logo` for Typst; put logos in the template's `page.typ` header. Why: the brand logo sets the page background, which replaces the DRAFT watermark.
+- 2026-12-07 · Write picture paths as `assets/<name>`, never `../assets/`. Why: Quarto's include pastes sections into `document.qmd`, and Typst refuses paths outside the project.
+- 2026-12-07 · For Python or Lua strings with `\n` or backslashes, use the Edit tool or a script file, not a shell heredoc. Why: heredoc edits repeatedly mangled escapes and broke the code.

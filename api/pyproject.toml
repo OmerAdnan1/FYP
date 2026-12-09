@@ -12,6 +12,11 @@ dependencies = [
     "alembic>=1.14",
     "quorum-contracts",
     "quorum-engine",
+    "pygit2>=1.21.0",
+    "python-statemachine>=3.2.2",
+    "itsdangerous>=2.2.0",
+    "pillow>=13.0.0",
+    "python-multipart>=0.0.34",
 ]
 
 [tool.uv]
