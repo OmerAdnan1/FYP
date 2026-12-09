@@ -15,6 +15,7 @@ from app.documents import git_store, layout
 from app.documents.models import Document
 from app.export import runner
 from app.export import service as export
+from app.export.models import RenderOutput
 from app.jobs import service as jobs
 from app.versions import service as versions
 
@@ -103,6 +104,41 @@ def test_the_second_request_uses_the_cache(
     assert len(list(folders.rglob("*.docx"))) == 1
 
 
+def test_a_change_to_the_renderer_renders_again(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    """Cached files keep the look they were rendered with, so a change to Quorum's render
+    code (or the extension, or Quarto) must not serve them again (ADR-0009)."""
+    first = render(client, db, draft["id"])
+    monkeypatch.setattr(export.quarto, "RENDER_CODE_VERSION", export.quarto.RENDER_CODE_VERSION + 1)
+
+    second = render(client, db, draft["id"])
+
+    assert second["result"]["cached"] is False
+    assert second["result"]["render_output_id"] != first["result"]["render_output_id"]
+
+
+def test_an_output_records_its_renderer_and_render_time(
+    client: TestClient, db: Session, draft: dict
+):
+    job = render(client, db, draft["id"])
+
+    output = db.get(RenderOutput, uuid.UUID(job["result"]["render_output_id"]))
+    assert output.renderer_version.startswith("q")
+    assert output.duration_ms > 0
+    assert output.last_served_at is None
+
+
+def test_a_download_records_when_it_was_served(client: TestClient, db: Session, draft: dict):
+    job = render(client, db, draft["id"])
+
+    assert download(client, job).status_code == 200
+
+    output = db.get(RenderOutput, uuid.UUID(job["result"]["render_output_id"]))
+    db.refresh(output)
+    assert output.last_served_at is not None
+
+
 def test_a_new_save_is_rendered_again(client: TestClient, db: Session, draft: dict):
     first = render(client, db, draft["id"])
     key = draft["sections"][0]["key"]
@@ -168,6 +204,9 @@ def test_no_database_transaction_is_open_while_quarto_runs(
     class Watching:
         name = "fake"
 
+        def version(self):
+            return "0.0-fake"
+
         def run(self, folder, args, limits):
             seen["in_transaction"] = db.in_transaction()
             return runner.RunResult(exit_code=1, timed_out=False, duration_ms=5)
@@ -188,6 +227,9 @@ def test_a_render_that_takes_too_long_is_stopped_and_retried(
 
     class TooSlow:
         name = "fake"
+
+        def version(self):
+            return "0.0-fake"
 
         def run(self, folder, args, limits):
             seen["timeout"] = limits.timeout_seconds

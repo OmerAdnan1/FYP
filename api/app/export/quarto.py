@@ -14,6 +14,7 @@ Run it by hand on a folder (from `api/`):
 """
 
 import argparse
+import hashlib
 import io
 import json
 import shutil
@@ -29,6 +30,10 @@ from app.export.runner import Limits, RenderFailed, Runner
 
 FORMATS = {"docx": ("docx", "docx"), "pdf": ("typst", "pdf")}  # ours → (Quarto's, extension)
 _RESERVED_FOLDERS = ("_extensions", "_template")  # only Quorum puts files here
+# Bump by hand when a change to this file changes what an export looks like (for example
+# `_project_file` or the stamp). It is part of the renderer version, so cached files with
+# the old look are rendered again (ADR-0009).
+RENDER_CODE_VERSION = 1
 
 
 @dataclass(frozen=True)
@@ -94,6 +99,20 @@ def render(
         data = output.read_bytes()
     validate(to, data, max_mb=limits.max_output_mb)
     return data
+
+
+def renderer_version(quarto_version: str, extensions_dir: Path) -> str:
+    """What rendered a file, as part of the cache key: like `q1.11.9-x3fa21c0d-r1`.
+
+    Quarto's version, a hash of Quorum's extension files (the shortcodes and the stamp) and
+    RENDER_CODE_VERSION. Template versions are not in it: a template ref never changes.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(extensions_dir.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(extensions_dir).as_posix().encode() + b"\0")
+            digest.update(path.read_bytes() + b"\0")
+    return f"q{quarto_version}-x{digest.hexdigest()[:8]}-r{RENDER_CODE_VERSION}"
 
 
 def validate(to: str, data: bytes, *, max_mb: int) -> None:

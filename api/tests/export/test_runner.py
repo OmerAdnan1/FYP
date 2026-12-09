@@ -10,11 +10,11 @@ import time
 from pathlib import Path
 
 import pytest
-from app.export.runner import Limits, LocalRunner, RenderFailed
 from pydantic import ValidationError
 
 from app.config import Settings
 from app.export import runner
+from app.export.runner import Limits, LocalRunner, RenderFailed
 
 # Starts a child that sleeps for a minute, writes the child's pid, then sleeps too.
 SPAWNS_A_CHILD = """
@@ -94,6 +94,18 @@ def test_quarto_runs_offline_without_the_servers_secrets(monkeypatch, tmp_path: 
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
         assert seen[name] == runner.NO_NETWORK_PROXY
     assert "PATH" in seen  # Quarto still finds its own tools
+
+
+def test_the_version_is_what_quarto_prints(tmp_path: Path):
+    # `python --version` prints "Python 3.x.y", standing in for `quarto --version`.
+    assert python_runner().version() == f"Python {sys.version.split()[0]}"
+
+
+def test_a_quarto_that_cannot_say_its_version_is_missing(tmp_path: Path):
+    with pytest.raises(RenderFailed) as error:
+        LocalRunner(tmp_path / "not-a-program").version()
+
+    assert error.value.code == "quarto_missing"
 
 
 def test_a_program_that_cannot_start_is_a_render_failure(tmp_path: Path):

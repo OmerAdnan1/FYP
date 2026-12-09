@@ -7,10 +7,11 @@ under `{RENDER_DIR}/{org_id}/{output_id}.{ext}`.
 """
 
 import re
+import time
 import uuid
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import config
@@ -40,7 +41,11 @@ def request_render(
 ) -> JobOut:
     content = versions.content_of(db, repos_dir, user, version_id)  # 404 for other orgs
     payload = {"version_id": str(version_id), "format": to}
-    cached = _cached(db, content, to)
+    try:
+        renderer = _renderer_version(runner.from_settings(config.get_settings()))
+        cached = _cached(db, content, to, renderer)
+    except runner.RenderFailed:
+        cached = None  # Quarto is missing here: the worker will say so on the Job
     if cached is not None:
         job = jobs.done(db, user, JOB_KIND, payload, _result(cached, cached=True))
     else:
@@ -56,15 +61,16 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         content = versions.content_of(db, repos_dir(), user, uuid.UUID(job.payload["version_id"]))
     except NotFound as error:
         raise jobs.JobError("version_not_found", retry=False) from error
-    cached = _cached(db, content, to)
-    if cached is not None:
-        return _result(cached, cached=True)
-
     settings = config.get_settings()
     try:
         render_runner = runner.from_settings(settings)
+        renderer = _renderer_version(render_runner)
     except runner.RenderFailed as error:
         raise jobs.JobError(error.code, retry=False) from error  # quarto_missing
+    cached = _cached(db, content, to, renderer)
+    if cached is not None:
+        return _result(cached, cached=True)
+
     try:
         template = templates.load(settings.templates_dir, content.document.template_ref)
     except templates.TemplateNotFound as error:
@@ -86,6 +92,7 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     # connection goes back to the pool for the minutes Quarto may take. The rows reload in
     # a new, short transaction afterwards.
     db.commit()
+    started = time.monotonic()
     try:
         data = quarto.render(
             files,
@@ -102,6 +109,7 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     except runner.RenderFailed as error:
         # A timeout or a crash may pass on a second try; a bad or huge file would not.
         raise jobs.JobError(error.code, retry=error.code in RETRYABLE) from error
+    duration_ms = int((time.monotonic() - started) * 1000)
 
     output = RenderOutput(
         id=uuid.uuid4(),
@@ -113,6 +121,8 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         format=to,
         state=version.state,
         size_bytes=len(data),
+        renderer_version=renderer,
+        duration_ms=duration_ms,
     )
     _write_file(file_path(output), data)
     db.add(output)
@@ -135,7 +145,10 @@ def get_output_file(db: Session, user: SessionUser, output_id: uuid.UUID) -> tup
     if not path.is_file():
         raise NotFound("Export not found.")
     name = f"{_safe_name(title)}-v{number}-{output.state}.{output.format}"
-    return path, name, MEDIA_TYPES[output.format]
+    media_type = MEDIA_TYPES[output.format]
+    output.last_served_at = func.now()  # retention keeps what people still download
+    db.commit()
+    return path, name, media_type
 
 
 def repos_dir() -> Path:
@@ -166,7 +179,12 @@ def _check_safe_to_render(files: dict[str, bytes]) -> None:
         raise jobs.JobError("format_check_failed", retry=False)
 
 
-def _cached(db: Session, content: versions.Content, to: str) -> RenderOutput | None:
+def _renderer_version(render_runner: runner.Runner) -> str:
+    extensions = config.get_settings().templates_dir / "_extensions"
+    return quarto.renderer_version(render_runner.version(), extensions)
+
+
+def _cached(db: Session, content: versions.Content, to: str, renderer: str) -> RenderOutput | None:
     return db.scalars(
         select(RenderOutput).where(
             RenderOutput.org_id == content.version.org_id,
@@ -174,6 +192,7 @@ def _cached(db: Session, content: versions.Content, to: str) -> RenderOutput | N
             RenderOutput.template_ref == content.document.template_ref,
             RenderOutput.format == to,
             RenderOutput.state == content.version.state,
+            RenderOutput.renderer_version == renderer,
         )
     ).first()
 

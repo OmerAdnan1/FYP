@@ -8,6 +8,7 @@ The team decided against Docker for the demo (2026-12-09); a `DockerRunner` can 
 later behind the same interface.
 """
 
+import functools
 import os
 import shutil
 import signal
@@ -72,6 +73,8 @@ class RunResult:
 class Runner(Protocol):
     name: str
 
+    def version(self) -> str: ...  # Quarto's version, like "1.11.9"
+
     def run(self, folder: Path, args: list[str], limits: Limits) -> RunResult: ...
 
 
@@ -82,6 +85,10 @@ class LocalRunner:
 
     def __init__(self, quarto: Path):
         self.quarto = quarto
+
+    def version(self) -> str:
+        """`quarto --version`, asked once per Quarto per process (it takes a moment)."""
+        return _version_of(self.quarto)
 
     def run(self, folder: Path, args: list[str], limits: Limits) -> RunResult:
         started = time.monotonic()
@@ -107,6 +114,22 @@ class LocalRunner:
             process.wait()
         duration_ms = int((time.monotonic() - started) * 1000)
         return RunResult(exit_code=process.returncode, timed_out=timed_out, duration_ms=duration_ms)
+
+
+@functools.cache
+def _version_of(quarto: Path) -> str:
+    try:
+        printed = subprocess.run(
+            [str(quarto), "--version"],
+            env=offline_environment(),
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=True,
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as error:
+        raise RenderFailed("quarto_missing", "Quarto did not say its version") from error
+    return printed.strip()
 
 
 def from_settings(settings: Settings) -> Runner:

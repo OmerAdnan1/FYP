@@ -1,6 +1,8 @@
 """Rendering with Quarto: the example document gives Word and PDF with gaps and inputs."""
 
 import io
+import re
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -310,3 +312,36 @@ def test_a_file_over_the_size_limit_is_refused():
         quarto.validate("pdf", big, max_mb=1)
 
     assert error.value.code == "render_too_large"
+
+
+def copy_of_extensions(tmp_path: Path) -> Path:
+    folder = tmp_path / "_extensions"
+    shutil.copytree(EXTENSIONS, folder)
+    return folder
+
+
+def test_the_renderer_version_names_quarto_the_extension_and_the_code(tmp_path: Path):
+    version = quarto.renderer_version("1.11.9", copy_of_extensions(tmp_path))
+
+    assert re.fullmatch(rf"q1\.11\.9-x[0-9a-f]{{8}}-r{quarto.RENDER_CODE_VERSION}", version)
+
+
+def test_the_renderer_version_is_stable_for_the_same_files(tmp_path: Path):
+    extensions = copy_of_extensions(tmp_path)
+
+    assert quarto.renderer_version("1.11.9", extensions) == quarto.renderer_version(
+        "1.11.9", extensions
+    )
+
+
+def test_a_change_to_the_extension_or_quarto_changes_the_renderer_version(tmp_path: Path):
+    extensions = copy_of_extensions(tmp_path)
+    before = quarto.renderer_version("1.11.9", extensions)
+
+    stamp = extensions / "quorum" / "stamp.lua"
+    stamp.write_text(stamp.read_text(encoding="utf-8") + "\n-- changed\n", encoding="utf-8")
+
+    assert quarto.renderer_version("1.11.9", extensions) != before
+    assert quarto.renderer_version("1.12.0", extensions) != quarto.renderer_version(
+        "1.11.9", extensions
+    )
