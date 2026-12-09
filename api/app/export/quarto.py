@@ -35,10 +35,12 @@ _WINDOWS_QUARTO = (
 
 @dataclass(frozen=True)
 class Stamp:
-    """What the export says about itself: its state (as a watermark) and its commit SHA."""
+    """What the export says about itself: its state (as a watermark), which version it is
+    (number and ID, on the title page) and its commit SHA."""
 
     state: str  # the version's state: draft, submitted, approved, returned, superseded
     version: str  # "v2", or "draft v3"
+    version_id: str  # the version's UUID, so a file can be traced to exactly one version
     sha: str
 
     @property
@@ -151,6 +153,7 @@ def _project_file(stamp: Stamp, template_names: set[str]) -> str:
         f"  watermark: {json.dumps(stamp.watermark)}",
         f"  status: {json.dumps(stamp.status)}",
         f"  version: {json.dumps(stamp.version)}",
+        f"  version-id: {json.dumps(stamp.version_id)}",
         f"  sha: {json.dumps(stamp.sha)}",
     ]
     return "\n".join(lines) + "\n"
@@ -183,7 +186,9 @@ def main() -> None:
     data = render(
         read_folder(arguments.folder),
         to=arguments.to,
-        stamp=Stamp(state="draft", version="example", sha="not a version"),
+        stamp=Stamp(
+            state="draft", version="example", version_id="not a version", sha="not a version"
+        ),
         template_files=templates.files(template),
         extensions_dir=settings.templates_dir / "_extensions",
         quarto=find_quarto(settings.quarto_path),

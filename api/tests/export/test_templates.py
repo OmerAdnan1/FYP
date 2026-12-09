@@ -150,7 +150,7 @@ def test_the_example_renders_in_alpha_style_in_word():
     docx = quarto.render(
         quarto.read_folder(EXAMPLE),
         to="docx",
-        stamp=quarto.Stamp(state="approved", version="v1", sha="b" * 40),
+        stamp=quarto.Stamp(state="approved", version="v1", version_id="v-1", sha="b" * 40),
         template_files=templates.files(alpha),
         extensions_dir=TEMPLATES / "_extensions",
         quarto=QUARTO,
@@ -168,7 +168,7 @@ def test_the_example_renders_in_alpha_style_as_pdf():
     pdf = quarto.render(
         quarto.read_folder(EXAMPLE),
         to="pdf",
-        stamp=quarto.Stamp(state="draft", version="draft v1", sha="b" * 40),
+        stamp=quarto.Stamp(state="draft", version="draft v1", version_id="v-1", sha="b" * 40),
         template_files=templates.files(alpha),
         extensions_dir=TEMPLATES / "_extensions",
         quarto=QUARTO,

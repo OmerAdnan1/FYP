@@ -5,6 +5,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader
 
 from app.config import REPO_ROOT
 from app.documents import layout
@@ -23,7 +24,10 @@ except RenderFailed:
 needs_quarto = pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
 
 
-DRAFT = quarto.Stamp(state="draft", version="draft v1", sha="a" * 40)
+DRAFT_ID = "11111111-1111-4111-8111-111111111111"
+DRAFT = quarto.Stamp(state="draft", version="draft v1", version_id=DRAFT_ID, sha="a" * 40)
+APPROVED_ID = "22222222-2222-4222-8222-222222222222"
+APPROVED = quarto.Stamp(state="approved", version="v2", version_id=APPROVED_ID, sha="b" * 40)
 
 
 TEMPLATES = REPO_ROOT / "templates"
@@ -47,6 +51,10 @@ def render(
 
 def word_text(docx: bytes) -> str:
     return zipfile.ZipFile(io.BytesIO(docx)).read("word/document.xml").decode()
+
+
+def first_page_text(pdf: bytes) -> str:
+    return PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
 
 
 def test_the_example_passes_the_format_check(pandoc):
@@ -166,12 +174,30 @@ def test_a_draft_is_stamped_draft_and_carries_its_sha():
 
 @needs_quarto
 def test_an_approved_version_has_no_draft_stamp():
-    approved = quarto.Stamp(state="approved", version="v2", sha="b" * 40)
-
-    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", approved))
+    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", APPROVED))
 
     assert "DRAFT" not in text
     assert "Version v2 · Approved · Commit " + "b" * 40 in text
+
+
+@needs_quarto
+@pytest.mark.parametrize("stamp", [DRAFT, APPROVED], ids=["draft", "approved"])
+def test_the_word_title_page_names_the_version_and_its_id(stamp: quarto.Stamp):
+    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", stamp))
+
+    title_line = f"Version {stamp.version} · ID {stamp.version_id}"
+    assert title_line in text
+    # Above the first section, so it sits on the title page, not only at the end.
+    assert text.index(title_line) < text.index("Our understanding")
+
+
+@needs_quarto
+@pytest.mark.parametrize("stamp", [DRAFT, APPROVED], ids=["draft", "approved"])
+def test_the_pdf_first_page_names_the_version_and_its_id(stamp: quarto.Stamp):
+    text = first_page_text(render(quarto.read_folder(EXAMPLE), "pdf", stamp))
+
+    assert f"Version {stamp.version}" in text
+    assert stamp.version_id in text
 
 
 @needs_quarto
@@ -189,7 +215,7 @@ def test_a_document_cannot_turn_code_execution_back_on(tmp_path: Path):
 
 @needs_quarto
 def test_a_superseded_version_says_so():
-    superseded = quarto.Stamp(state="superseded", version="v1", sha="c" * 40)
+    superseded = quarto.Stamp(state="superseded", version="v1", version_id="v-1", sha="c" * 40)
 
     text = word_text(render(quarto.read_folder(EXAMPLE), "docx", superseded))
 

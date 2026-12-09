@@ -82,6 +82,7 @@ def test_a_draft_export_is_stamped_with_its_head(client: TestClient, db: Session
 
     assert "DRAFT, NOT APPROVED" in text
     assert f"Commit {draft['head_sha']}" in text
+    assert f"Version draft v1 · ID {draft['id']}" in text
 
 
 def test_the_second_request_uses_the_cache(

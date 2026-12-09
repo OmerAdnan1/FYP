@@ -74,6 +74,7 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     stamp = quarto.Stamp(
         state=version.state,
         version=f"draft v{version.number}" if version.state == "draft" else f"v{version.number}",
+        version_id=str(version.id),
         sha=content.sha,
     )
     try:
