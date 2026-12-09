@@ -156,11 +156,8 @@ Each row becomes a GitHub Issue (labels `module:meeting`, `type:feature`, priori
   | Entities Table 4.22 | Table 4.23 |
 
 ## Changes during build
-- **2026-12-09 · Phase 1 stand-ins (agreed with the owner).** The shared pieces don't exist yet, so Phase 1 uses stand-ins. Each is marked `# STAND-IN:` in the code, and details are in [22-fireflies-import.md](../22-fireflies-import.md). Replace them before the module is Done:
-  - **Session/org:** a fixed dev org and user from settings. Replace with the real S1 session when auth lands.
-  - **No Job table:** import runs inside the request (breaks rule 7 until replaced). Replace with Jobs once the shared Job table exists, before Phase 3 at the latest.
-  - **Counterpart optional:** `meetings.counterpart_id` is nullable, with no foreign key. Replace with a foreign key once the Counterpart table exists.
-  - **No org/user tables:** UUID columns without foreign keys. Add the foreign keys with S1.
+- **2026-12-09 · Shared pieces from PR #17.** The session (`app/auth`, `CurrentUser`), the organizations and users tables, and the Job table and worker (`app/jobs`) now exist. Meeting uses them directly; no stand-ins are needed for these.
+- **2026-12-09 · Counterpart is built in Phase 1, not stubbed (agreed with the owner).** Every meeting has a counterpart (FR-11), so Phase 1 adds the shared `counterparts` table. Fireflies doesn't know the counterpart, so "Sync now" lists new Fireflies meetings and the user picks the counterpart for each before importing. Details are in [22-fireflies-import.md](../22-fireflies-import.md).
 
 ## Handoff
 - **State:** plan drafted, not yet reviewed.
