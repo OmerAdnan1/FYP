@@ -59,6 +59,7 @@ class RenderFailed(Exception):
 @dataclass(frozen=True)
 class Limits:
     timeout_seconds: int = 180  # the whole render, per attempt
+    max_output_mb: int = 50  # a bigger file is refused (render_too_large)
 
 
 @dataclass(frozen=True)

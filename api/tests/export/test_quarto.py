@@ -256,3 +256,57 @@ def test_a_superseded_version_says_so():
 
     assert "SUPERSEDED" in text
     assert "DRAFT" not in text
+
+
+def docx_bytes(parts: list[str]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for part in parts:
+            archive.writestr(part, "<x/>")
+    return buffer.getvalue()
+
+
+GOOD_PDF = b"%PDF-1.7\n" + b"x" * 2000 + b"\n%%EOF\n"
+GOOD_DOCX = docx_bytes(["[Content_Types].xml", "word/document.xml"])
+
+
+@pytest.mark.parametrize(("to", "data"), [("pdf", GOOD_PDF), ("docx", GOOD_DOCX)])
+def test_a_good_file_passes_validation(to: str, data: bytes):
+    quarto.validate(to, data, max_mb=1)
+
+
+@pytest.mark.parametrize(
+    ("to", "data"),
+    [
+        ("pdf", b""),
+        ("pdf", GOOD_PDF[:1000]),  # cut off: no %%EOF at the end
+        ("pdf", b"<html>not a pdf</html>\n%%EOF"),
+        ("pdf", b"%PDF-1.7\n%%EOF\n" + b"x" * 2000),  # %%EOF not near the end
+        ("docx", b"PK not really a zip"),
+        ("docx", docx_bytes(["[Content_Types].xml"])),  # no word/document.xml
+        ("docx", docx_bytes(["word/document.xml"])),  # no [Content_Types].xml
+    ],
+    ids=[
+        "empty pdf",
+        "truncated pdf",
+        "not a pdf",
+        "pdf with junk after the end",
+        "not a zip",
+        "docx without document.xml",
+        "docx without content types",
+    ],
+)
+def test_a_broken_file_is_refused(to: str, data: bytes):
+    with pytest.raises(RenderFailed) as error:
+        quarto.validate(to, data, max_mb=1)
+
+    assert error.value.code == "render_output_invalid"
+
+
+def test_a_file_over_the_size_limit_is_refused():
+    big = b"%PDF-1.7\n" + b"x" * (1024 * 1024) + b"\n%%EOF\n"
+
+    with pytest.raises(RenderFailed) as error:
+        quarto.validate("pdf", big, max_mb=1)
+
+    assert error.value.code == "render_too_large"

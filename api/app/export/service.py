@@ -28,6 +28,7 @@ from app.versions.models import DocumentVersion
 from quorum_engine import format_check
 
 JOB_KIND = "render"
+RETRYABLE = {"render_failed", "render_timeout"}
 MEDIA_TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pdf": "application/pdf",
@@ -88,11 +89,14 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
             template_files=templates.files(template),
             extensions_dir=settings.templates_dir / "_extensions",
             runner=render_runner,
-            limits=runner.Limits(timeout_seconds=settings.render_timeout_seconds),
+            limits=runner.Limits(
+                timeout_seconds=settings.render_timeout_seconds,
+                max_output_mb=settings.render_max_output_mb,
+            ),
         )
     except runner.RenderFailed as error:
-        # render_timeout and render_failed may pass on a second try: the Jobs policy retries.
-        raise jobs.JobError(error.code) from error
+        # A timeout or a crash may pass on a second try; a bad or huge file would not.
+        raise jobs.JobError(error.code, retry=error.code in RETRYABLE) from error
 
     output = RenderOutput(
         id=uuid.uuid4(),

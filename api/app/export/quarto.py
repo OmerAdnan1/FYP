@@ -14,9 +14,11 @@ Run it by hand on a folder (from `api/`):
 """
 
 import argparse
+import io
 import json
 import shutil
 import tempfile
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -65,9 +67,10 @@ def render(
 ) -> bytes:
     """Render `document.qmd` from `files` (path → bytes) with a template's files (see
     `templates.files`) and return the output file. Raises RenderFailed with a code:
-    render_timeout, render_failed."""
+    render_timeout, render_failed, render_output_invalid, render_too_large."""
     if to not in FORMATS:
         raise ValueError(f"unknown format: {to}")
+    limits = limits or Limits()
     quarto_format, extension = FORMATS[to]
     with tempfile.TemporaryDirectory(prefix="quorum-render-") as temp:
         folder = Path(temp)
@@ -80,7 +83,7 @@ def render(
         (folder / "_quarto.yml").write_text(project, encoding="utf-8")
         shutil.copytree(extensions_dir, folder / "_extensions")
         args = ["render", "document.qmd", "--to", quarto_format, "--no-execute"]
-        result = runner.run(folder, args, limits or Limits())
+        result = runner.run(folder, args, limits)
         if result.timed_out:
             raise RenderFailed("render_timeout", "Quarto timed out")
         if result.exit_code != 0:
@@ -88,7 +91,31 @@ def render(
         output = folder / f"document.{extension}"
         if not output.is_file():
             raise RenderFailed("render_failed", "Quarto produced no output file")
-        return output.read_bytes()
+        data = output.read_bytes()
+    validate(to, data, max_mb=limits.max_output_mb)
+    return data
+
+
+def validate(to: str, data: bytes, *, max_mb: int) -> None:
+    """Refuse a file that is not a whole PDF or Word file, or is too big, so a broken
+    download is never stored or offered. A shallow check on purpose: standard library only.
+    Raises RenderFailed: render_output_invalid or render_too_large (neither is retried:
+    the same input gives the same output)."""
+    if len(data) > max_mb * 1024 * 1024:
+        raise RenderFailed("render_too_large", f"{len(data)} bytes, limit {max_mb} MB")
+    if to == "pdf":
+        # A PDF starts with its header and ends with %%EOF (maybe followed by a newline).
+        whole = data.startswith(b"%PDF-") and b"%%EOF" in data[-1024:]
+        if not whole:
+            raise RenderFailed("render_output_invalid", "not a complete PDF")
+        return
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            parts = set(archive.namelist())
+    except zipfile.BadZipFile as error:
+        raise RenderFailed("render_output_invalid", "not a zip file") from error
+    if not {"[Content_Types].xml", "word/document.xml"} <= parts:
+        raise RenderFailed("render_output_invalid", "not a Word document")
 
 
 def read_folder(folder: Path) -> dict[str, bytes]:

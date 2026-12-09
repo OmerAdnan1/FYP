@@ -142,6 +142,22 @@ def test_a_failed_render_is_retried(client: TestClient, db: Session, draft: dict
     assert (job["state"], job["error_code"], job["attempts"]) == ("queued", "render_failed", 1)
 
 
+@pytest.mark.parametrize("code", ["render_output_invalid", "render_too_large"])
+def test_a_bad_output_fails_at_once_and_stores_nothing(
+    client: TestClient, db: Session, draft: dict, folders: Path, monkeypatch, code: str
+):
+    def bad_output(*args, **kwargs):
+        raise runner.RenderFailed(code)
+
+    monkeypatch.setattr(export.quarto, "render", bad_output)
+
+    job = render(client, db, draft["id"])
+
+    # The same input gives the same output, so retrying would not help.
+    assert (job["state"], job["error_code"], job["attempts"]) == ("failed", code, 1)
+    assert not folders.exists() or not any(folders.rglob("*.*"))
+
+
 def test_a_render_that_takes_too_long_is_stopped_and_retried(
     client: TestClient, db: Session, draft: dict, monkeypatch
 ):

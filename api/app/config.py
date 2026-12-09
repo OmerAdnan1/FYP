@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     session_secret: str | None = None
     # One bare Git repo per document lives here. Keep it outside synced folders (OneDrive).
     document_repos_dir: Path = Path.home() / ".quorum" / "document-repos"
-    # Pandoc for the format check. Unset: the one on PATH or the one bundled with Quarto.
+    # Pandoc for the format check. Unset: the one bundled with Quarto, else the one on PATH.
     pandoc_path: Path | None = None
     # Quarto for rendering Word and PDF. Unset: the one on PATH or the default install.
     quarto_path: Path | None = None
@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     render_runner: Literal["local"] = "local"
     # The whole render, per attempt; on timeout Quarto and everything it started is killed.
     render_timeout_seconds: PositiveInt = 180
+    # A render bigger than this is refused rather than stored.
+    render_max_output_mb: PositiveInt = 50
     # Quorum's Quarto extension (gap and input shortcodes) and, later, company templates.
     templates_dir: Path = REPO_ROOT / "templates"
     # Finished Word and PDF exports. Keep it outside synced folders (OneDrive).
