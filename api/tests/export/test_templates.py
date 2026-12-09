@@ -189,3 +189,73 @@ def test_an_unknown_owner_id_is_read_as_a_uuid(tmp_path: Path):
 
     assert templates.load(tmp_path, "other@v1").organization_id == owner
     assert templates.pick(tmp_path, owner, "report") == "other@v1"
+
+
+TEMPLATE_FOLDERS = sorted(path.parent for path in TEMPLATES.glob("*/v*/template.json"))
+
+
+@pytest.mark.parametrize(
+    "folder", TEMPLATE_FOLDERS, ids=lambda path: f"{path.parent.name}@{path.name}"
+)
+def test_every_template_uses_only_its_own_files(folder: Path):
+    # R3-07: renders are offline, so a template that fetched a package would fail there
+    # (and could reach the network where it isn't).
+    assert templates.typst_problems(folder) == []
+
+
+def with_page(tmp_path: Path, typst: str) -> Path:
+    folder = tmp_path / "t" / "v1"
+    folder.mkdir(parents=True)
+    (folder / "page.typ").write_text(typst, encoding="utf-8")
+    return folder
+
+
+@pytest.mark.parametrize(
+    "typst",
+    [
+        '#import "@preview/cetz:0.3.4": canvas',
+        '#import "@local/house:1.0.0": *',
+        'image("../secret.png")',
+        'image("/etc/hostname")',
+        'image("_template/../../secret.png")',
+        'read("notes.txt")',  # not in the template's folder
+        '#include "other.typ"',
+        'json("C:/data.json")',
+        'plugin("_template/code.wasm")',  # runs WebAssembly: never in a template
+    ],
+)
+def test_a_template_reaching_outside_its_folder_is_refused(tmp_path: Path, typst: str):
+    problems = templates.typst_problems(with_page(tmp_path, typst))
+
+    assert problems != []
+    assert all(problem.startswith("page.typ: ") for problem in problems)
+
+
+def test_the_package_message_says_what_to_do(tmp_path: Path):
+    folder = with_page(tmp_path, '#import "@preview/cetz:0.3.4": canvas')
+
+    assert templates.typst_problems(folder) == [
+        'page.typ: imports the package "@preview/cetz:0.3.4"; copy what you need into the '
+        "template folder instead (renders are offline)"
+    ]
+
+
+def test_files_inside_the_template_are_fine(tmp_path: Path):
+    folder = with_page(
+        tmp_path,
+        '#image("_template/logo.svg", height: 1cm)\n#let data = json("_template/data/x.json")',
+    )
+
+    assert templates.typst_problems(folder) == []
+
+
+def test_build_refuses_a_template_that_reaches_outside(tmp_path: Path):
+    folder = with_page(tmp_path, '#import "@preview/cetz:0.3.4": canvas')
+    (folder / "template.json").write_text(
+        json.dumps({"style": {}, "header": None}), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match="@preview/cetz"):
+        template_build.build(folder, Path("pandoc is not needed to refuse"))
+
+    assert not (folder / "reference.docx").exists()
