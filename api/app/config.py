@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     templates_dir: Path = REPO_ROOT / "templates"
     # Finished Word and PDF exports. Keep it outside synced folders (OneDrive).
     render_dir: Path = Path.home() / ".quorum" / "renders"
+    # Draft exports of an earlier save are removed after this many days unused (nightly).
+    render_keep_draft_days: PositiveInt = 7
     # Nightly `git bundle` backups of every document repo, one folder per day.
     backup_dir: Path = Path.home() / ".quorum" / "backups"
     backup_keep_days: int = 7
