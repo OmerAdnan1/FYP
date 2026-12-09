@@ -63,13 +63,13 @@ Server-side inputs (never from the document or request):
 from app.export import quarto, runner
 
 result: bytes = quarto.render(
-    files,                       # dict[str, bytes]: path in the commit -> bytes
-    to="pdf",                    # "docx" | "pdf"
+    files,  # dict[str, bytes]: path in the commit -> bytes
+    to="pdf",  # "docx" | "pdf"
     stamp=quarto.Stamp(state="draft", version="draft v3", sha="<40 hex>"),
     template_files=templates.files(template),
     extensions_dir=settings.templates_dir / "_extensions",
-    runner=runner.from_settings(settings),   # NEW: replaces the `quarto=` path argument
-    evidence=True,               # NEW: add the evidence appendix when claims files exist
+    runner=runner.from_settings(settings),  # NEW: replaces the `quarto=` path argument
+    evidence=True,  # NEW: add the evidence appendix when claims files exist
 )
 ```
 
@@ -87,14 +87,17 @@ class Limits:
     pids: int = 256
     max_output_mb: int = 50
 
+
 @dataclass(frozen=True)
 class RunResult:
     exit_code: int
     timed_out: bool
     duration_ms: int
 
+
 class Runner(Protocol):
-    name: str                      # "local" or "docker"
+    name: str  # "local" or "docker"
+
     def version(self) -> str: ...  # Quarto version string, e.g. "1.11.9"
     def run(self, folder: Path, args: list[str], limits: Limits) -> RunResult: ...
 ```
