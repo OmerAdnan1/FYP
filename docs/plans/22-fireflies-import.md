@@ -128,7 +128,7 @@ None new.
 
 ## Tasks
 - [x] 1. Settings: Fireflies key and URL (test: `test_fireflies_key_is_never_in_settings_repr`).
-- [ ] 2. Contracts: `counterparts.py` and `meetings.py` (test: `test_common_transcript_rejects_segment_ending_before_it_starts`).
+- [x] 2. Contracts: `counterparts.py` and `meetings.py` (test: `test_common_transcript_rejects_segment_ending_before_it_starts`).
 - [ ] 3. Checks: 200,000-character limit and English check (tests: `test_transcript_over_limit_is_refused`, `test_non_english_transcript_is_flagged`, `test_english_transcript_passes`).
 - [ ] 4. Counterparts: table, migration `0006`, list/add routes, seed (tests: `test_add_and_list_counterparts`, `test_counterpart_name_is_unique_per_org`, `test_beta_cannot_see_alpha_counterparts`; `alembic upgrade head` and `alembic check`).
 - [ ] 5. Meeting tables and migration `0007` (test: `alembic upgrade head` and `alembic check`).
@@ -169,8 +169,8 @@ None new.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** task 1 done (Fireflies settings).
-- **Next steps:** task 2 (contracts).
+- **State:** tasks 1–2 done (Fireflies settings, contracts).
+- **Next steps:** task 3 (length and English checks).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.
