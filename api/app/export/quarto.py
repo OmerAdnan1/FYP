@@ -28,6 +28,29 @@ from app.export import templates
 FORMATS = {"docx": ("docx", "docx"), "pdf": ("typst", "pdf")}  # ours → (Quarto's, extension)
 TIMEOUT_SECONDS = 180
 _RESERVED_FOLDERS = ("_extensions", "_template")  # only Quorum puts files here
+# Port 9 (discard) on this machine: nothing listens, so a connection is refused at once.
+NO_NETWORK_PROXY = "http://127.0.0.1:9"
+# What Quarto, Deno, Pandoc and Typst need to start on Windows and Linux. Nothing else
+# from the server's environment is passed on.
+_KEEP_VARIABLES = (
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "PROGRAMDATA",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "XDG_CACHE_HOME",
+    "XDG_DATA_HOME",
+)
 _WINDOWS_QUARTO = (
     Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Quarto/bin/quarto.exe"
 )
@@ -101,6 +124,7 @@ def render(
             subprocess.run(
                 [str(quarto), "render", "document.qmd", "--to", quarto_format, "--no-execute"],
                 cwd=folder,
+                env=_offline_environment(),
                 capture_output=True,
                 timeout=TIMEOUT_SECONDS,
                 check=True,
@@ -157,6 +181,18 @@ def _project_file(stamp: Stamp, template_names: set[str]) -> str:
         f"  sha: {json.dumps(stamp.sha)}",
     ]
     return "\n".join(lines) + "\n"
+
+
+def _offline_environment() -> dict[str, str]:
+    """The environment Quarto runs in: only what it needs to start, so the server's secrets
+    (database URL, API keys) never reach it, and every proxy set to a closed local port, so
+    a fetch that slips past the format check fails at once instead of reaching the network.
+    This is not a sandbox; see docs/plans/modules/rendering-export.md (M3-5)."""
+    environment = {name: os.environ[name] for name in _KEEP_VARIABLES if name in os.environ}
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        environment[name] = NO_NETWORK_PROXY
+        environment[name.lower()] = NO_NETWORK_PROXY
+    return environment
 
 
 def _write_files(folder: Path, files: dict[str, bytes]) -> None:

@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 
 from app.auth.models import Organization, Role, User
 from app.auth.seed import ALPHA_ID
+from app.documents import git_store, layout
 from app.documents.models import Document
 from app.export import quarto
 from app.export import service as export
 from app.jobs import service as jobs
+from app.versions import service as versions
 
 try:
     quarto.find_quarto()
@@ -138,6 +140,70 @@ def test_a_failed_render_is_retried(client: TestClient, db: Session, draft: dict
     job = render(client, db, draft["id"])
 
     assert (job["state"], job["error_code"], job["attempts"]) == ("queued", "render_failed", 1)
+
+
+def tamper(repos_dir: Path, org: Organization, draft: dict, change) -> None:
+    """Commit straight into the document's repo, past the save route's format check, the way
+    a bug or someone with disk access could. `change` edits the files in place."""
+    path = versions.repo_path(repos_dir, org.id, uuid.UUID(draft["document_id"]))
+    files = git_store.read_files(path, draft["head_sha"])
+    before = dict(files)
+    change(files, draft["sections"][0]["key"])
+    git_store.commit_changes(
+        path,
+        expected_head=draft["head_sha"],
+        changes={name: data for name, data in files.items() if before.get(name) != data},
+        author=git_store.Author(user_id="test", name="Test"),
+        message="tampered",
+    )
+
+
+def add_to_section(text: str):
+    def change(files: dict[str, bytes], key: str) -> None:
+        files[layout.section_path(key)] += b"\n" + text.encode() + b"\n"
+
+    return change
+
+
+def change_document(old: bytes, new: bytes):
+    def change(files: dict[str, bytes], key: str) -> None:
+        assert old in files[layout.DOCUMENT_FILE]
+        files[layout.DOCUMENT_FILE] = files[layout.DOCUMENT_FILE].replace(old, new)
+
+    return change
+
+
+UNSAFE_CHANGES = {
+    "code cell": add_to_section("```{python}\nopen('ran.txt', 'w')\n```"),
+    "raw typst": add_to_section('```{=typst}\n#import "@preview/cetz:0.3.0": *\n```'),
+    "include of an outside file": add_to_section("{{< include ../../outside.qmd >}}"),
+    "picture from the web": add_to_section("![logo](https://example.com/logo.png)"),
+    "picture outside the document": add_to_section("![logo](../assets/logo.png)"),
+    "filter in the front matter": change_document(
+        b"toc: true", b"filters:\n  - evil.lua\ntoc: true"
+    ),
+    "extra line in document.qmd": change_document(
+        b"{{< include sections/", b"{{< include ../outside.qmd >}}\n\n{{< include sections/"
+    ),
+}
+
+
+@pytest.mark.parametrize("change", UNSAFE_CHANGES.values(), ids=UNSAFE_CHANGES.keys())
+def test_an_unsafe_version_is_refused_and_gives_no_file(
+    client: TestClient,
+    db: Session,
+    draft: dict,
+    repos_dir: Path,
+    alpha: Organization,
+    folders: Path,
+    change,
+):
+    tamper(repos_dir, alpha, draft, change)
+
+    job = render(client, db, draft["id"])
+
+    assert (job["state"], job["error_code"]) == ("failed", "format_check_failed")
+    assert not folders.exists() or not any(folders.rglob("*.docx"))
 
 
 def test_unknown_format_is_422(client: TestClient, draft: dict):

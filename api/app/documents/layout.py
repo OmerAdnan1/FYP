@@ -22,6 +22,9 @@ _GAP_PATTERN = re.compile(rb"\{\{<\s*gap\b")
 _INPUT_PATTERN = re.compile(rb"\{\{<\s*input\s+([a-z][a-z0-9_]{0,63})\s*>\}\}")
 INPUT_KEY_PATTERN = r"^[a-z][a-z0-9_]{0,63}$"
 _DOCUMENT_TYPE_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,63}")
+_SHORTCODE_START = re.compile(rb"\{\{[<%]")
+# The only top-level keys Quorum writes in document.qmd's front matter.
+FRONT_MATTER_KEYS = {"title", "subtitle", "quorum", "toc", "number-sections"}
 
 _QUARTO_YML = b"""\
 project:
@@ -97,6 +100,35 @@ def count_gaps(sources: list[bytes]) -> int:
 def input_keys(sources: list[bytes]) -> set[str]:
     """The keys of every `{{< input key >}}` in these section sources."""
     return {key.decode() for source in sources for key in _INPUT_PATTERN.findall(source)}
+
+
+def document_problems(document: bytes) -> list[str]:
+    """Why `document.qmd` is not the shape Quorum writes, or [] if it is.
+
+    The format check only reads sections, so this guards the rest before a render: a
+    `filters:` key would make Quarto run Lua code, a shortcode would be expanded (like
+    `{{< env SECRET >}}`), and any body line other than a section include could pull in
+    an outside file.
+    """
+    try:
+        front_matter = _front_matter(document)
+    except ValueError:
+        return ["document.qmd has no front matter"]
+    problems = []
+    for line in front_matter.decode("utf-8", errors="replace").splitlines()[1:-1]:
+        if line[:1] in (" ", "") or line.startswith("#"):
+            continue  # nested value, blank line or comment
+        key = line.split(":", 1)[0]
+        if key not in FRONT_MATTER_KEYS:
+            problems.append(f"front matter key not allowed: {key[:40]}")
+    if _SHORTCODE_START.search(front_matter):
+        problems.append("front matter contains a shortcode")
+    body = document[len(front_matter) :]
+    for line in body.splitlines():
+        if line.strip() and not _INCLUDE_PATTERN.fullmatch(line):
+            problems.append("document.qmd has a line that is not a section include")
+            break
+    return problems
 
 
 def _front_matter(document: bytes) -> bytes:

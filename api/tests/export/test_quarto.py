@@ -1,6 +1,7 @@
 """Rendering with Quarto: the example document gives Word and PDF with gaps and inputs."""
 
 import io
+import os
 import zipfile
 from pathlib import Path
 
@@ -211,6 +212,36 @@ def test_a_document_cannot_turn_code_execution_back_on(tmp_path: Path):
     render(files, "docx")
 
     assert not marker.exists()
+
+
+def test_quarto_runs_offline_without_the_servers_secrets(monkeypatch, tmp_path: Path):
+    """No network: proxies point at a closed local port. No secrets: only the variables a
+    render needs are passed on."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://secret")
+    monkeypatch.setenv("HTTPS_PROXY", "http://real-proxy.example:8080")
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen.update(kwargs["env"])  # writes no output file, so render() then fails
+
+    monkeypatch.setattr(quarto.subprocess, "run", fake_run)
+    extensions = tmp_path / "_extensions"
+    extensions.mkdir()
+
+    with pytest.raises(RenderFailed):
+        quarto.render(
+            {"document.qmd": b"# Hi\n"},
+            to="pdf",
+            stamp=DRAFT,
+            template_files={},
+            extensions_dir=extensions,
+            quarto=tmp_path / "quarto",
+        )
+
+    assert "DATABASE_URL" not in seen
+    for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        assert seen[name] == quarto.NO_NETWORK_PROXY
+    assert seen["PATH"] == os.environ["PATH"]  # Quarto still finds its own tools
 
 
 @needs_quarto

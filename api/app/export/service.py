@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app import config
 from app.auth.session import SessionUser
-from app.documents import git_store
+from app.documents import git_store, layout
 from app.documents.models import Document
 from app.errors import NotFound
 from app.export import quarto, templates
@@ -25,6 +25,7 @@ from app.jobs.models import Job
 from app.jobs.schemas import JobOut
 from app.versions import service as versions
 from app.versions.models import DocumentVersion
+from quorum_engine import format_check
 
 JOB_KIND = "render"
 MEDIA_TYPES = {
@@ -70,6 +71,8 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     if not template.usable_by(content.document.org_id):
         # The server sets template_ref, so this only guards against a wrong row.
         raise jobs.JobError("template_not_allowed", retry=False)
+    files = git_store.read_files(content.path, content.sha)
+    _check_safe_to_render(files)
     version = content.version
     stamp = quarto.Stamp(
         state=version.state,
@@ -79,7 +82,7 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     )
     try:
         data = quarto.render(
-            git_store.read_files(content.path, content.sha),
+            files,
             to=to,
             stamp=stamp,
             template_files=templates.files(template),
@@ -134,6 +137,22 @@ def render_dir() -> Path:
 
 def file_path(output: RenderOutput) -> Path:
     return render_dir() / str(output.org_id) / f"{output.id}.{output.format}"
+
+
+def _check_safe_to_render(files: dict[str, bytes]) -> None:
+    """Check the version again before Quarto sees it (report rule 6). Saves are already
+    checked, but a version could reach the repo another way, and a render must never run
+    code or read outside files. Only the error code is kept: problems quote document text."""
+    try:
+        unsafe = bool(
+            layout.document_problems(files[layout.DOCUMENT_FILE]) or versions.format_problems(files)
+        )
+    except format_check.PandocUnavailable as error:
+        raise jobs.JobError("pandoc_missing", retry=False) from error
+    except (KeyError, UnicodeDecodeError) as error:  # no document.qmd, or not UTF-8 text
+        raise jobs.JobError("format_check_failed", retry=False) from error
+    if unsafe:
+        raise jobs.JobError("format_check_failed", retry=False)
 
 
 def _cached(db: Session, content: versions.Content, to: str) -> RenderOutput | None:
