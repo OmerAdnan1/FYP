@@ -1,6 +1,6 @@
 # Plan: Meeting Phase 1: Fireflies connection and meeting import (#22)
 
-- **Status:** Approved
+- **Status:** In progress
 - **Issue:** #22 · **Module plan:** [docs/plans/modules/meeting.md](modules/meeting.md) (Phase 1)
 - **Branch:** `feat/22-fireflies-import`
 - **Report refs:** FR-11, FR-15 / UC-10 steps 1-2, E4 / NFR Input limits, Language support, Fault handling, Isolation / AT-08 / Sec 5.4.1, 5.7.1, 5.7.2 / Table 4.23 (Counterpart, Meeting) / Fig 4.7 / A9, A10, A11 (ADR-0002)
@@ -127,7 +127,7 @@ None new.
 - **Web:** uses what is already set up (openapi-typescript, Vitest, `lib/jobs.ts`).
 
 ## Tasks
-- [ ] 1. Settings: Fireflies key and URL (test: `test_fireflies_key_is_never_in_settings_repr`).
+- [x] 1. Settings: Fireflies key and URL (test: `test_fireflies_key_is_never_in_settings_repr`).
 - [ ] 2. Contracts: `counterparts.py` and `meetings.py` (test: `test_common_transcript_rejects_segment_ending_before_it_starts`).
 - [ ] 3. Checks: 200,000-character limit and English check (tests: `test_transcript_over_limit_is_refused`, `test_non_english_transcript_is_flagged`, `test_english_transcript_passes`).
 - [ ] 4. Counterparts: table, migration `0006`, list/add routes, seed (tests: `test_add_and_list_counterparts`, `test_counterpart_name_is_unique_per_org`, `test_beta_cannot_see_alpha_counterparts`; `alembic upgrade head` and `alembic check`).
@@ -169,8 +169,8 @@ None new.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** approved; build not started.
-- **Next steps:** task 1.
+- **State:** task 1 done (Fireflies settings).
+- **Next steps:** task 2 (contracts).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.

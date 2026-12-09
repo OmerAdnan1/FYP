@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,10 @@ class Settings(BaseSettings):
     # Nightly `git bundle` backups of every document repo, one folder per day.
     backup_dir: Path = Path.home() / ".quorum" / "backups"
     backup_keep_days: int = 7
+    # Fireflies.ai (Meeting import). SecretStr prints as ********** so the key never
+    # reaches logs or error messages; only the Fireflies client unwraps it.
+    fireflies_api_key: SecretStr | None = None
+    fireflies_api_url: str = "https://api.fireflies.ai/graphql"
 
 
 @lru_cache
