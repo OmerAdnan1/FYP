@@ -1,0 +1,19 @@
+{
+  "monthly_service_fee": {
+    "value": "2,450,000",
+    "unit": "PKR per month",
+    "source_note": "Alpha managed services rate card 2026, approved by finance (synthetic)",
+    "supplied_by": "00000000-0000-4000-8000-00000000a101",
+    "supplied_at": "2026-12-09T09:30:00Z"
+  },
+  "additional_site_fee": {
+    "value": "180,000",
+    "unit": "PKR per site per month",
+    "source_note": "Alpha managed services rate card 2026, approved by finance (synthetic)",
+    "supplied_by": "00000000-0000-4000-8000-00000000a101",
+    "supplied_at": "2026-12-09T09:30:00Z"
+  },
+  "transition_fee": {
+    "value": null
+  }
+}

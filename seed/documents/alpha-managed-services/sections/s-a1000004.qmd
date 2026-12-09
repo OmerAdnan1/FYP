@@ -1,0 +1,38 @@
+## Proposed solution {#sec-a1000004}
+
+Our service has four parts that work together. The service desk is the front door; the
+other three parts sit behind it, so staff never need to know which team fixes their
+problem.
+
+### Service desk {#sec-a1000004-desk}
+
+The service desk is staffed from 8:00 to 20:00 on working days. Staff can reach it by
+phone, email, chat or the self-service portal, and every contact becomes a ticket with a
+reference number. Our target is to resolve at least 70% of contacts during the first
+call or chat, without passing the ticket on.
+
+Outside those hours, an on-call engineer handles priority 1 and priority 2 issues
+(@tbl-sla). Lower-priority requests raised out of hours are picked up at the start of
+the next working day.
+
+### Field support {#sec-a1000004-field}
+
+A field engineer visits each Beta office on a fixed day every week to handle hardware
+faults, new starter set-ups and any work that needs hands on a device. For urgent
+on-site problems, an engineer is sent within the times set out in @sec-a1000005.
+
+We keep a small stock of spare laptops and network parts at Beta's main office, so a
+failed device can be swapped the same day while it is repaired.
+
+### Monitoring {#sec-a1000004-monitoring}
+
+We monitor Beta's servers, network links and cloud services around the clock. When a
+check fails, our tool opens a ticket automatically, often before staff notice a
+problem. Monthly reports show uptime for each monitored service.
+
+### Security operations {#sec-a1000004-security}
+
+Alpha manages endpoint protection on all Beta laptops and servers. Security alerts are
+reviewed by our analysts, who contain the device if needed and tell Beta's named
+security contact within the agreed time. We also apply operating system and
+application updates every month, in a maintenance window agreed with Beta.

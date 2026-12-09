@@ -1,0 +1,27 @@
+## About Alpha {#sec-a1000002}
+
+Alpha is an IT services company that designs, runs and improves technology support for
+mid-sized organisations. Our managed services team supports offices, warehouses and
+remote staff from a central service desk, with field engineers who visit sites when a
+problem cannot be fixed remotely.
+
+| Fact                         | Detail                                          |
+|------------------------------|-------------------------------------------------|
+| Services offered             | Service desk, field support, monitoring, security operations |
+| Service desk hours           | 8:00 to 20:00 working days, on-call at other times |
+| Delivery model               | Central desk, regional field engineers          |
+| Service management framework | ITIL 4 practices                                |
+| Ticketing platform           | Hosted service management tool, Beta-branded portal |
+
+: Alpha at a glance {#tbl-alpha-facts}
+
+### Why Alpha {#sec-a1000002-why}
+
+Three things set our service apart:
+
+1. **We fix the cause, not only the symptom.** Every repeated issue is reviewed each
+   month and turned into a lasting fix or a self-help article.
+2. **We report openly.** Beta sees the same dashboards our own managers use, including
+   the tickets we are late on.
+3. **We stay small enough to know our clients.** Beta's account lead and service
+   manager stay the same for the length of the contract, unless Beta asks for a change.
