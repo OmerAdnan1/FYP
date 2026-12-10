@@ -2,7 +2,7 @@
 
 - **For:** everyone building a module of the document system (M0–M12)
 - **Last updated:** 2026-12-07
-- **Sources:** [documentation-spec.md](plans/modules/documentation-spec.md) (the spec), [documentation.md](plans/modules/documentation.md) (the plan), [AGENTS.md](../AGENTS.md) (the rules), and the code on branch `Document-version-control`
+- **Sources:** [documentation-spec.md](plans/modules/documentation-spec.md) (the spec), [documentation.md](plans/modules/documentation.md) (the plan), [documentation-build-guide.md](plans/modules/documentation-build-guide.md) (status and work left per module), [AGENTS.md](../AGENTS.md) (the rules), and the code on branch `Document-version-control`
 
 This file says what each module receives, what it returns, and where its files live, so each person can build one module without waiting for the others. Read section 1, then your module's section and the sections it depends on.
 
