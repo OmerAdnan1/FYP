@@ -3,6 +3,7 @@
 import uuid
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.session import SessionUser
@@ -20,13 +21,14 @@ def list_counterparts(db: Session, user: SessionUser) -> list[CounterpartOut]:
 
 
 def add_counterpart(db: Session, user: SessionUser, body: CounterpartCreate) -> CounterpartOut:
-    existing = db.scalar(
-        select(Counterpart).where(Counterpart.org_id == user.org_id, Counterpart.name == body.name)
-    )
-    if existing is not None:
-        raise Conflict("A counterpart with this name already exists.")
     counterpart = Counterpart(org_id=user.org_id, name=body.name, created_by=user.id)
-    db.add(counterpart)
+    # The unique (org_id, name) rule in the database is the one check: a look-up first could
+    # miss the same name being added at the same moment.
+    try:
+        with db.begin_nested():
+            db.add(counterpart)
+    except IntegrityError:
+        raise Conflict("A counterpart with this name already exists.") from None
     db.commit()
     return _to_out(counterpart)
 

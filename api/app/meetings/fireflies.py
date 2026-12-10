@@ -74,7 +74,12 @@ class FirefliesClient:
 
     def list_recent(self, limit: int) -> list[FirefliesMeeting]:
         data = self._query(LIST_QUERY, {"limit": limit})
-        return [_to_listed(raw) for raw in data.get("transcripts") or []]
+        try:
+            return [_to_listed(raw) for raw in data.get("transcripts") or []]
+        except (KeyError, TypeError, ValueError, ValidationError):
+            # `from None`: the error may quote Fireflies' answer (titles, emails).
+            logger.warning("fireflies returned a meeting list Quorum can't read")
+            raise FirefliesError("fireflies_error", retry=False) from None
 
     def get_transcript(self, fireflies_id: str) -> FirefliesTranscript:
         data = self._query(TRANSCRIPT_QUERY, {"id": fireflies_id})
@@ -167,7 +172,13 @@ def _read_data(response: httpx2.Response) -> dict:
     if response.status_code >= 400:
         logger.warning("fireflies call failed: HTTP %d", response.status_code)
         raise FirefliesError("fireflies_error", retry=False)
-    body = response.json()
+    try:
+        body = response.json()
+    except ValueError:  # e.g. a maintenance page instead of JSON
+        body = None
+    if not isinstance(body, dict):
+        logger.warning("fireflies answered with something other than a JSON object")
+        raise FirefliesError("fireflies_error", retry=False)
     error_codes = {error.get("code") for error in body.get("errors") or []}
     if "object_not_found" in error_codes:
         raise FirefliesError("fireflies_not_found", retry=False)
@@ -215,12 +226,21 @@ def _participants(raw: dict) -> list[Participant]:
 
 
 def _notes(raw: dict) -> ReferenceNotes:
-    summary = raw.get("summary") or {}
+    """Fireflies' own summary. It is reference only, so anything that isn't text is dropped
+    rather than failing the import."""
+    summary = raw.get("summary")
+    if not isinstance(summary, dict):
+        return ReferenceNotes(overview=None)
+    overview = summary.get("overview")
+    if not isinstance(overview, str):
+        overview = ""
     items = summary.get("action_items") or []
     lines = items.splitlines() if isinstance(items, str) else items
+    if not isinstance(lines, list):
+        lines = []
     return ReferenceNotes(
-        overview=(summary.get("overview") or "").strip() or None,
-        action_items=[line.strip() for line in lines if line and line.strip()],
+        overview=overview.strip() or None,
+        action_items=[line.strip() for line in lines if isinstance(line, str) and line.strip()],
     )
 
 

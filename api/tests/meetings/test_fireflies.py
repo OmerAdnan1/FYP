@@ -163,6 +163,52 @@ def test_unknown_meeting_is_not_found() -> None:
     assert (error.value.code, error.value.retry) == ("fireflies_not_found", False)
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        httpx2.Response(200, text="<html>Down for maintenance</html>"),
+        httpx2.Response(200, json=["not", "an", "object"]),
+        httpx2.Response(
+            200,
+            json={"data": {"transcripts": [{"id": "ff-1", "title": "Call", "date": None}]}},
+        ),
+        httpx2.Response(200, json={"data": {"transcripts": [{"title": "No id"}]}}),
+    ],
+    ids=["not-json", "not-an-object", "no-date", "no-id"],
+)
+def test_unreadable_list_is_a_fireflies_error(answer: httpx2.Response) -> None:
+    with pytest.raises(FirefliesError) as error:
+        _client(lambda request: answer).list_recent(10)
+
+    assert (error.value.code, error.value.retry) == ("fireflies_error", False)
+
+
+def test_unreadable_transcript_answer_is_a_fireflies_error() -> None:
+    answer = httpx2.Response(200, text="<html>Down for maintenance</html>")
+
+    with pytest.raises(FirefliesError) as error:
+        _client(lambda request: answer).get_transcript("ff-alpha-beta-pricing")
+
+    assert (error.value.code, error.value.retry) == ("fireflies_error", False)
+
+
+@pytest.mark.parametrize(
+    "summary",
+    ["just a string", {"overview": 42, "action_items": [None, 7, "Send the schedule"]}],
+    ids=["string", "odd-fields"],
+)
+def test_odd_summary_keeps_the_transcript(summary) -> None:
+    raw = _raw("ff-alpha-beta-pricing") | {"summary": summary}
+
+    fetched = to_common_transcript(raw)
+
+    assert len(fetched.transcript.segments) == len(raw["sentences"])
+    # Fireflies' notes are reference only: what can't be read is dropped, not fatal.
+    assert fetched.notes.overview is None
+    expected_items = ["Send the schedule"] if isinstance(summary, dict) else []
+    assert fetched.notes.action_items == expected_items
+
+
 def test_missing_key_gives_not_configured() -> None:
     calls = []
 

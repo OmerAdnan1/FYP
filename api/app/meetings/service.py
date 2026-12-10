@@ -149,46 +149,64 @@ def get_meeting(db: Session, user: SessionUser, meeting_id: uuid.UUID) -> Meetin
         raise NotFound("Meeting not found.")
     meeting, counterpart = row
 
-    participants = db.scalars(
+    version = _latest_version(db, user, meeting.id)
+    notes = _reference_notes(db, user, meeting.id)
+    return MeetingDetail(
+        **_summary(meeting, counterpart).model_dump(),
+        participants=_participants(db, user, meeting.id),
+        transcript_version_no=version.version_no,
+        segments=_segments(db, user, version.id),
+        reference_overview=notes.overview if notes else None,
+        reference_action_items=list(notes.action_items) if notes else [],
+    )
+
+
+def _participants(db: Session, user: SessionUser, meeting_id: uuid.UUID) -> list[Participant]:
+    rows = db.scalars(
         select(MeetingParticipant)
         .where(
-            MeetingParticipant.org_id == user.org_id, MeetingParticipant.meeting_id == meeting.id
+            MeetingParticipant.org_id == user.org_id, MeetingParticipant.meeting_id == meeting_id
         )
         .order_by(MeetingParticipant.name)
     ).all()
+    return [Participant(name=row.name, email=row.email) for row in rows]
+
+
+def _latest_version(db: Session, user: SessionUser, meeting_id: uuid.UUID) -> TranscriptVersion:
     # A correction adds a version (later phase), so the newest one is the current transcript.
-    version = db.scalar(
+    return db.scalar(
         select(TranscriptVersion)
-        .where(TranscriptVersion.org_id == user.org_id, TranscriptVersion.meeting_id == meeting.id)
+        .where(TranscriptVersion.org_id == user.org_id, TranscriptVersion.meeting_id == meeting_id)
         .order_by(TranscriptVersion.version_no.desc())
         .limit(1)
     )
-    segments = db.scalars(
+
+
+def _segments(db: Session, user: SessionUser, version_id: uuid.UUID) -> list[SegmentOut]:
+    rows = db.scalars(
         select(TranscriptSegment)
         .where(
             TranscriptSegment.org_id == user.org_id,
-            TranscriptSegment.transcript_version_id == version.id,
+            TranscriptSegment.transcript_version_id == version_id,
         )
         .order_by(TranscriptSegment.position)
     ).all()
-    notes = db.scalar(
+    return [
+        SegmentOut(
+            speaker_label=row.speaker_label, start_ms=row.start_ms, end_ms=row.end_ms, text=row.text
+        )
+        for row in rows
+    ]
+
+
+def _reference_notes(
+    db: Session, user: SessionUser, meeting_id: uuid.UUID
+) -> MeetingReferenceNotes | None:
+    return db.scalar(
         select(MeetingReferenceNotes).where(
             MeetingReferenceNotes.org_id == user.org_id,
-            MeetingReferenceNotes.meeting_id == meeting.id,
+            MeetingReferenceNotes.meeting_id == meeting_id,
         )
-    )
-    return MeetingDetail(
-        **_summary(meeting, counterpart).model_dump(),
-        participants=[Participant(name=p.name, email=p.email) for p in participants],
-        transcript_version_no=version.version_no,
-        segments=[
-            SegmentOut(
-                speaker_label=s.speaker_label, start_ms=s.start_ms, end_ms=s.end_ms, text=s.text
-            )
-            for s in segments
-        ],
-        reference_overview=notes.overview if notes else None,
-        reference_action_items=list(notes.action_items) if notes else [],
     )
 
 
