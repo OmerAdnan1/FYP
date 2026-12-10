@@ -14,6 +14,7 @@ _Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42
 | `api/app/compare/` | Compare two versions: sections added, removed, moved, renamed, edited | `sections.py` (`compare()`), `GET /versions/{a}/compare/{b}` |
 | `api/app/review/` | Review comments anchored to exact words; the version a reviewer last decided on | `GET/POST /versions/{id}/comments`, `GET /versions/{id}/last-reviewed` |
 | `api/app/maintenance/` | Nightly reconcile (failed submits, orphan repos, tag check) and `git bundle` backups | `uv run python -m app.maintenance.reconcile` (from `api/`) |
+| `api/app/memory_adapter/` | Session-scoped evidence search, lookup, highlighted pages and capabilities. Fake and Lite implementations live in `backends/`. | `app.memory_adapter`, `/memory`, `python -m app.memory_adapter.backends.lite.cli` |
 | `api/app/jobs/` | Background Jobs table and worker | `uv run python -m app.jobs.worker` (from `api/`) |
 | `api/app/export/` | Quarto render (Word, PDF, DRAFT stamp), templates, render Job, cache, download | `quarto.py` (also a CLI), `templates.py` |
 | `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
@@ -36,6 +37,7 @@ _Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42
 | `engine/src/quorum_engine/` | Format check (built); drafting and suggestions (built); requirement extraction, claim checker (to come) | |
 | `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes; empty so far) | |
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
+| `seed/evidence/` | Synthetic Alpha/Beta sources for Memory, `smoke.json` (10 questions) and `facts.md` (planted facts) | |
 | `kb/` | Existing Agentic-RAG knowledge base (to be imported), reached only through the Memory API | |
 | `seed/` | Synthetic Alpha/Beta demo data | |
 | `seed/documents/` | Sample documents in exactly the version store's layout (Alpha tender, Alpha proposal); test input for rendering and other modules | `api/tests/export/test_samples.py` |
