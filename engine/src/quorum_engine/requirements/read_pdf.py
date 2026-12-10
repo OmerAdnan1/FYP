@@ -1,0 +1,109 @@
+"""Read a PDF RFP into lines with font size, weight, colour and position (plan step 1).
+
+Table rows become one line each with their cells and the table's column names, so a
+compliance-matrix row keeps its header (plan step 2). Hidden text (white or tiny) is kept
+as separate lines marked `hidden`; the injection scan removes and counts them (rule 6).
+"""
+
+import pymupdf
+
+from quorum_engine.requirements.document import MAX_BYTES, MAX_PAGES, Line, RfpUnreadable
+
+HIDDEN_MAX_SIZE = 4.0  # points: smaller text is not meant to be read
+_NEAR_WHITE = 0xF0  # every colour channel at or above this is invisible on white paper
+_BOLD_FLAG = 1 << 4
+
+
+def read_pdf(data: bytes) -> list[Line]:
+    if len(data) > MAX_BYTES:
+        raise RfpUnreadable("rfp_too_large")
+    try:
+        pdf = pymupdf.open(stream=data, filetype="pdf")
+    except (pymupdf.FileDataError, RuntimeError, ValueError) as error:
+        raise RfpUnreadable("rfp_not_pdf") from error
+    with pdf:
+        if pdf.page_count > MAX_PAGES:
+            raise RfpUnreadable("rfp_too_large")
+        lines: list[Line] = []
+        for page in pdf:
+            lines += _page_lines(page, page.number + 1)
+    if not any(line.text.strip() for line in lines):
+        raise RfpUnreadable("rfp_no_text_layer")
+    return lines
+
+
+def _page_lines(page: pymupdf.Page, page_number: int) -> list[Line]:
+    tables = page.find_tables().tables
+    table_boxes = [pymupdf.Rect(table.bbox) for table in tables]
+    found: list[Line] = []
+    for block in page.get_text("dict")["blocks"]:
+        for raw in block.get("lines", []):
+            box = pymupdf.Rect(raw["bbox"])
+            if any(table_box.intersects(box) for table_box in table_boxes):
+                continue  # read below, row by row
+            found += _split_hidden(raw["spans"], page_number, tuple(raw["bbox"]))
+    found += _table_lines(tables, page_number)
+    # Reading order: top to bottom, then left to right.
+    found.sort(key=lambda line: (line.bbox[1], line.bbox[0]) if line.bbox else (0, 0))
+    return found
+
+
+def _split_hidden(spans: list[dict], page_number: int, bbox: tuple) -> list[Line]:
+    """One line for the visible text and one for any hidden text in it."""
+    visible = [span for span in spans if not _is_hidden(span)]
+    hidden = [span for span in spans if _is_hidden(span)]
+    lines = []
+    for group, is_hidden in ((visible, False), (hidden, True)):
+        text = "".join(span["text"] for span in group).strip()
+        if not text:
+            continue
+        lines.append(
+            Line(
+                text=text,
+                page=page_number,
+                bbox=bbox,
+                size=max(span["size"] for span in group),
+                bold=all(span["flags"] & _BOLD_FLAG for span in group if span["text"].strip()),
+                hidden=is_hidden,
+            )
+        )
+    return lines
+
+
+def _is_hidden(span: dict) -> bool:
+    if not span["text"].strip():
+        return False
+    color = span["color"]
+    red, green, blue = (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF
+    near_white = min(red, green, blue) >= _NEAR_WHITE
+    return near_white or span["size"] < HIDDEN_MAX_SIZE
+
+
+def _table_lines(tables: list, page_number: int) -> list[Line]:
+    lines = []
+    for table in tables:
+        rows = [[_cell(cell) for cell in row] for row in table.extract()]
+        if not rows:
+            continue
+        header = [_cell(name) for name in table.header.names]
+        body = rows if table.header.external else rows[1:]
+        row_boxes = [row.bbox for row in table.rows]
+        offset = 0 if table.header.external else 1
+        for number, cells in enumerate(body):
+            if not any(cells):
+                continue
+            box = row_boxes[number + offset] if number + offset < len(row_boxes) else table.bbox
+            lines.append(
+                Line(
+                    text=" | ".join(cell for cell in cells if cell),
+                    page=page_number,
+                    bbox=tuple(box),
+                    table_row=cells,
+                    table_header=header,
+                )
+            )
+    return lines
+
+
+def _cell(value: object) -> str:
+    return " ".join(str(value or "").split())
