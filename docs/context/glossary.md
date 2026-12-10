@@ -16,7 +16,17 @@ Domain terms, as the report and the code use them. Add a term when an Issue, the
 | Supported / Partial / Conflict / Gap | The only claim states. Gap = not supported after at most two regenerations. |
 | Uncertain | The extra claim state used by the Meeting module. |
 | Missing input | A price, date or quantity found only in documents. It stays missing until a person supplies a current value. |
+| Input placeholder | `{{< input key >}}` in a section. Prints the value a person supplied in `data/inputs.json`, or a highlighted "INPUT NEEDED". This is how a missing input appears in a document. |
+| Gap placeholder | `{{< gap "what is missing" >}}` in a section. Prints a highlighted "MISSING: …" box. A claim in state Gap becomes one; a version with any gap can't be approved. |
+| Template ref | `<name>@v<N>`, for example `alpha-tender@v1`: one exact version of a company template in `templates/<name>/v<N>/`. A document records it so it always renders the same way. |
+| Reference doc | The Word file (`reference.docx`) whose styles, header and footer Pandoc copies into every Word export. Built from `template.json` by `app.export.template_build`; for an unapproved export the renderer adds the watermark to a copy's header. |
 | Suggestion | A proposed change the system offers. Only a person accepts it. |
+| Project | What the guided flow calls one document from brief to export. Today a project is a document; projects have no table of their own yet (#42). |
+| Stage | One of the eight guided-flow steps, in order: Brief, Template, Requirements, Evidence, Checklist, Draft, Review, Export. A returned version is back at Draft. |
+| Brief | The first step: the RFP file (if any), what the author needs, the counterpart, the deadline and the project name. Guides tone; adds no facts. |
+| Checklist | The step before drafting: a person confirms what the response must contain, picks between conflicting values, and gives missing inputs with a source note. |
+| Open item | Something the draft still shows as unresolved: an unsupplied input, a Conflict or a Gap. |
+| Demo data | Synthetic fixtures (`web/lib/projects/demo-data.ts`) for guided-flow screens with no backend yet. Shown only with `NEXT_PUBLIC_DEMO_DATA=true`, always labelled "Demo data". |
 | Job | A row in the PostgreSQL Job table for long work, polled by a worker. Max 3 attempts. |
 | Alpha / Beta | The synthetic demo organizations in `seed/`. The only data allowed. |
 | Counterpart | The other company a meeting is with (e.g. Alpha's counterpart "Beta Manufacturing"). Every meeting has one (FR-11); the user picks it on Import or Upload. Shared table `counterparts`, unique name per organization. |

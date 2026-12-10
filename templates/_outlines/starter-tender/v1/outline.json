@@ -1,0 +1,19 @@
+{
+  "name": "Starter tender response",
+  "organization_id": null,
+  "document_types": ["tender_response"],
+  "sections": [
+    {
+      "title": "Introduction",
+      "guidance": "Introduce the company and the tender it is answering, in a few sentences. No prices, dates or quantities."
+    },
+    {
+      "from_requirements": true,
+      "guidance": "Answer every requirement listed for this section, in order. Say how the company meets each one, citing company evidence. Where the evidence does not cover a requirement, write a gap."
+    },
+    {
+      "title": "Summary",
+      "guidance": "Summarise how the response meets the buyer's needs, citing company evidence."
+    }
+  ]
+}

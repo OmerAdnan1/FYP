@@ -69,7 +69,7 @@ export function jobErrorMessage(code: string | null): string {
     case "template_not_allowed":
       return "This document's company template is not available.";
     case "worker_lost":
-      return "The export stopped unexpectedly.";
+      return "The job stopped unexpectedly.";
     case "counterpart_not_found":
       return "The counterpart picked for this meeting no longer exists.";
     case "fireflies_not_configured":
@@ -90,6 +90,35 @@ export function jobErrorMessage(code: string | null): string {
       return "The transcript is too long to process.";
     case "not_english":
       return "Not processed: Quorum handles meetings in English only.";
+    // Generate (M7)
+    case "draft_not_empty":
+      return "Generate only fills an empty draft, so nothing was changed.";
+    case "not_a_draft":
+      return "This version is no longer a draft.";
+    case "not_author":
+      return "Only the author of this draft can generate it.";
+    case "head_moved":
+      return "The draft changed while it was being generated, so nothing was saved.";
+    case "no_requirements":
+      return "This tender has no requirements to answer yet.";
+    case "outline_missing":
+      return "There is no outline for this kind of document.";
+    case "model_not_configured":
+      return "The AI model is not set up on the server.";
+    case "model_timeout":
+      return "The AI model took too long to answer.";
+    case "model_refused":
+      return "The AI model did not give a usable answer.";
+    case "model_unavailable":
+      return "The AI model could not be reached.";
+    case "format_problems":
+      return "The generated text did not pass the safety check, so nothing was saved.";
+    case "requirements_unavailable":
+      return "RFP requirements are not available yet.";
+    case "memory_unavailable":
+      return "Company evidence (Memory) is not available yet.";
+    case "checker_unavailable":
+      return "The claim checker is not available yet.";
     default:
       return "The job failed.";
   }

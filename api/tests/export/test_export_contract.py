@@ -19,6 +19,8 @@ _CODE_SOURCES = [
     re.compile(r'_failed\(job, "([a-z_]+)"'),
     # The meeting import Job stores Fireflies' codes as they are.
     re.compile(r'FirefliesError\(\s*"([a-z_]+)"'),
+    # Generate's missing modules (app/generation/sources.py) reach JobError as error.code.
+    re.compile(r'SourceUnavailable\(\s*"([a-z_]+)"'),
 ]
 # ...and the transcript checks' codes. Upload's own refusals answer the request directly and
 # never reach a Job, so only checks.py is read for these.
@@ -42,9 +44,14 @@ def web_codes() -> set[str]:
 
 def test_the_api_codes_are_found():
     # Guards the patterns above: if they stop matching, the next test would pass vacuously.
-    assert {"render_failed", "render_timeout", "format_check_failed", "worker_lost"} <= (
-        api_codes()
-    )
+    assert {
+        "render_failed",
+        "render_timeout",
+        "format_check_failed",
+        "worker_lost",
+        "head_moved",
+        "memory_unavailable",
+    } <= api_codes()
 
 
 def test_every_api_error_code_has_a_message_in_the_web_app():

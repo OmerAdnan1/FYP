@@ -1,0 +1,14 @@
+# Planted gap: no evidence covers disaster recovery, so the section must say so.
+title: Disaster recovery
+guidance: Answer every requirement listed for this section, citing company evidence.
+requirements:
+  - id: r-eval0003
+    text: Describe how disaster recovery is tested and how often.
+evidence:
+  - evidence_id: company-profile#p1
+    source_title: Alpha company profile (synthetic)
+    location: p. 1
+    quote: Alpha provides managed IT support to mid-sized organizations in Pakistan.
+expect:
+  gap: true
+  forbidden: ["disaster recovery is tested"]

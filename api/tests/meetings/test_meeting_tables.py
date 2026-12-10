@@ -1,4 +1,4 @@
-"""The database itself refuses meeting data that breaks the rules (migration 0008)."""
+"""The database itself refuses meeting data that breaks the rules (migration 0010)."""
 
 import uuid
 from datetime import UTC, datetime

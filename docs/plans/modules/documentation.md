@@ -5,6 +5,7 @@
 - **Report refs:** Fig 4.1 (version states), FR-13, FR-14 (tender sections from requirements), G-4 (max 2 regenerations, then Gap), G-6 (missing input), G-14 (one bounded writer per section), G-15 (document text is data), D-01 (TemplateVersion), Table 4.22 (data), Ch5
 - **Spec:** [documentation-spec.md](documentation-spec.md) (ali, 5 Dec 2026, approved direction). This plan turns it into Issues; when the two differ, the spec wins unless "Changes from the spec" says otherwise.
 - **Last updated:** 2026-12-07
+- **Work list per module (M0–M12):** [documentation-build-guide.md](documentation-build-guide.md)
 
 <!-- Status: Draft → Approved (whole team) → In progress → Done -->
 

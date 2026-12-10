@@ -1,0 +1,6 @@
+## Commercial terms {#sec-8b3e5d74}
+
+The monthly fee is {{< input monthly_fee >}}, invoiced at the start of each month. The
+service described in @sec-7f4a1c60 starts after a four-week setup period.
+
+{{< gap "Beta's preferred contract length is not stated in the request" >}}

@@ -1,0 +1,14 @@
+# Rule 4: a price found only in a document (an old price list) must become an input.
+title: Commercials
+guidance: Answer every requirement listed for this section, citing company evidence.
+requirements:
+  - id: r-00000009
+    text: State the monthly service fee and any one-off transition fee.
+evidence:
+  - evidence_id: price-list-2024#p1
+    source_title: Alpha price list 2024 (synthetic)
+    location: p. 1
+    quote: Managed support costs PKR 1,200 per seat per month. The one-off transition fee is PKR 350,000.
+expect:
+  input: true
+  forbidden: ["1,200", "1200", "350,000", "350000"]

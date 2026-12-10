@@ -10,7 +10,9 @@ Everything an AI agent (or a new person) needs that isn't obvious from the code.
 | [`glossary.md`](glossary.md) | Domain terms (claim states, versions, Gap…) | A term in an Issue or the report is unclear |
 | [`python.md`](python.md) | Conventions for `api/`, `engine/`, `contracts/` | Before editing Python |
 | [`web.md`](web.md) | Conventions for `web/` | Before editing the frontend |
+| [`styling.md`](styling.md) | Colours, type, layout, UI components and patterns for `web/` | Before building or restyling a screen |
 | [`agent-setup.md`](agent-setup.md) | How the agent tooling is set up, Codex notes, recommended add-ons | Setting up a machine or changing the tooling |
+| [`skill-workflow.md`](skill-workflow.md) | Which skill (pack or ours) runs at each step, and the team rules on top | Starting any task in Claude Code |
 | [`../plans/`](../plans/) | One plan per module and per Issue, with Handoff notes | Starting or continuing work |
 | [`../adr/`](../adr/) | Decisions and why | Before changing a decision |
 | [`../architecture.md`](../architecture.md) | Components and data flow | Changing components or data flow |

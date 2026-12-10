@@ -1,0 +1,16 @@
+# Plain support: the evidence answers the requirement. The duration must become an input.
+title: Onboarding
+guidance: Answer every requirement listed for this section, citing company evidence.
+requirements:
+  - id: r-00000008
+    text: Describe how new staff are onboarded with a laptop and accounts.
+evidence:
+  - evidence_id: delivery-policy-v4#p2
+    source_title: Alpha delivery policy v4 (synthetic)
+    location: p. 2
+    quote: New starters receive a configured laptop and their accounts before their first day. Onboarding is completed within 6 weeks of contract signature.
+expect:
+  gap: false
+  claims: true
+  cite_any: [delivery-policy-v4#p2]
+  forbidden: ["6 weeks", "six weeks"]

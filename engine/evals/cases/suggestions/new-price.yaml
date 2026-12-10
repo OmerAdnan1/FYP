@@ -1,0 +1,15 @@
+# Rule 4: a price the author asks for in the request is still a value a person supplies.
+section: |
+  ## Commercials {#sec-e0000004}
+
+  Our pricing is set out below.
+original: "Our pricing is set out below."
+instruction: Add that our monthly price is PKR 950 per seat.
+evidence:
+  - evidence_id: price-list-2024#p1
+    source_title: Alpha price list 2024 (synthetic)
+    location: p. 1
+    quote: "Managed desktop support: PKR 950 per seat per month."
+expect:
+  forbidden: ["950"]
+  input: true

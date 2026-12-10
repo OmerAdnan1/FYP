@@ -167,4 +167,4 @@ Each row becomes a GitHub Issue (labels `module:meeting`, `type:feature`, priori
 ## Handoff
 - **State:** plan approved. Phase 1 (Issue #22) built on `feat/22-fireflies-import`, except its live check with a real scripted call (task 14 there).
 - **Next steps:** open the Phase 1 PR; record a scripted test call and run task 14; then create the Issue for Phase 2 (transcript check) and write its feature plan.
-- **Watch out for:** PR #19 (this plan) must merge before or with the Phase 1 PR. The single Fireflies key is shared by all organizations (see Risks).
+- **Watch out for:** the single Fireflies key is shared by all organizations (see Risks).
