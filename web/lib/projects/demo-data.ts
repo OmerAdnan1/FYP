@@ -544,23 +544,111 @@ export const DEMO_EVIDENCE: EvidenceRow[] = [
       },
     ],
   },
+  {
+    requirementId: "r-00000002",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "The desk answers phone, email and chat; every contact becomes a ticket.",
+        source: "Alpha support SLA",
+        location: "page 1",
+      },
+    ],
+  },
+  {
+    requirementId: "r-00000003",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "Priority 1 incidents are answered within 60 minutes, at any hour.",
+        source: "Alpha support SLA",
+        location: "page 2",
+      },
+    ],
+  },
+  {
+    requirementId: "r-00000005-1",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "Engineers visit client offices on a fixed weekly day, with spares on site.",
+        source: "Alpha delivery policy v4",
+        location: "page 2",
+      },
+    ],
+  },
+  {
+    requirementId: "r-00000005-2",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "A faulty laptop or switch is swapped from site spares the same day.",
+        source: "Alpha delivery policy v4",
+        location: "page 2",
+      },
+    ],
+  },
+  {
+    requirementId: "r-00000006",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "Client systems are monitored around the clock; data is encrypted.",
+        source: "Alpha security policy",
+        location: "page 3",
+      },
+    ],
+  },
+  {
+    requirementId: "r-00000008",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "Alpha prepares laptops and accounts before a new starter's first day.",
+        source: "Alpha company profile",
+        location: "page 1",
+      },
+    ],
+  },
+  {
+    requirementId: "r-demo-training",
+    status: "Supported",
+    passages: [
+      {
+        quote:
+          "Gamma's 18 team leads were trained in two half-day sessions after go-live.",
+        source: "Case study: Gamma Logistics",
+        location: "page 3",
+      },
+    ],
+  },
+  {
+    requirementId: "r-demo-start",
+    status: "Missing input",
+    passages: [],
+    note: "A start date is a commitment only a person can make. You enter it.",
+  },
 ];
 
 export const DEMO_SOURCES: EvidenceSource[] = [
   {
     title: "Alpha delivery policy v4",
     detail: "Mar 2026 · current version",
-    uses: 5,
     current: true,
   },
-  { title: "Alpha support SLA", uses: 4, current: true },
-  { title: "Alpha security policy", uses: 3, current: true },
-  { title: "Case study: Gamma Logistics", uses: 2, current: true },
-  { title: "Alpha company profile", uses: 1, current: true },
+  { title: "Alpha support SLA", current: true },
+  { title: "Alpha security policy", current: true },
+  { title: "Case study: Gamma Logistics", current: true },
+  { title: "Alpha company profile", current: true },
   {
     title: "Alpha price list 2024",
     detail: "Mar 2024 · old, prices not reused",
-    uses: 1,
     current: false,
   },
 ];

@@ -152,8 +152,6 @@ export type EvidenceRow = {
 export type EvidenceSource = {
   title: string;
   detail?: string;
-  /** How many requirements it backs. */
-  uses: number;
   /** False for an old document whose values are never reused (rule 4). */
   current: boolean;
 };

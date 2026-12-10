@@ -8,6 +8,7 @@ import {
   DEMO_REQUIREMENTS,
   DEMO_SOURCES,
 } from "./demo-data";
+import { evidenceSummary } from "./evidence";
 import { filterCounts } from "./stages";
 
 // The screens join these lists by id; a broken reference would show an empty row.
@@ -52,6 +53,29 @@ describe("demo data", () => {
         expect(row.status).toBe("Missing input");
       }
     }
+  });
+
+  it("has one evidence row for every drafted requirement", () => {
+    const drafted = DEMO_REQUIREMENTS.filter(
+      (r) => r.groupId !== null && !r.notApplicable,
+    ).map((r) => r.id);
+    expect(DEMO_EVIDENCE.map((row) => row.requirementId).sort()).toEqual(
+      drafted.sort(),
+    );
+  });
+
+  it("agrees with the Beta tender's coverage on the overview", () => {
+    const counts = Object.fromEntries(
+      evidenceSummary(DEMO_EVIDENCE).map((s) => [s.status, s.count]),
+    );
+    const coverage = DEMO_PROJECTS[0].coverage;
+    expect(counts).toEqual({
+      Supported: coverage?.supported,
+      Partial: coverage?.partial,
+      Conflict: coverage?.conflict,
+      Gap: coverage?.gap,
+      "Missing input": coverage?.missing_input,
+    });
   });
 
   it("matches the filter counts in the mockup", () => {
