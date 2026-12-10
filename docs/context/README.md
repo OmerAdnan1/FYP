@@ -11,6 +11,7 @@ Everything an AI agent (or a new person) needs that isn't obvious from the code.
 | [`python.md`](python.md) | Conventions for `api/`, `engine/`, `contracts/` | Before editing Python |
 | [`web.md`](web.md) | Conventions for `web/` | Before editing the frontend |
 | [`agent-setup.md`](agent-setup.md) | How the agent tooling is set up, Codex notes, recommended add-ons | Setting up a machine or changing the tooling |
+| [`skill-workflow.md`](skill-workflow.md) | Which skill (pack or ours) runs at each step, and the team rules on top | Starting any task in Claude Code |
 | [`../plans/`](../plans/) | One plan per module and per Issue, with Handoff notes | Starting or continuing work |
 | [`../adr/`](../adr/) | Decisions and why | Before changing a decision |
 | [`../architecture.md`](../architecture.md) | Components and data flow | Changing components or data flow |

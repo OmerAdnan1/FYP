@@ -25,7 +25,7 @@ from pathlib import Path, PurePosixPath
 
 from app.config import get_settings
 from app.export import runner as runners
-from app.export import templates
+from app.export import template_build, templates
 from app.export.runner import Limits, RenderFailed, Runner
 
 FORMATS = {"docx": ("docx", "docx"), "pdf": ("typst", "pdf")}  # ours → (Quarto's, extension)
@@ -33,7 +33,7 @@ _RESERVED_FOLDERS = ("_extensions", "_template")  # only Quorum puts files here
 # Bump by hand when a change to this file changes what an export looks like (for example
 # `_project_file` or the stamp). It is part of the renderer version, so cached files with
 # the old look are rendered again (ADR-0009).
-RENDER_CODE_VERSION = 1
+RENDER_CODE_VERSION = 2  # 2: Word watermark on every page
 
 
 @dataclass(frozen=True)
@@ -77,6 +77,12 @@ def render(
         raise ValueError(f"unknown format: {to}")
     limits = limits or Limits()
     quarto_format, extension = FORMATS[to]
+    if stamp.watermark and "reference.docx" in template_files:
+        # Word gets the watermark on every page from the header of its reference document.
+        watermarked = template_build.with_watermark(
+            template_files["reference.docx"], stamp.watermark
+        )
+        template_files = {**template_files, "reference.docx": watermarked}
     with tempfile.TemporaryDirectory(prefix="quorum-render-") as temp:
         folder = Path(temp)
         _write_files(folder, files)
