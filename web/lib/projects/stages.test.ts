@@ -11,6 +11,7 @@ import {
   stageFromVersionState,
   stageLabel,
   stepHref,
+  stepPath,
 } from "./stages";
 import type { OpenItem, Project } from "./types";
 
@@ -357,5 +358,15 @@ describe("stepHref", () => {
     // Demo versions have no id, and a project's brief can't be reopened yet.
     expect(stepHref(makeProject(), "Draft")).toBeNull();
     expect(stepHref(makeProject(), "Brief")).toBeNull();
+  });
+});
+
+describe("stepPath", () => {
+  it("links steps from a document and version id, as the editor knows them", () => {
+    expect(stepPath("doc-1", "v-2", "Evidence")).toBe(
+      "/projects/doc-1/evidence",
+    );
+    expect(stepPath("doc-1", "v-2", "Review")).toBe("/documents/versions/v-2");
+    expect(stepPath("doc-1", undefined, "Draft")).toBeNull();
   });
 });

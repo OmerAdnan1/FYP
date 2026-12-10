@@ -258,13 +258,21 @@ const STEP_PAGES: Partial<Record<Stage, string>> = {
  * and Export all happen in the version editor, which only real versions have.
  */
 export function stepHref(project: Project, stage: Stage): string | null {
+  return stepPath(project.id, project.version?.id, stage);
+}
+
+/** The same, from the ids the version editor has. */
+export function stepPath(
+  projectId: string,
+  versionId: string | undefined,
+  stage: Stage,
+): string | null {
   const page = STEP_PAGES[stage];
   if (page) {
-    return `/projects/${project.id}/${page}`;
+    return `/projects/${projectId}/${page}`;
   }
   if (stage === "Brief") {
     return null; // A project's brief can't be reopened until it has a backend.
   }
-  const versionId = project.version?.id;
   return versionId ? `/documents/versions/${versionId}` : null;
 }
