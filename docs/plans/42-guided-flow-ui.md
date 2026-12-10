@@ -61,6 +61,7 @@ Done when:
 | `web/lib/projects/{types,demo-data,source,stages,requirements}.ts` | new | data seam and pure logic |
 | `web/lib/projects/{stages,requirements,source,demo-data}.test.ts` | new | Vitest |
 | `web/app/projects/page.tsx`, `projects-table.tsx`, `resume-card.tsx` | new | p1 |
+| `web/lib/projects/format.ts` + test, `web/components/ui/demo-notice.tsx`, `web/e2e/projects-list.e2e.ts` | new | "Updated" wording, open-item counts, the Demo data label, task 4's e2e |
 | `web/app/projects/[projectId]/page.tsx`, `next-step-card.tsx`, `versions-timeline.tsx`, `layout.tsx` | new | p2 and the shared step frame |
 | `web/app/projects/new/page.tsx`, `brief-form.tsx` | new | p3 |
 | `web/app/projects/[projectId]/template/page.tsx` | new | p4 |
@@ -96,7 +97,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - [x] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, StageBar, AppHeader) (test: Vitest for step statuses, claim badge labels, initials; build passes)
 - [x] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence; `demo-data.test.ts` checks the fixtures' references)
 - [x] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
-- [ ] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card)
+- [x] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card; `format.test.ts` for "Updated" and open-item counts). **`projects-list.e2e.ts` written but not yet run: no database on the build machine.**
 - [ ] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline)
 - [ ] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields; continue goes to the next step)
 - [ ] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action)
@@ -124,9 +125,11 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · The demo Beta tender follows `seed/requirements/beta-rfp-2026-21.json` (managed IT support) and the fake sources' titles, not the mockup's "customer support platform". Why: the demo screens and real generation then tell one story. Clause numbers, the split, the unclear item and the not-drafted rows are added in the mockup's pattern.
 - 2026-12-10 · A real project's open items: inputs come from the latest version (shortcodes with no supplied value); conflicts and gaps come from coverage **only when it was generated for that same version**; a returned version's reviewer and comment count come from its open comments. `updatedAt` and history dates are null, because the API doesn't return them; real projects are never shown as finished, because exports aren't recorded. Why: show only what the API actually knows.
 - 2026-12-10 · `lib/projects` uses relative imports, not `@/`. Why: Vitest has no alias config, and the other `lib` files are already relative.
+- 2026-12-10 · Pages are client components that load through `lib/api` in the browser, not server components. Why: the session cookie belongs to the API's origin; every existing page works this way.
+- 2026-12-10 · Task 4's Playwright test is its own file, `projects-list.e2e.ts`; `guided-flow.e2e.ts` (task 11) covers the demo walk-through. Why: one flow per file, as with the existing e2e tests.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** tasks 1–3 done; 1 and 2 committed, 3 (`lib/projects/source.ts`) not yet. No screen uses them yet.
-- **Next steps:** task 4, the Projects list page (p1) on `listProjects`.
+- **State:** tasks 1–4 done; 1–3 committed, 4 (Projects list at `/projects`) not yet. `projects-list.e2e.ts` has never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list`.
+- **Next steps:** run `projects-list.e2e.ts`; then task 5, the project overview (p2) and the shared step layout. Rows and the resume card already link to `/projects/[id]`, which 404s until task 5.
 - **Watch out for:** `listProjects` makes 2–3 API calls per document (version, coverage, comments when returned); fine for the demo, a list route with these fields is the later fix. Rule 3 labels and rule 4 values differ from the mockups on purpose.
