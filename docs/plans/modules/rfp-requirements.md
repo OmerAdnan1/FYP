@@ -424,7 +424,7 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 - `pymupdf` (already used by Memory Lite): parsing, tables, page images.
 - `rapidfuzz` (new, small, MIT): verbatim checks for split parts and consolidation.
-- `langextract` (new, Apache-2.0, Google): grounded extraction with chunking, parallelism and multi-pass (see "Reuse"). Considered: writing the extract loop and span finder ourselves (about a day more, and less tested); LangChain extraction chains (ruled out by ADR-0003, and no character grounding). Considered: `difflib` from the standard library, which is slower and has no `partial_ratio`.
+- ~~`langextract`~~ (dropped 2026-12-11, see "Changes during build"): grounded extraction with chunking, parallelism and multi-pass (see "Reuse"). Considered: writing the extract loop and span finder ourselves (about a day more, and less tested); LangChain extraction chains (ruled out by ADR-0003, and no character grounding). Considered: `difflib` from the standard library, which is slower and has no `partial_ratio`.
 - No LangChain or LangGraph (ADR-0003).
 
 ## Changes during build
@@ -446,6 +446,11 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 | #42 M6.11 Response-structure edits | Phase 5 (structure) | #39, #41 |
 | #43 M6.12 RFP page image beside each item | Page route | #34 |
 | #44 M6.13 Eval | Phase 7 | #33, #35–#39 |
+
+- **2026-12-11, DOCX in scope (Omer).** Both PDF and DOCX RFPs are needed. DOCX is read with Quarto's bundled Pandoc into its JSON tree (the repo already does this in `format_check.to_ast`), so headings, numbered lists and tables keep their structure and no new library is added. Word's automatic numbering is not in the text; Pandoc's ordered lists give the item numbers, and clause refs fall back to the heading path. A DOCX has no pages, so `source.page` is `None` and the location is the heading path plus the paragraph number. The "Out of scope" line about DOCX no longer applies. Ticket #45.
+- **2026-12-11, scanned PDFs (Omer's test RFP is scanned).** The real test RFQ is 12 image-only pages. Tesseract is not installed and installing system software is out of reach, so OCR goes through the model (page image → text, same `quorum_engine.llm` wrapper, a new `complete_json_with_images` method on it). Text read this way is marked `ocr` in the ledger, and every quote is still checked against the OCR text. Ticket #46. Until it lands, a scanned PDF is refused with `rfp_no_text_layer` as planned.
+- **2026-12-11, LangExtract dropped (D15 reversed).** Checked against its docs (Context7): a LangExtract provider must return raw text (`infer` yields `ScoredOutput`), and LangExtract writes the prompt itself. That means (a) a second model interface next to `complete_json` (against D3), (b) RFP text no longer inside our random `<<RFP_{nonce}>>` data block (rule 6 / G-15), and (c) `FakeLLM` would have to imitate LangExtract's output format. Extraction uses `complete_json` with our schema; the grounding is plan step 7 as written (normalised exact match, then RapidFuzz near match = unclear). The eval's "extra passes" layer becomes "second pass on" vs "off".
+- **2026-12-11, one branch.** Omer is away and asked for the whole module to be built. The tickets are built in order on `feat/31-rfp-requirements` (one commit or more per ticket) and go up as one Draft PR into `dev` that closes them. The contracts commit stays separate so the team can review it on its own.
 
 ## Handoff
 
