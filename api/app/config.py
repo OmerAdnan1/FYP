@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://quorum:quorum@localhost:5432/quorum"
     qdrant_url: str = "http://localhost:6333"
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
+    # Memory's free local models (FastEmbed names). "none" turns the reranker off.
+    memory_dense_model: str = "BAAI/bge-large-en-v1.5"
+    memory_reranker: str = "BAAI/bge-reranker-base"
     web_origin: str = "http://localhost:3000"  # the only origin allowed by CORS
     # Dev login: pick a seeded user with no password. Local development and the demo only.
     dev_login: bool = False

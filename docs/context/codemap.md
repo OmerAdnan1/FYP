@@ -31,6 +31,8 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `engine/src/quorum_engine/` | Format check (built); requirement extraction, drafting, claim checker, suggestions (to come) | |
 | `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes; empty so far) | |
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
+| `api/app/memory/` | Memory Lite (M4): `service.search(user, query)` → `Evidence`; fake from `seed/evidence/`, real search on Qdrant with FastEmbed | `uv run python -m app.memory.cli eval --in-memory` (from `api/`) |
+| `seed/evidence/` | Synthetic Alpha/Beta sources for Memory, `smoke.json` (10 questions) and `facts.md` (planted facts) | |
 | `kb/` | Existing Agentic-RAG knowledge base (to be imported), reached only through the Memory API | |
 | `seed/` | Synthetic Alpha/Beta demo data | |
 | `docker-compose.yml` | Local PostgreSQL 17 and Qdrant | `docker compose up -d` |

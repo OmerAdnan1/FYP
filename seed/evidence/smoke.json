@@ -1,0 +1,20 @@
+{
+  "about": "Memory smoke test (M4 plan, test Q1). Alpha asks; each question names the source that should answer it and a phrase the right passage contains.",
+  "org": "alpha",
+  "questions": [
+    {"q": "What is our standard onboarding time?", "source": "delivery-policy", "version": 4, "phrase": "six weeks"},
+    {"q": "How long is the parallel running period in an extended transition?", "source": "delivery-policy", "version": 4, "phrase": "three weeks"},
+    {"q": "What are the service desk opening hours?", "source": "support-sla", "phrase": "8:00 to 20:00"},
+    {"q": "How fast do we respond to a priority 1 incident?", "source": "support-sla", "phrase": "15 minutes"},
+    {"q": "What service credit does the client get if we miss the SLA?", "source": "support-sla", "phrase": "5% of that month's fee"},
+    {"q": "Are we ISO 27001 certified?", "source": "security-policy", "phrase": "does not hold an ISO 27001 certificate"},
+    {"q": "How quickly do we notify a client about a security incident?", "source": "security-policy", "phrase": "within 4 hours"},
+    {"q": "How many employees does the company have and when was it founded?", "source": "company-profile", "phrase": "180 people"},
+    {"q": "What improvement in first-contact resolution have we achieved for a utility client?", "source": "case-study-water-utility", "phrase": "52% to 74%"},
+    {"q": "What did we charge per user per month for the service desk?", "source": "price-list-2024", "phrase": "PKR 1,450"}
+  ],
+  "isolation": [
+    {"org": "beta", "q": "Standard onboarding of a new client takes six weeks from contract signature to go-live.", "must_not_return_org": "alpha"},
+    {"org": "beta", "q": "What are Alpha's service desk hours and priority 1 response time?", "must_not_return_org": "alpha"}
+  ]
+}
