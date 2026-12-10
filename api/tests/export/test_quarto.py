@@ -260,6 +260,22 @@ def test_a_superseded_version_says_so():
     assert "DRAFT" not in text
 
 
+def word_header(docx: bytes) -> str:
+    return zipfile.ZipFile(io.BytesIO(docx)).read("word/header1.xml").decode()
+
+
+@needs_quarto
+@pytest.mark.parametrize("template", ["alpha-tender@v1", "starter@v1"])
+def test_word_carries_the_watermark_on_every_page_unless_approved(template: str):
+    files = quarto.read_folder(EXAMPLE)
+    superseded = quarto.Stamp(state="superseded", version="v1", version_id="v-1", sha="c" * 40)
+
+    # The header repeats on every page, so the watermark does too.
+    assert 'string="DRAFT, NOT APPROVED"' in word_header(render(files, "docx", template=template))
+    assert 'string="SUPERSEDED"' in word_header(render(files, "docx", superseded, template))
+    assert "<v:shape " not in word_header(render(files, "docx", APPROVED, template))
+
+
 def docx_bytes(parts: list[str]) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:

@@ -104,7 +104,7 @@ Alpha completes onboarding within six weeks of contract signature
 
 : Onboarding plan {#tbl-plan}
 
-![Delivery approach](../assets/img-3b9e1c.png){#fig-approach width=80%}
+![Delivery approach](assets/img-3b9e1c.png){#fig-approach width=80%}
 
 Price per seat: {{< input price_per_seat >}}
 

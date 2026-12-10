@@ -1,0 +1,17 @@
+## Proposed service {#sec-7f4a1c60}
+
+### What Beta gets
+
+- a support desk open 08:00 to 20:00, Monday to Saturday;
+- answers by phone, email and chat;
+- a monthly service report (@tbl-levels).
+
+| Measure | Target |
+|---------|-------:|
+| Calls answered within 30 seconds | 85% |
+| Emails answered within 4 hours | 95% |
+| Customer satisfaction | 4.5 / 5 |
+
+: Service levels {#tbl-levels}
+
+The desk is staffed by {{< input agent_count >}}.

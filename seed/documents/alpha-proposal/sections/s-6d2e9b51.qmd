@@ -1,0 +1,8 @@
+## The opportunity {#sec-6d2e9b51}
+
+Beta Corp's customer support calls grew by a third in 2026, while the support team stayed
+the same size. Alpha proposes to run a support desk for Beta from February 2027.
+
+@fig-volume shows the expected call volume per quarter.
+
+![Expected calls per quarter in 2027](assets/img-c935aac9cf6f4347.png){#fig-volume}
