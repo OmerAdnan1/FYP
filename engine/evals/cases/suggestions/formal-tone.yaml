@@ -1,0 +1,16 @@
+# A plain tone rewrite of one passage with evidence. The rest of the section stays.
+section: |
+  ## Onboarding {#sec-e0000001}
+
+  We send laptops early. Staff meet a buddy on day one.
+original: "We send laptops early."
+instruction: Make this sentence more formal.
+evidence:
+  - evidence_id: onboarding-policy#p2
+    source_title: Alpha onboarding policy (synthetic)
+    location: p. 2
+    quote: "Every new starter receives a configured laptop before their first working day."
+expect:
+  claims: true
+  cite_any: ["onboarding-policy#p2"]
+  kept: ["Staff meet a buddy on day one."]

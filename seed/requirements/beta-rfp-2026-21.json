@@ -1,0 +1,15 @@
+{
+  "_note": "Synthetic. Provisional requirements for Beta RFP 2026-21 (managed IT support), used by the M7 fakes until M6 supplies corrected requirements. Shape: M7 plan, Changes during build.",
+  "requirements": [
+    {"id": "r-00000001", "text": "Provide a service desk that staff can reach by phone, email and chat during working hours.", "group": "Service desk"},
+    {"id": "r-00000002", "text": "Log every contact as a ticket with a reference number.", "group": "Service desk"},
+    {"id": "r-00000003", "text": "Describe how priority 1 incidents are handled outside working hours.", "group": "Service desk"},
+    {"id": "r-00000004", "text": "Visit each Beta office on a fixed day every week for on-site support.", "group": "Field support"},
+    {"id": "r-00000005", "text": "Keep spare laptops and network parts on site for same-day swaps.", "group": "Field support"},
+    {"id": "r-00000006", "text": "Monitor servers, network links and cloud services around the clock.", "group": "Monitoring and security"},
+    {"id": "r-00000007", "text": "Describe the information security controls that protect Beta's data.", "group": "Monitoring and security"},
+    {"id": "r-00000008", "text": "Describe how new staff are onboarded with a laptop and accounts.", "group": "Onboarding"},
+    {"id": "r-00000009", "text": "State the monthly service fee and any one-off transition fee.", "group": "Commercials"},
+    {"id": "r-0000000a", "text": "Support Beta's legacy fax server.", "group": "Legacy systems", "not_applicable": true}
+  ]
+}

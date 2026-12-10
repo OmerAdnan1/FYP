@@ -19,6 +19,7 @@ dev = [
     { name = "httpx2", specifier = ">=2.18" },
     { name = "pypdf", specifier = ">=5" },
     { name = "pytest", specifier = ">=8.3" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "ruff", specifier = ">=0.8" },
 ]
 
@@ -1943,6 +1944,16 @@ requires-dist = [{ name = "pydantic", specifier = ">=2.9" }]
 name = "quorum-engine"
 version = "0.1.0"
 source = { editable = "engine" }
+dependencies = [
+    { name = "openai" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "openai", specifier = ">=2" },
+    { name = "pydantic", specifier = ">=2.9" },
+]
 
 [[package]]
 name = "requests"

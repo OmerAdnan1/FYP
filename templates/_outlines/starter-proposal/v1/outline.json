@@ -1,0 +1,27 @@
+{
+  "name": "Starter business proposal",
+  "organization_id": null,
+  "document_types": ["proposal"],
+  "sections": [
+    {
+      "title": "Introduction",
+      "guidance": "Introduce the company and the purpose of the proposal, in a few sentences."
+    },
+    {
+      "title": "Understanding of your needs",
+      "guidance": "Restate the client's goals and problems as the company understands them."
+    },
+    {
+      "title": "Proposed approach",
+      "guidance": "How the company would meet those needs, citing company evidence such as policies and case studies."
+    },
+    {
+      "title": "Team and experience",
+      "guidance": "Relevant experience and the people involved, using only company evidence."
+    },
+    {
+      "title": "Next steps",
+      "guidance": "What happens next. Leave prices and dates as inputs."
+    }
+  ]
+}

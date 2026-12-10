@@ -2,7 +2,7 @@
 
 Where things live. Update it in the same PR that adds or moves a folder, entry point or major module (`update-context` skill).
 
-_Last checked: 2026-12-07 (Documentation module through D2-2). Full module contract: `docs/contract.md`._
+_Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42). Full module contract: `docs/contract.md`._
 
 | Path | What | Entry point |
 |---|---|---|
@@ -19,6 +19,12 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `api/app/export/` | Quarto render (Word, PDF, DRAFT stamp), templates, render Job, cache, download | `quarto.py` (also a CLI), `templates.py` |
 | `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
 | `engine/src/quorum_engine/tables.py`, `sequences.py` | Tables from Pandoc's tree and their cell-by-cell compare; longest common subsequence | `tables_in()`, `compare_tables()`, `common_pairs()` |
+| `engine/src/quorum_engine/drafting/` | M7 AI section writer: outline from requirement groups, writer prompts, plain-code validator with the number guard, regenerate-then-gap loop (no DB, Git or API) | `build_outline()`, `pick_outline()`, `validate()`, `find_numbers()`, `draft_section()`; M10 rewrites: `rewrite.rewrite_text()`, `splice.py` |
+| `engine/src/quorum_engine/llm.py` | The one model interface (`LLM.complete_json`), `OpenAICompatibleLLM` (Puter by default, OpenAI, Ollama), model errors | `make_client()`; `api/app/llm.py` `get_llm()` picks it or `drafting/fake.py` `FakeLLM` from settings |
+| `api/app/generation/` | Generate (M7): `POST /documents/{id}/generate` (Job `generate`), `GET /documents/{id}/coverage`, `generation_runs` table; `sources.py` holds the M4/M5/M6 fakes | `service.run_generate_job()` |
+| `api/app/suggestions/` | Suggestions (M10): `POST/GET /versions/{id}/suggestions` (Job `suggest`), `POST /suggestions/{id}/accept` (one `suggestion` commit) and `/reject`; `suggestions` table | `service.run_suggest_job()`, `service.accept()`; web: `suggest-panel.tsx`, `lib/suggestions.ts` |
+| `seed/requirements/` | Synthetic RFP requirements for the M7 fakes (provisional until M6) | `beta-rfp-2026-21.json` |
+| `templates/_outlines/<name>/v<N>/` | Document outlines (structure, not look): `alpha-tender@v1`, `starter-tender@v1`, `starter-proposal@v1` | `outline.json` |
 | `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
 | `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ`, logo and `fonts/` (open fonts) | `uv run python -m app.export.template_build <folder>` (from `api/`) |
 | `web/app/documents/` | Document list, the version editor (CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
@@ -28,7 +34,7 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `api/app/db.py` | SQLAlchemy engine, `Base`, `DbSession` dependency | |
 | `api/migrations/` | Alembic migrations (whole team approves) | `cd api && uv run alembic upgrade head` |
 | `api/tests/` | API tests (pytest, `TestClient`) | `uv run pytest` |
-| `engine/src/quorum_engine/` | Format check (built); requirement extraction, drafting, claim checker, suggestions (to come) | |
+| `engine/src/quorum_engine/` | Format check (built); drafting and suggestions (built); requirement extraction, claim checker (to come) | |
 | `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes; empty so far) | |
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
 | `seed/evidence/` | Synthetic Alpha/Beta sources for Memory, `smoke.json` (10 questions) and `facts.md` (planted facts) | |

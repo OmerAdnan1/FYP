@@ -2,6 +2,7 @@ import os
 
 # Tests never make paid model calls, whatever the developer's .env says.
 os.environ["USE_FAKES"] = "true"
+os.environ["USE_REAL_MODEL"] = "false"
 os.environ["DEV_LOGIN"] = "true"
 
 from collections.abc import Callable, Iterator  # noqa: E402
