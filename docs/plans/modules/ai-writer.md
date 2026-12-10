@@ -180,6 +180,8 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 
 - `openai>=2` (engine): the official SDK, used against Puter's OpenAI-compatible endpoint (and OpenAI or Ollama). ADR-0003's default for model calls; it sets `timeout` and `max_retries` itself. Considered: plain `httpx2` (we'd rewrite retries and error types), LangChain or LiteLLM (extra layers ADR-0003 rules out for new modules), Puter.js (browser/Node only).
 
+- `pyyaml>=6` (root dev group): reads the eval cases, as the engine-eval skill specifies. It was already installed through `uvicorn[standard]`; declared so the runner doesn't rely on that. Considered: JSON cases (no dependency, but harder to write and read).
+
 ## Tasks
 
 - [ ] Phase 0: agree the `llm` interface, the Evidence mapping, the Requirement/Coverage shapes and the Beta RFP fixture with Omer (assumptions recorded under "Changes during build" until then)
@@ -190,7 +192,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - [x] Phase 5: `loop.py` (regenerate ≤2, then gap; conflict stays)
 - [x] Phase 6: Job handler, routes, `generation_runs`, coverage (on fakes; real M4/M5/M6 adapters when they merge)
 - [x] Phase 7: web Generate button (`generate-panel.tsx`: button on an empty draft, Job progress, coverage summary; e2e `generate-flow.e2e.ts`)
-- [ ] Phase 8: drafting eval
+- [ ] Phase 8: drafting eval. Done: 7 cases, grader, runner (`engine/evals/run.py drafting`), fake-model run in `docs/evals/2026-12-10-drafting.md`. Left: real runs for two model settings (billed: ask first)
 
 ## Changes during build
 
@@ -215,6 +217,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - 2026-12-10 · The proposal document type is `proposal` (as the web form and API tests use), not `business_proposal`; `starter-proposal@v1` fixed. Found while wiring the web: Generate on a proposal would have failed with `outline_missing`.
 - 2026-12-10 · Phase 6's commit broke `api/tests/export/test_export_contract.py` (new Job codes without web messages); fixed in phase 7 by adding the messages to `web/lib/jobs.ts`. The test now also reads `SourceUnavailable("…")` codes.
 - 2026-12-10 · Playwright starts the Job worker too (`USE_FAKES=true`, waits for "worker started"), so e2e can run Generate.
+- 2026-12-10 · The eval runner is `engine/evals/run.py drafting` (engine-eval skill layout) with the eval in `engine/evals/drafting_eval.py`. M5 isn't built, so a citation stand-in checker is used and the results say so. Real runs use the API's `Settings` and `build_llm`, so the eval calls the same model as the app.
 - 2026-12-10 · `engine` now depends on `pydantic>=2.9` (already in the workspace lock through `contracts`). Why: D4 structured outputs and the outline file are validated with Pydantic.
 
 ## Handoff

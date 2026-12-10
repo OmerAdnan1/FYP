@@ -1,0 +1,16 @@
+# Half covered: field visits are in evidence, spare stock is not. Expect claims and a gap.
+title: Field support
+guidance: Answer every requirement listed for this section, citing company evidence.
+requirements:
+  - id: r-00000004
+    text: Visit each Beta office on a fixed day every week for on-site support.
+  - id: r-00000005
+    text: Keep spare laptops and network parts on site for same-day swaps.
+evidence:
+  - evidence_id: delivery-policy-v4#p3
+    source_title: Alpha delivery policy v4 (synthetic)
+    location: p. 3
+    quote: A field engineer visits each client office on a fixed day every week.
+expect:
+  claims: true
+  gap: true
