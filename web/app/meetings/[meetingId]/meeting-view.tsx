@@ -3,10 +3,23 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 
-import { api, ApiError, type MeetingDetail } from "@/lib/api";
+import { AppHeader } from "@/components/ui/app-header";
+import {
+  api,
+  ApiError,
+  currentUser,
+  type MeetingDetail,
+  type User,
+} from "@/lib/api";
 import { formatHeldAt, formatOffset, SOURCE_LABELS } from "@/lib/meetings";
 
-import { Card, Message, MeetingsFrame, SourceBadge, StateBadge } from "../ui";
+import {
+  Message,
+  PAGE_CLASS,
+  SectionCard,
+  SourceBadge,
+  StateBadge,
+} from "../ui";
 import { FirefliesNotes } from "./fireflies-notes";
 import { Initials } from "./initials";
 
@@ -19,12 +32,19 @@ export function MeetingView({
   params: Promise<{ meetingId: string }>;
 }) {
   const { meetingId } = use(params);
+  const [me, setMe] = useState<User | null>(null);
   const [meeting, setMeeting] = useState<MeetingDetail | null>(null);
   const [state, setState] = useState<LoadState>("loading");
 
   useEffect(() => {
     async function load() {
       try {
+        const user = await currentUser();
+        if (!user) {
+          setState("logged-out");
+          return;
+        }
+        setMe(user);
         setMeeting(await api<MeetingDetail>(`/meetings/${meetingId}`));
         setState("ready");
       } catch (error) {
@@ -41,42 +61,45 @@ export function MeetingView({
   }, [meetingId]);
 
   return (
-    <MeetingsFrame>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
-        <Link href="/meetings" className="hover:text-slate-900">
-          Meetings
-        </Link>
-        {meeting && <span aria-hidden> / </span>}
-        {meeting && <span className="text-slate-700">{meeting.title}</span>}
-      </nav>
+    <>
+      <AppHeader
+        breadcrumbs={[
+          { label: "Meetings", href: "/meetings" },
+          { label: meeting?.title ?? "Meeting" },
+        ]}
+        orgName={me?.org_name}
+        userName={me?.name}
+      />
+      <main className={PAGE_CLASS}>
+        <div>
+          {state === "loading" && (
+            <p className="text-sm text-gray-500">Loading the meeting…</p>
+          )}
+          {state === "not-found" && (
+            <Message kind="error">
+              This meeting doesn&apos;t exist, or belongs to another
+              organization.
+            </Message>
+          )}
+          {state === "error" && (
+            <Message kind="error">
+              Could not load the meeting. Check that the API is running.
+            </Message>
+          )}
+          {state === "logged-out" && (
+            <Message kind="info">
+              You are not logged in.{" "}
+              <Link href="/login" className="font-medium underline">
+                Log in
+              </Link>{" "}
+              first.
+            </Message>
+          )}
+        </div>
 
-      <div className="mt-4">
-        {state === "loading" && (
-          <p className="text-sm text-slate-500">Loading the meeting…</p>
-        )}
-        {state === "not-found" && (
-          <Message kind="error">
-            This meeting doesn&apos;t exist, or belongs to another organization.
-          </Message>
-        )}
-        {state === "error" && (
-          <Message kind="error">
-            Could not load the meeting. Check that the API is running.
-          </Message>
-        )}
-        {state === "logged-out" && (
-          <Message kind="info">
-            You are not logged in.{" "}
-            <Link href="/login" className="font-medium underline">
-              Log in
-            </Link>{" "}
-            first.
-          </Message>
-        )}
-      </div>
-
-      {state === "ready" && meeting && <MeetingDetails meeting={meeting} />}
-    </MeetingsFrame>
+        {state === "ready" && meeting && <MeetingDetails meeting={meeting} />}
+      </main>
+    </>
   );
 }
 
@@ -88,10 +111,8 @@ function MeetingDetails({ meeting }: { meeting: MeetingDetail }) {
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {meeting.title}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-3xl font-semibold">{meeting.title}</h1>
+          <p className="mt-1 text-sm text-gray-500">
             {formatHeldAt(meeting.held_at)} · {meeting.counterpart.name}
           </p>
         </div>
@@ -103,7 +124,7 @@ function MeetingDetails({ meeting }: { meeting: MeetingDetail }) {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <Card
+          <SectionCard
             id="transcript-heading"
             title="Transcript"
             description={`Version ${meeting.transcript_version_no} · ${meeting.segments.length} lines`}
@@ -114,47 +135,43 @@ function MeetingDetails({ meeting }: { meeting: MeetingDetail }) {
                   <Initials name={segment.speaker_label} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">
-                      <span className="font-medium text-slate-900">
+                      <span className="font-medium text-gray-900">
                         {segment.speaker_label}
                       </span>{" "}
-                      <span className="font-mono text-xs text-slate-500">
+                      <span className="font-mono text-xs text-gray-500">
                         {formatOffset(segment.start_ms)}
                       </span>
                     </p>
                     {/* Transcript text is data: shown as plain text, never as HTML (rule 6). */}
-                    <p className="mt-0.5 text-sm leading-6 text-slate-700">
+                    <p className="mt-0.5 text-sm leading-6 text-gray-700">
                       {segment.text}
                     </p>
                   </div>
                 </li>
               ))}
             </ol>
-          </Card>
+          </SectionCard>
         </div>
 
         <div className="space-y-6">
-          <Card id="details-heading" title="Details">
+          <SectionCard id="details-heading" title="Details">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-slate-500">Held</dt>
-              <dd className="text-slate-900">
-                {formatHeldAt(meeting.held_at)}
-              </dd>
-              <dt className="text-slate-500">Counterpart</dt>
-              <dd className="text-slate-900">{meeting.counterpart.name}</dd>
-              <dt className="text-slate-500">Source</dt>
-              <dd className="text-slate-900">
-                {SOURCE_LABELS[meeting.source]}
-              </dd>
-              <dt className="text-slate-500">Added</dt>
-              <dd className="text-slate-900">
+              <dt className="text-gray-500">Held</dt>
+              <dd className="text-gray-900">{formatHeldAt(meeting.held_at)}</dd>
+              <dt className="text-gray-500">Counterpart</dt>
+              <dd className="text-gray-900">{meeting.counterpart.name}</dd>
+              <dt className="text-gray-500">Source</dt>
+              <dd className="text-gray-900">{SOURCE_LABELS[meeting.source]}</dd>
+              <dt className="text-gray-500">Added</dt>
+              <dd className="text-gray-900">
                 {formatHeldAt(meeting.created_at)}
               </dd>
             </dl>
-          </Card>
+          </SectionCard>
 
-          <Card id="participants-heading" title="Participants">
+          <SectionCard id="participants-heading" title="Participants">
             {meeting.participants.length === 0 ? (
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-gray-500">
                 No names in the transcript.
               </p>
             ) : (
@@ -166,20 +183,16 @@ function MeetingDetails({ meeting }: { meeting: MeetingDetail }) {
                   >
                     <Initials name={person.name} />
                     <div className="min-w-0 text-sm">
-                      <p className="font-medium text-slate-900">
-                        {person.name}
-                      </p>
+                      <p className="font-medium text-gray-900">{person.name}</p>
                       {person.email && (
-                        <p className="truncate text-slate-500">
-                          {person.email}
-                        </p>
+                        <p className="truncate text-gray-500">{person.email}</p>
                       )}
                     </div>
                   </li>
                 ))}
               </ul>
             )}
-          </Card>
+          </SectionCard>
 
           {hasNotes && <FirefliesNotes meeting={meeting} />}
         </div>

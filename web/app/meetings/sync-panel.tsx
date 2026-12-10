@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
 import {
   api,
   ApiError,
@@ -12,13 +13,7 @@ import type { Job } from "@/lib/jobs";
 import { formatHeldAt, importMeeting } from "@/lib/meetings";
 
 import { CounterpartSelect } from "./counterpart-select";
-import {
-  buttonPrimary,
-  buttonSecondary,
-  Card,
-  EmptyState,
-  Message,
-} from "./ui";
+import { EmptyState, Message, SectionCard } from "./ui";
 
 /**
  * "Sync now": the finished Fireflies meetings this organization hasn't imported yet. Each one
@@ -67,7 +62,7 @@ export function SyncPanel({
   }
 
   return (
-    <Card
+    <SectionCard
       id="sync-heading"
       title="Fireflies"
       description="Finished calls not yet in Quorum."
@@ -76,7 +71,7 @@ export function SyncPanel({
           type="button"
           onClick={sync}
           disabled={syncing}
-          className={buttonPrimary}
+          className={buttonClassName("primary", "sm")}
         >
           {syncing ? "Syncing…" : "Sync now"}
         </button>
@@ -86,7 +81,7 @@ export function SyncPanel({
         {message && <Message kind="error">{message}</Message>}
         {notice && <Message kind="success">{notice}</Message>}
         {meetings === null && !message && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-gray-500">
             Press Sync now to see your recent Fireflies meetings.
           </p>
         )}
@@ -95,7 +90,7 @@ export function SyncPanel({
         )}
         {meetings !== null && meetings.length > 0 && (
           <ul
-            className="-mx-5 max-h-96 divide-y divide-slate-100 overflow-y-auto border-y border-slate-100"
+            className="-mx-5 max-h-96 divide-y divide-gray-100 overflow-y-auto border-y border-gray-100"
             data-testid="fireflies-list"
           >
             {meetings.map((meeting) => (
@@ -111,7 +106,7 @@ export function SyncPanel({
           </ul>
         )}
       </div>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -155,8 +150,8 @@ function SyncRow({
     <li className="px-5 py-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-40">
-          <p className="truncate font-medium text-slate-900">{meeting.title}</p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="truncate font-medium text-gray-900">{meeting.title}</p>
+          <p className="mt-0.5 text-xs text-gray-500">
             {formatHeldAt(meeting.held_at)}
             {meeting.participants.length > 0 &&
               ` · ${meeting.participants.length} participant${meeting.participants.length === 1 ? "" : "s"}`}
@@ -164,6 +159,7 @@ function SyncRow({
         </div>
         <form onSubmit={start} className="flex items-center gap-2">
           <CounterpartSelect
+            id={`counterpart-${meeting.fireflies_id}`}
             counterparts={counterparts}
             value={counterpartId}
             onChange={setCounterpartId}
@@ -173,7 +169,7 @@ function SyncRow({
           <button
             type="submit"
             disabled={importing || counterparts.length === 0}
-            className={buttonSecondary}
+            className={buttonClassName("secondary", "sm")}
           >
             {importing ? "Importing…" : "Import"}
           </button>

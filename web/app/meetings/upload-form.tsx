@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { Field, inputClassName } from "@/components/ui/field";
 import { api, type Counterpart, type MeetingImported } from "@/lib/api";
 import { localInputToIso, type Outcome, uploadMeeting } from "@/lib/meetings";
 
 import { CounterpartSelect } from "./counterpart-select";
-import { buttonPrimary, Card, fieldInput, fieldLabel, Message } from "./ui";
+import { Message, SectionCard } from "./ui";
 
 /** Upload a transcript file (.vtt or .srt) with its counterpart. Saved at once, no Job. */
 export function UploadForm({
@@ -48,43 +50,41 @@ export function UploadForm({
   }
 
   return (
-    <Card
+    <SectionCard
       id="upload-heading"
       title="Upload a transcript"
       description="A .vtt or .srt file, as Zoom, Teams and most tools export."
     >
-      <form onSubmit={upload} className="grid gap-3 sm:grid-cols-2">
-        <label className={fieldLabel}>
-          File
+      <form onSubmit={upload} className="grid gap-4 sm:grid-cols-2">
+        <Field id="upload-file" label="File">
           <input
+            id="upload-file"
             type="file"
             required
             accept=".vtt,.srt"
             onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            className="text-sm font-normal text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
+            className="w-full text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand-800 hover:file:bg-brand-100"
           />
-        </label>
+        </Field>
         <CounterpartSelect
+          id="upload-counterpart"
           counterparts={counterparts}
           value={counterpartId}
           onChange={setCounterpartId}
         />
-        <label className={fieldLabel}>
-          <span>
-            Held on{" "}
-            <span className="font-normal text-slate-500">(optional)</span>
-          </span>
+        <Field id="upload-held-at" label="Held on (optional)">
           <input
+            id="upload-held-at"
             type="datetime-local"
             value={heldAt}
             onChange={(event) => setHeldAt(event.target.value)}
-            className={fieldInput}
+            className={inputClassName(false)}
           />
-        </label>
+        </Field>
         <button
           type="submit"
           disabled={uploading || counterparts.length === 0}
-          className={`${buttonPrimary} self-end`}
+          className={`${buttonClassName("primary")} self-end`}
         >
           {uploading ? "Uploading…" : "Upload"}
         </button>
@@ -95,7 +95,7 @@ export function UploadForm({
               {outcome.ok && (
                 <Link
                   href={`/meetings/${outcome.meetingId}`}
-                  className="font-medium underline"
+                  className="font-semibold underline"
                 >
                   Open the meeting
                 </Link>
@@ -104,6 +104,6 @@ export function UploadForm({
           </div>
         )}
       </form>
-    </Card>
+    </SectionCard>
   );
 }

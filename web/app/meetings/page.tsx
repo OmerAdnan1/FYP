@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { AppHeader } from "@/components/ui/app-header";
 import {
   api,
   currentUser,
@@ -14,7 +15,7 @@ import {
 import { CounterpartsCard } from "./counterpart-form";
 import { MeetingList } from "./meeting-list";
 import { SyncPanel } from "./sync-panel";
-import { Message, MeetingsFrame } from "./ui";
+import { Message, PAGE_CLASS } from "./ui";
 import { UploadForm } from "./upload-form";
 
 type LoadState = "loading" | "ready" | "logged-out" | "error";
@@ -67,58 +68,59 @@ export default function MeetingsPage() {
   }
 
   return (
-    <MeetingsFrame user={me}>
-      <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Meetings
-      </h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Bring in calls from Fireflies or upload a transcript, then open a
-        meeting to read it.
-      </p>
+    <>
+      <AppHeader active="meetings" orgName={me?.org_name} userName={me?.name} />
+      <main className={PAGE_CLASS}>
+        <h1 className="text-3xl font-semibold">Meetings</h1>
+        <p className="mt-1 text-gray-600">
+          Bring in calls from Fireflies or upload a transcript, then open a
+          meeting to read it.
+        </p>
 
-      <div className="mt-6">
-        {state === "loading" && (
-          <p className="text-sm text-slate-500">Loading meetings…</p>
-        )}
-        {state === "error" && (
-          <Message kind="error">
-            Could not load meetings. Check that the API is running.
-          </Message>
-        )}
-        {state === "logged-out" && (
-          <Message kind="info">
-            You are not logged in.{" "}
-            <Link href="/login" className="font-medium underline">
-              Log in
-            </Link>{" "}
-            first.
-          </Message>
-        )}
-      </div>
-
-      {state === "ready" && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <SyncPanel
-              counterparts={counterparts}
-              onImported={refreshMeetings}
-            />
-            <UploadForm
-              counterparts={counterparts}
-              onUploaded={refreshMeetings}
-            />
-          </div>
-          <div className="grid items-start gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <MeetingList meetings={meetings} />
-            </div>
-            <CounterpartsCard
-              counterparts={counterparts}
-              onAdded={addCounterpart}
-            />
-          </div>
+        <div className="mt-6">
+          {state === "loading" && (
+            <p className="text-sm text-gray-600">Loading meetings…</p>
+          )}
+          {state === "error" && (
+            <Message kind="error">
+              Could not load meetings. Check that the API is running.
+            </Message>
+          )}
+          {state === "logged-out" && (
+            <Message kind="info">
+              You are not logged in.{" "}
+              <Link href="/login" className="font-medium underline">
+                Log in
+              </Link>{" "}
+              first.
+            </Message>
+          )}
         </div>
-      )}
-    </MeetingsFrame>
+
+        {state === "ready" && (
+          <div className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+              <SyncPanel
+                counterparts={counterparts}
+                onImported={refreshMeetings}
+              />
+              <UploadForm
+                counterparts={counterparts}
+                onUploaded={refreshMeetings}
+              />
+            </div>
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-2">
+                <MeetingList meetings={meetings} />
+              </div>
+              <CounterpartsCard
+                counterparts={counterparts}
+                onAdded={addCounterpart}
+              />
+            </div>
+          </div>
+        )}
+      </main>
+    </>
   );
 }

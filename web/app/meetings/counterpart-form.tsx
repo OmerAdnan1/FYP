@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
+import { inputClassName } from "@/components/ui/field";
 import { api, ApiError, type Counterpart } from "@/lib/api";
 
-import { buttonSecondary, Card, fieldInput, fieldLabel, Message } from "./ui";
+import { Message, SectionCard } from "./ui";
 
 /** The companies meetings are with, and "Add counterpart". Names are unique per organization. */
 export function CounterpartsCard({
@@ -46,13 +48,13 @@ export function CounterpartsCard({
   }
 
   return (
-    <Card
+    <SectionCard
       id="counterparts-heading"
       title="Counterparts"
       description="The companies your meetings are with."
     >
       {counterparts.length === 0 ? (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-gray-600">
           None yet. Add one before importing a meeting.
         </p>
       ) : (
@@ -60,28 +62,38 @@ export function CounterpartsCard({
           {counterparts.map((counterpart) => (
             <li
               key={counterpart.id}
-              className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700"
+              className="rounded-full bg-gray-100 px-3 py-1 text-sm text-gray-700"
             >
               {counterpart.name}
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={add} className="mt-4 flex items-end gap-2">
-        <label className={`${fieldLabel} flex-1`}>
+      <form onSubmit={add} className="mt-4">
+        <label
+          htmlFor="new-counterpart"
+          className="block text-sm font-semibold"
+        >
           New counterpart
+        </label>
+        <div className="mt-1.5 flex gap-2">
           <input
+            id="new-counterpart"
             required
             maxLength={200}
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Company name"
-            className={fieldInput}
+            className={inputClassName(false)}
           />
-        </label>
-        <button type="submit" disabled={saving} className={buttonSecondary}>
-          {saving ? "Adding…" : "Add"}
-        </button>
+          <button
+            type="submit"
+            disabled={saving}
+            className={buttonClassName("secondary")}
+          >
+            {saving ? "Adding…" : "Add"}
+          </button>
+        </div>
       </form>
       {result && (
         <div className="mt-3">
@@ -90,6 +102,6 @@ export function CounterpartsCard({
           </Message>
         </div>
       )}
-    </Card>
+    </SectionCard>
   );
 }
