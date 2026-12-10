@@ -42,7 +42,7 @@ Done when:
    - `demo-data.ts`: synthetic Alpha/Beta fixtures for the six mockup projects and the Beta tender (taken from the mockups, renamed where needed, and aligned with `seed/requirements/beta-rfp-2026-21.json`).
    - `source.ts`: `listProjects()`, `getProject(id)`, `getRequirements(id)`, `getEvidence(id)`, `getChecklist(id)`. Each one returns real data where an API exists (documents, versions, coverage) and demo fixtures otherwise, and marks the result `{ data, demo: boolean }` so the screen can show the "Demo data" label. When a backend lands, only its function in `source.ts` changes.
    - `stages.ts`: pure functions with tests: the stage of a project from its latest version state, the stage-bar segments, open-item counts, list filters, and the "next step" sentence.
-3. **Mapping real documents to projects.** A real `DocumentSummary` is a project at stage Draft, Review or Export, from its latest version: Draft → Draft, Submitted → Review, Returned → Review (returned), Approved → Export. Open items come from `/documents/{id}/coverage` (Partial, Conflict, Gap counts) and the empty inputs in `VersionOut.inputs`.
+3. **Mapping real documents to projects.** A real `DocumentSummary` is a project at stage Draft, Review or Export, from its latest version: Draft → Draft, Submitted → Review, Returned → Draft (shown as "Returned · vN"), Approved → Export. Open items come from `/documents/{id}/coverage` (Partial, Conflict, Gap counts) and the empty inputs in `VersionOut.inputs`.
 4. **Routes** (App Router, feature folders):
    - `app/projects/page.tsx` list · `app/projects/[projectId]/page.tsx` overview
    - `app/projects/new/page.tsx` Brief · `app/projects/[projectId]/{template,requirements,evidence,checklist}/page.tsx`
@@ -59,7 +59,7 @@ Done when:
 | `web/components/ui/{button,badge,card,stepper,stage-bar,app-header}.tsx` | new | shared look |
 | `web/components/ui/{steps,badge-tones,initials}.ts` + `.test.ts` | new | the components' logic, tested |
 | `web/lib/projects/{types,demo-data,source,stages,requirements}.ts` | new | data seam and pure logic |
-| `web/lib/projects/{stages,requirements,source}.test.ts` | new | Vitest |
+| `web/lib/projects/{stages,requirements,source,demo-data}.test.ts` | new | Vitest |
 | `web/app/projects/page.tsx`, `projects-table.tsx`, `resume-card.tsx` | new | p1 |
 | `web/app/projects/[projectId]/page.tsx`, `next-step-card.tsx`, `versions-timeline.tsx`, `layout.tsx` | new | p2 and the shared step frame |
 | `web/app/projects/new/page.tsx`, `brief-form.tsx` | new | p3 |
@@ -94,7 +94,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 
 ## Tasks
 - [x] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, StageBar, AppHeader) (test: Vitest for step statuses, claim badge labels, initials; build passes)
-- [ ] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence)
+- [x] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence; `demo-data.test.ts` checks the fixtures' references)
 - [ ] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
 - [ ] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card)
 - [ ] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline)
@@ -120,9 +120,11 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 <!-- Only after approval: date, what changed, why. -->
 - 2026-12-10 · Branch is stacked on `feat/m10-suggestions`, not cut from `dev`. Why: `dev` is 16 commits behind and lacks the coverage route, generate panel and suggestion box that tasks 3, 8 and 10 use. Rebase onto `dev` once M10 merges.
 - 2026-12-10 · Task 1 tests cover the components' logic as pure functions (`steps.ts`, `badge-tones.ts`, `initials.ts`), not rendered components. Why: `web/` has no Testing Library or jsdom, and adding them is a new dependency the plan doesn't list.
+- 2026-12-10 · A returned version maps to stage Draft, not Review. Why: the mockup's stage bar for "Returned · v1" stops at Draft, and the author edits it into a new version there.
+- 2026-12-10 · The demo Beta tender follows `seed/requirements/beta-rfp-2026-21.json` (managed IT support) and the fake sources' titles, not the mockup's "customer support platform". Why: the demo screens and real generation then tell one story. Clause numbers, the split, the unclear item and the not-drafted rows are added in the mockup's pattern.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** task 1 done (tokens, font, `web/components/ui`), not yet committed. No screen uses the components yet.
-- **Next steps:** task 2, `web/lib/projects` types, demo fixtures and `stages.ts`.
+- **State:** tasks 1–2 done. Task 1 committed; task 2 (`web/lib/projects`: types, demo fixtures, `stages.ts`) not yet committed. No screen uses them yet.
+- **Next steps:** task 3, `source.ts`: map real documents and coverage to projects, merge demo projects behind `NEXT_PUBLIC_DEMO_DATA`.
 - **Watch out for:** rule 3 labels and rule 4 values differ from the mockups on purpose.
