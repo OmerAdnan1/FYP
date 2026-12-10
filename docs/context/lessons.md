@@ -8,6 +8,7 @@ When the same lesson shows up twice, move it into `AGENTS.md` in a PR and delete
 - YYYY-MM-DD · <rule to follow>. Why: <what went wrong or what is non-obvious>.
 -->
 
+- 2026-12-09 · Use Quarto's bundled Pandoc, never a system one (`find_pandoc` order: configured, Quarto's, PATH). Why: a system Pandoc 3.1.3 on PATH made the format check reject valid documents that Quarto renders (ADR-0006).
 - 2026-12-07 · Add an import in the same edit as its first use (or after it). Why: the format hook runs `ruff --fix` after every edit and deletes an import that isn't used yet.
 - 2026-12-07 · Don't use Quarto's brand `logo` for Typst; put logos in the template's `page.typ` header. Why: the brand logo sets the page background, which replaces the DRAFT watermark.
 - 2026-12-07 · Write picture paths as `assets/<name>`, never `../assets/`. Why: Quarto's include pastes sections into `document.qmd`, and Typst refuses paths outside the project.

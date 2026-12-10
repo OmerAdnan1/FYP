@@ -207,3 +207,32 @@ def test_the_configured_pandoc_wins(tmp_path):
     configured = tmp_path / "pandoc"
     configured.write_text("")
     assert format_check.find_pandoc(configured) == configured
+
+
+def fake_tools(tmp_path, monkeypatch, *, quarto: bool, system: bool):
+    """A fake Quarto install with its bundled Pandoc, and a separate system Pandoc."""
+    bundled = tmp_path / "quarto" / "bin" / "tools" / "pandoc.exe"
+    bundled.parent.mkdir(parents=True)
+    bundled.write_text("")
+    (tmp_path / "quarto" / "bin" / "quarto.exe").write_text("")
+    other = tmp_path / "usr" / "bin" / "pandoc"
+    other.parent.mkdir(parents=True)
+    other.write_text("")
+    found = {
+        "quarto": str(tmp_path / "quarto" / "bin" / "quarto.exe") if quarto else None,
+        "pandoc": str(other) if system else None,
+    }
+    monkeypatch.setattr(format_check.shutil, "which", lambda name: found[name])
+    monkeypatch.setattr(format_check, "_WINDOWS_QUARTO_PANDOC", tmp_path / "none.exe")
+    return bundled, other
+
+
+def test_quartos_bundled_pandoc_wins_over_one_on_path(tmp_path, monkeypatch):
+    # ADR-0006: the format check must parse with the same Pandoc the renderer uses.
+    bundled, _ = fake_tools(tmp_path, monkeypatch, quarto=True, system=True)
+    assert format_check.find_pandoc() == bundled
+
+
+def test_the_pandoc_on_path_is_used_only_without_quarto(tmp_path, monkeypatch):
+    _, system = fake_tools(tmp_path, monkeypatch, quarto=False, system=True)
+    assert format_check.find_pandoc() == system

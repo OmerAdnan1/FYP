@@ -12,18 +12,18 @@ import pytest
 
 from app.config import REPO_ROOT
 from app.documents import layout
-from app.export import quarto, templates
+from app.export import quarto, runner, templates
 from quorum_engine import format_check
 
 SAMPLES_DIR = REPO_ROOT / "seed" / "documents"
 SAMPLES = ["alpha-tender", "alpha-proposal"]
 TEMPLATES = REPO_ROOT / "templates"
-DRAFT = quarto.Stamp(state="draft", version="draft v1", sha="d" * 40)
+DRAFT = quarto.Stamp(state="draft", version="draft v1", version_id="v-1", sha="d" * 40)
 
 try:
-    QUARTO = quarto.find_quarto()
-except quarto.RenderFailed:
-    QUARTO = None
+    RUNNER = runner.LocalRunner(runner.find_quarto())
+except runner.RenderFailed:
+    RUNNER = None
 
 
 def sample(name: str) -> dict[str, bytes]:
@@ -89,7 +89,7 @@ def test_sample_passes_the_format_check(name: str, pandoc: Path):
     assert format_check.check(sections, assets=assets, pandoc=pandoc) == []
 
 
-@pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
+@pytest.mark.skipif(RUNNER is None, reason="Quarto not installed")
 @pytest.mark.parametrize("to", ["docx", "pdf"])
 @pytest.mark.parametrize("name", SAMPLES)
 def test_sample_renders_with_its_own_template(name: str, to: str):
@@ -102,7 +102,7 @@ def test_sample_renders_with_its_own_template(name: str, to: str):
         stamp=DRAFT,
         template_files=templates.files(template),
         extensions_dir=TEMPLATES / "_extensions",
-        quarto=QUARTO,
+        runner=RUNNER,
     )
 
     if to == "pdf":

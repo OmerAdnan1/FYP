@@ -1,29 +1,35 @@
 """Rendering with Quarto: the example document gives Word and PDF with gaps and inputs."""
 
 import io
+import re
+import shutil
 import zipfile
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader
 
 from app.config import REPO_ROOT
 from app.documents import layout
-from app.export import quarto, templates
-from app.export.quarto import RenderFailed
+from app.export import quarto, runner, templates
+from app.export.runner import Limits, RenderFailed, RunResult
 from quorum_engine import format_check
 
 EXAMPLE = REPO_ROOT / "seed" / "documents" / "alpha-tender"
 EXTENSIONS = REPO_ROOT / "templates" / "_extensions"
 
 try:
-    QUARTO = quarto.find_quarto()
+    RUNNER = runner.LocalRunner(runner.find_quarto())
 except RenderFailed:
-    QUARTO = None
+    RUNNER = None
 
-needs_quarto = pytest.mark.skipif(QUARTO is None, reason="Quarto not installed")
+needs_quarto = pytest.mark.skipif(RUNNER is None, reason="Quarto not installed")
 
 
-DRAFT = quarto.Stamp(state="draft", version="draft v1", sha="a" * 40)
+DRAFT_ID = "11111111-1111-4111-8111-111111111111"
+DRAFT = quarto.Stamp(state="draft", version="draft v1", version_id=DRAFT_ID, sha="a" * 40)
+APPROVED_ID = "22222222-2222-4222-8222-222222222222"
+APPROVED = quarto.Stamp(state="approved", version="v2", version_id=APPROVED_ID, sha="b" * 40)
 
 
 TEMPLATES = REPO_ROOT / "templates"
@@ -41,12 +47,16 @@ def render(
         stamp=stamp,
         template_files=templates.files(templates.load(TEMPLATES, template)),
         extensions_dir=EXTENSIONS,
-        quarto=QUARTO,
+        runner=RUNNER,
     )
 
 
 def word_text(docx: bytes) -> str:
     return zipfile.ZipFile(io.BytesIO(docx)).read("word/document.xml").decode()
+
+
+def first_page_text(pdf: bytes) -> str:
+    return PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
 
 
 def test_the_example_passes_the_format_check(pandoc):
@@ -108,7 +118,7 @@ def test_unsafe_or_reserved_paths_are_refused(name: str):
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=Path("unused"),
+            runner=FakeRunner(RunResult(0, False, 0)),
         )
 
 
@@ -120,19 +130,34 @@ def test_unknown_format_is_refused():
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=Path("unused"),
+            runner=FakeRunner(RunResult(0, False, 0)),
         )
 
 
-def test_missing_quarto_is_reported(monkeypatch, tmp_path: Path):
-    monkeypatch.setattr(quarto.shutil, "which", lambda name: None)
-    monkeypatch.setattr(quarto, "_WINDOWS_QUARTO", tmp_path / "none.exe")
+class FakeRunner:
+    """Stands in for Quarto: records what it was asked and returns a fixed result."""
 
-    with pytest.raises(RenderFailed):
-        quarto.find_quarto(tmp_path / "also-none")
+    name = "fake"
+
+    def __init__(self, result: RunResult):
+        self.result = result
+        self.calls = []
+
+    def run(self, folder: Path, args: list[str], limits: Limits) -> RunResult:
+        self.calls.append((args, limits))
+        return self.result
 
 
-def test_a_failing_quarto_is_reported_without_document_text(tmp_path: Path):
+@pytest.mark.parametrize(
+    ("result", "code"),
+    [
+        (RunResult(exit_code=1, timed_out=False, duration_ms=5), "render_failed"),
+        (RunResult(exit_code=-9, timed_out=True, duration_ms=180_000), "render_timeout"),
+        (RunResult(exit_code=0, timed_out=False, duration_ms=5), "render_failed"),  # no file
+    ],
+    ids=["non-zero exit", "timeout", "no output file"],
+)
+def test_a_failing_quarto_gives_a_code_and_no_document_text(result: RunResult, code: str):
     with pytest.raises(RenderFailed) as error:
         quarto.render(
             {"document.qmd": b"secret text"},
@@ -140,10 +165,30 @@ def test_a_failing_quarto_is_reported_without_document_text(tmp_path: Path):
             stamp=DRAFT,
             template_files={},
             extensions_dir=EXTENSIONS,
-            quarto=tmp_path / "not-a-program",
+            runner=FakeRunner(result),
         )
 
+    assert error.value.code == code
     assert "secret" not in str(error.value)
+
+
+def test_the_runner_gets_the_render_command_and_the_limits():
+    fake = FakeRunner(RunResult(exit_code=1, timed_out=False, duration_ms=5))
+
+    with pytest.raises(RenderFailed):
+        quarto.render(
+            {"document.qmd": b"# Hi"},
+            to="pdf",
+            stamp=DRAFT,
+            template_files={},
+            extensions_dir=EXTENSIONS,
+            runner=fake,
+            limits=Limits(timeout_seconds=7),
+        )
+
+    assert fake.calls == [
+        (["render", "document.qmd", "--to", "typst", "--no-execute"], Limits(timeout_seconds=7))
+    ]
 
 
 @needs_quarto
@@ -166,12 +211,30 @@ def test_a_draft_is_stamped_draft_and_carries_its_sha():
 
 @needs_quarto
 def test_an_approved_version_has_no_draft_stamp():
-    approved = quarto.Stamp(state="approved", version="v2", sha="b" * 40)
-
-    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", approved))
+    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", APPROVED))
 
     assert "DRAFT" not in text
     assert "Version v2 · Approved · Commit " + "b" * 40 in text
+
+
+@needs_quarto
+@pytest.mark.parametrize("stamp", [DRAFT, APPROVED], ids=["draft", "approved"])
+def test_the_word_title_page_names_the_version_and_its_id(stamp: quarto.Stamp):
+    text = word_text(render(quarto.read_folder(EXAMPLE), "docx", stamp))
+
+    title_line = f"Version {stamp.version} · ID {stamp.version_id}"
+    assert title_line in text
+    # Above the first section, so it sits on the title page, not only at the end.
+    assert text.index(title_line) < text.index("Our understanding")
+
+
+@needs_quarto
+@pytest.mark.parametrize("stamp", [DRAFT, APPROVED], ids=["draft", "approved"])
+def test_the_pdf_first_page_names_the_version_and_its_id(stamp: quarto.Stamp):
+    text = first_page_text(render(quarto.read_folder(EXAMPLE), "pdf", stamp))
+
+    assert f"Version {stamp.version}" in text
+    assert stamp.version_id in text
 
 
 @needs_quarto
@@ -189,7 +252,7 @@ def test_a_document_cannot_turn_code_execution_back_on(tmp_path: Path):
 
 @needs_quarto
 def test_a_superseded_version_says_so():
-    superseded = quarto.Stamp(state="superseded", version="v1", sha="c" * 40)
+    superseded = quarto.Stamp(state="superseded", version="v1", version_id="v-1", sha="c" * 40)
 
     text = word_text(render(quarto.read_folder(EXAMPLE), "docx", superseded))
 
@@ -205,10 +268,96 @@ def word_header(docx: bytes) -> str:
 @pytest.mark.parametrize("template", ["alpha-tender@v1", "starter@v1"])
 def test_word_carries_the_watermark_on_every_page_unless_approved(template: str):
     files = quarto.read_folder(EXAMPLE)
-    approved = quarto.Stamp(state="approved", version="v2", sha="b" * 40)
-    superseded = quarto.Stamp(state="superseded", version="v1", sha="c" * 40)
+    superseded = quarto.Stamp(state="superseded", version="v1", version_id="v-1", sha="c" * 40)
 
     # The header repeats on every page, so the watermark does too.
     assert 'string="DRAFT, NOT APPROVED"' in word_header(render(files, "docx", template=template))
     assert 'string="SUPERSEDED"' in word_header(render(files, "docx", superseded, template))
-    assert "<v:shape " not in word_header(render(files, "docx", approved, template))
+    assert "<v:shape " not in word_header(render(files, "docx", APPROVED, template))
+
+
+def docx_bytes(parts: list[str]) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for part in parts:
+            archive.writestr(part, "<x/>")
+    return buffer.getvalue()
+
+
+GOOD_PDF = b"%PDF-1.7\n" + b"x" * 2000 + b"\n%%EOF\n"
+GOOD_DOCX = docx_bytes(["[Content_Types].xml", "word/document.xml"])
+
+
+@pytest.mark.parametrize(("to", "data"), [("pdf", GOOD_PDF), ("docx", GOOD_DOCX)])
+def test_a_good_file_passes_validation(to: str, data: bytes):
+    quarto.validate(to, data, max_mb=1)
+
+
+@pytest.mark.parametrize(
+    ("to", "data"),
+    [
+        ("pdf", b""),
+        ("pdf", GOOD_PDF[:1000]),  # cut off: no %%EOF at the end
+        ("pdf", b"<html>not a pdf</html>\n%%EOF"),
+        ("pdf", b"%PDF-1.7\n%%EOF\n" + b"x" * 2000),  # %%EOF not near the end
+        ("docx", b"PK not really a zip"),
+        ("docx", docx_bytes(["[Content_Types].xml"])),  # no word/document.xml
+        ("docx", docx_bytes(["word/document.xml"])),  # no [Content_Types].xml
+    ],
+    ids=[
+        "empty pdf",
+        "truncated pdf",
+        "not a pdf",
+        "pdf with junk after the end",
+        "not a zip",
+        "docx without document.xml",
+        "docx without content types",
+    ],
+)
+def test_a_broken_file_is_refused(to: str, data: bytes):
+    with pytest.raises(RenderFailed) as error:
+        quarto.validate(to, data, max_mb=1)
+
+    assert error.value.code == "render_output_invalid"
+
+
+def test_a_file_over_the_size_limit_is_refused():
+    big = b"%PDF-1.7\n" + b"x" * (1024 * 1024) + b"\n%%EOF\n"
+
+    with pytest.raises(RenderFailed) as error:
+        quarto.validate("pdf", big, max_mb=1)
+
+    assert error.value.code == "render_too_large"
+
+
+def copy_of_extensions(tmp_path: Path) -> Path:
+    folder = tmp_path / "_extensions"
+    shutil.copytree(EXTENSIONS, folder)
+    return folder
+
+
+def test_the_renderer_version_names_quarto_the_extension_and_the_code(tmp_path: Path):
+    version = quarto.renderer_version("1.11.9", copy_of_extensions(tmp_path))
+
+    assert re.fullmatch(rf"q1\.11\.9-x[0-9a-f]{{8}}-r{quarto.RENDER_CODE_VERSION}", version)
+
+
+def test_the_renderer_version_is_stable_for_the_same_files(tmp_path: Path):
+    extensions = copy_of_extensions(tmp_path)
+
+    assert quarto.renderer_version("1.11.9", extensions) == quarto.renderer_version(
+        "1.11.9", extensions
+    )
+
+
+def test_a_change_to_the_extension_or_quarto_changes_the_renderer_version(tmp_path: Path):
+    extensions = copy_of_extensions(tmp_path)
+    before = quarto.renderer_version("1.11.9", extensions)
+
+    stamp = extensions / "quorum" / "stamp.lua"
+    stamp.write_text(stamp.read_text(encoding="utf-8") + "\n-- changed\n", encoding="utf-8")
+
+    assert quarto.renderer_version("1.11.9", extensions) != before
+    assert quarto.renderer_version("1.12.0", extensions) != quarto.renderer_version(
+        "1.11.9", extensions
+    )

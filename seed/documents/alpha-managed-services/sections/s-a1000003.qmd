@@ -1,0 +1,27 @@
+## Our understanding of Beta's requirements {#sec-a1000003}
+
+Beta's RFP describes an organisation that has outgrown its current support model. We
+understand the main problems to be:
+
+- Staff do not know where to go for help, because each supplier has its own contact
+  route.
+- Urgent problems, such as a site losing its network, are not always picked up quickly
+  outside office hours.
+- Beta's IT team spends most of its week on routine fixes and has little time for the
+  planned move to cloud email and file storage.
+- There is no single report that shows how support is performing.
+
+@tbl-requirements maps each requirement in the RFP to our response.
+
+| RFP ref | Requirement                                   | Alpha's response                                   | See |
+|---------|-----------------------------------------------|----------------------------------------------------|-----|
+| R-01    | Single point of contact for all IT support    | One service desk by phone, email, chat and portal  | @sec-a1000004 |
+| R-02    | Cover outside office hours for urgent issues  | On-call engineer for priority 1 and 2 tickets      | @sec-a1000004 |
+| R-03    | On-site support at all three offices          | Scheduled visits plus call-out within agreed times | @sec-a1000004 |
+| R-04    | Measured service levels with remedies         | Four priority levels and monthly service credits   | @sec-a1000005 |
+| R-05    | Transition without loss of service            | Twelve-week staged transition with parallel running | @sec-a1000006 |
+| R-06    | Monthly performance reporting                 | Live dashboard and a monthly service review         | @sec-a1000007 |
+| R-07    | Security monitoring of laptops and servers    | Managed endpoint protection and alert handling      | @sec-a1000004 |
+| R-08    | Predictable pricing                           | Fixed monthly fee for the agreed scope              | @sec-a1000009 |
+
+: Requirements and Alpha's response {#tbl-requirements}

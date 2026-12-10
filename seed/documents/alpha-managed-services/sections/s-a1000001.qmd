@@ -1,0 +1,30 @@
+## Executive summary {#sec-a1000001}
+
+Beta has asked for a single partner to run its IT support across three offices and a
+growing remote workforce of about 650 staff. Today that support is split between an
+in-house team of four and two smaller suppliers, which has led to slow fixes, unclear
+ownership and no shared picture of what is breaking and why.
+
+Alpha proposes a managed service that takes full ownership of Beta's end-user support,
+from the first call to the final fix. In short, Beta gets:
+
+- **One service desk** that answers by phone, email and chat from 8:00 to 20:00 on
+  working days, with on-call cover for urgent issues at all other times
+  (@sec-a1000004).
+- **Clear, measured service levels** with service credits if Alpha misses them
+  (@sec-a1000005).
+- **A safe, staged move** from today's arrangement to the new service in twelve weeks,
+  with no gap in support (@sec-a1000006).
+- **A named team and regular reviews**, so Beta always knows who is accountable
+  (@sec-a1000007).
+- **A fixed monthly fee** that covers all agreed work, so costs are predictable
+  (@sec-a1000009).
+
+::: {.callout-note}
+This response follows the order of Beta RFP 2026-21. Each requirement in the RFP is
+answered in @tbl-requirements, with a pointer to the section that explains it.
+:::
+
+We have run services of this size for organisations in the same sector, and we are
+confident we can lift Beta's first-contact resolution, cut the time staff wait for
+help, and free Beta's own IT team to focus on improvement work rather than daily fixes.

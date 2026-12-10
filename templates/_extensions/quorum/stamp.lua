@@ -5,11 +5,13 @@
 --     watermark: "DRAFT, NOT APPROVED"   # "" for the approved version
 --     status: "Draft"
 --     version: "draft v2"
+--     version-id: "<version UUID>"
 --     sha: "<commit sha>"
 --
 -- With a watermark: a banner above the first section, and in PDF the watermark across
--- every page. Always: a last line with the version, its state and the commit SHA, so anyone
--- holding the file can tell exactly which version it is.
+-- every page. Always: a first line with the version number and ID (on the title page),
+-- and a last line with the version, its state and the commit SHA, so anyone holding the
+-- file can tell exactly which version it is.
 
 local function text_of(value)
   return value and pandoc.utils.stringify(value) or ""
@@ -44,6 +46,11 @@ function Pandoc(doc)
     end
     doc.blocks:insert(1, banner(watermark))
   end
+
+  -- First on the title page: which version this is, by number and by ID.
+  doc.blocks:insert(1, pandoc.Para(pandoc.Inlines(
+    "Version " .. text_of(info.version) .. " · ID " .. text_of(info["version-id"])
+  )))
 
   doc.blocks:insert(pandoc.HorizontalRule())
   doc.blocks:insert(pandoc.Para(pandoc.Inlines(

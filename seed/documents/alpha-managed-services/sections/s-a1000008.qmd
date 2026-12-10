@@ -1,0 +1,17 @@
+## Risk management {#sec-a1000008}
+
+We have identified the main risks to a smooth start and how we plan to handle them.
+The register is reviewed at every monthly service review and shared with Beta.
+
+| Risk                                                  | Likelihood | Impact | How we reduce it                                              |
+|-------------------------------------------------------|:----------:|:------:|---------------------------------------------------------------|
+| Current providers share little knowledge at handover   |  Medium    |  High  | Four-week shadow phase; handover checklist in each contract    |
+| Device and account lists are incomplete               |  High      | Medium | Discovery scans plus office walk-rounds in weeks 1–3           |
+| Staff keep contacting the old providers               |  Medium    | Medium | One new number and portal, launch emails, desk posters         |
+| Ticket volume is higher than forecast                 |  Low       | Medium | Shared desk can add analysts within a week                     |
+| A security incident during transition                 |  Low       |  High  | Endpoint protection installed in the set-up phase, before go-live |
+
+: Main risks and how Alpha reduces them {#tbl-risks}
+
+Where a risk becomes an issue, the service manager tells Beta's IT lead the same day and
+agrees the next steps in writing.

@@ -14,6 +14,7 @@ or submitted content, and never deletes a repo.
 4. Every document repo is backed up with `git bundle --all` into
    `{backup_dir}/<date>/<org_id>/<document_id>.bundle` and verified. Days older than
    `backup_keep_days` are removed.
+5. Old draft exports are removed (`app.export.retention`, rules in its docstring).
 
 Run it once a night from the server's scheduler (from `api/`):
 
@@ -38,6 +39,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.documents import git_store
 from app.documents.models import Document
+from app.export import retention
 from app.versions.models import DocumentVersion
 from app.versions.workflow import VersionState
 
@@ -211,6 +213,12 @@ def main() -> None:
             settings.document_repos_dir,
             settings.backup_dir,
             keep_days=settings.backup_keep_days,
+        )
+        retention.sweep(
+            db,
+            settings.render_dir,
+            now=datetime.now(UTC),
+            keep_draft_days=settings.render_keep_draft_days,
         )
 
 
