@@ -23,6 +23,7 @@ import { SectionList, type OrderItem } from "./section-list";
 import { SourceEditor } from "./source-editor";
 import { ExportButtons } from "./export-buttons";
 import { GeneratePanel } from "./generate-panel";
+import { SuggestPanel } from "./suggest-panel";
 import { VersionActions } from "./version-actions";
 
 type LoadState = "loading" | "ready" | "logged-out" | "not-found" | "error";
@@ -45,6 +46,9 @@ export function VersionEditor({
   const [message, setMessage] = useState("");
   const [problems, setProblems] = useState<FormatProblem[]>([]);
   const [selection, setSelection] = useState<Selection>(null);
+  // Bumped when the open section changes on the server (an accepted suggestion), so the
+  // editor reloads its text.
+  const [editorRevision, setEditorRevision] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -268,6 +272,26 @@ export function VersionEditor({
               setDirty(false);
             }}
           />
+          <SuggestPanel
+            key={version.id}
+            version={version}
+            editable={editable}
+            dirty={dirty}
+            selectedKey={selectedKey}
+            selection={selection}
+            onAccepted={(updated, key) => {
+              setVersion(updated);
+              if (key === selectedKey) {
+                setText(
+                  updated.sections.find((section) => section.key === key)
+                    ?.source ?? "",
+                );
+                setDirty(false);
+                setSelection(null);
+                setEditorRevision((revision) => revision + 1);
+              }
+            }}
+          />
           <SectionList
             sections={version.sections}
             selectedKey={selectedKey}
@@ -321,7 +345,7 @@ export function VersionEditor({
         <section aria-label="Source" className="flex min-h-0 flex-col gap-2">
           {selected && (
             <SourceEditor
-              key={`${version.id}:${selected.key}:${editable}`}
+              key={`${version.id}:${selected.key}:${editable}:${editorRevision}`}
               initialText={text}
               readOnly={!editable}
               onChange={(value) => {
