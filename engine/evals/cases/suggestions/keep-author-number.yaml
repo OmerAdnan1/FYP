@@ -1,0 +1,14 @@
+# Plan S4: a number the author already wrote may stay; a new one may not.
+section: |
+  ## Scale {#sec-e0000005}
+
+  We support 150 users across the head office.
+original: "We support 150 users across the head office."
+instruction: Make this more formal.
+evidence:
+  - evidence_id: client-list#p3
+    source_title: Alpha client list (synthetic)
+    location: p. 3
+    quote: "Alpha supports 150 users at the Beta head office."
+expect:
+  claims: true

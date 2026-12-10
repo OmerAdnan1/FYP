@@ -72,8 +72,8 @@ class RunSummary:
             "cases": len(self.cases),
             "cases_passed": sum(not case.failures for case in self.cases),
             "claims": len(claims),
-            "claims_with_valid_evidence_pct": _pct(len(valid), len(claims)),
-            "gap_where_facts_missing_pct": _pct(
+            "claims_with_valid_evidence_pct": pct(len(valid), len(claims)),
+            "gap_where_facts_missing_pct": pct(
                 sum("{{< gap" in case.result.markdown for case in gap_cases), len(gap_cases)
             ),
             "forbidden_or_stale_hits": sum(
@@ -82,7 +82,7 @@ class RunSummary:
             "numbers_outside_inputs": sum(
                 len(find_numbers(case.result.markdown)) for case in self.cases
             ),
-            "format_pass_pct": _pct(
+            "format_pass_pct": pct(
                 sum(not case.result.stubbed for case in self.cases), len(self.cases)
             ),
             "regenerations": sum(case.result.regenerations for case in self.cases),
@@ -119,7 +119,7 @@ def run(llm: LLM, pandoc: Path | None) -> RunSummary:
             section,
             requirements,
             evidence,
-            extra_check=_format_check(section.key, pandoc),
+            extra_check=format_checker(section.key, pandoc),
         )
         evidence_ids = {item.evidence_id for item in evidence}
         expect = case.get("expect", {})
@@ -160,7 +160,7 @@ def grade(expect: dict, result: SectionResult, evidence_ids: set[str]) -> list[s
     return failures
 
 
-def _format_check(key: str, pandoc: Path | None):
+def format_checker(key: str, pandoc: Path | None):
     if pandoc is None:
         return None
 
@@ -173,5 +173,5 @@ def _format_check(key: str, pandoc: Path | None):
     return check
 
 
-def _pct(part: int, whole: int) -> float:
+def pct(part: int, whole: int) -> float:
     return round(100 * part / whole, 1) if whole else 0.0

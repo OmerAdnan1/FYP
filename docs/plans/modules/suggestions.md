@@ -122,19 +122,19 @@ Each phase gets a task list with tests in this file once the plan is approved (t
 **Phase 2**
 - [x] `apply_changes(..., kind)` and a `suggestion` path that writes one section and its claims file without touching the order — tests: kind recorded on EditEvent, message, other sections untouched, stale head.
 **Phase 3**
-- [ ] `Suggestion` model, migration 0008 with RLS, `alembic check` clean.
-- [ ] `POST /versions/{id}/suggestions` with limits — tests: author only, draft only, limits, one pending request, cross-org 404.
-- [ ] `suggest` Job handler — tests: per-target failure does not fail the others, idempotent retry, Memory unavailable code.
-- [ ] accept / reject — tests: accept commits `suggestion accepted: <id>`, stale → 409 and row `stale`, reject writes nothing, accept twice → 409, cross-org 404.
-- [ ] new Job codes get web messages (lesson: run the contract test before committing).
+- [x] `Suggestion` model, migration 0008 with RLS, `alembic check` clean.
+- [x] `POST /versions/{id}/suggestions` with limits — tests: author only, draft only, limits, one pending request, cross-org 404.
+- [x] `suggest` Job handler — tests: per-target failure does not fail the others, idempotent retry, Memory unavailable code.
+- [x] accept / reject — tests: accept commits `suggestion accepted: <id>`, stale → 409 and row `stale`, reject writes nothing, accept twice → 409, cross-org 404.
+- [x] new Job codes get web messages (lesson: run the contract test before committing).
 **Phase 4**
-- [ ] `lib/suggestions.ts` (target from selection, diff parts, claim summary) + Vitest.
-- [ ] `suggest-panel.tsx` in the aside; Accept disabled while the editor has unsaved changes ("Save first"); after Accept, reload the section from the server.
-- [ ] Playwright passage flow with fakes.
+- [x] `lib/suggestions.ts` (target from selection, diff parts, claim summary) + Vitest.
+- [x] `suggest-panel.tsx` in the aside; Accept disabled while the editor has unsaved changes ("Save first"); after Accept, reload the section from the server.
+- [x] Playwright passage flow with fakes.
 **Phase 5**
-- [ ] "Whole document" option: section checklist, all ticked; proposals grouped by section — Playwright flow.
+- [x] "Whole document" option: section checklist, all ticked; proposals grouped by section — Playwright flow.
 **Phase 6**
-- [ ] eval cases and grader; fake run recorded.
+- [x] eval cases and grader; fake run recorded.
 
 ## Libraries
 None new. The diff view uses `diff` (already in `web/package.json` for M9 compare). The backend reuses `openai` and `pyyaml` from M7.
@@ -158,6 +158,9 @@ None new. The diff view uses `diff` (already in `web/package.json` for M9 compar
 
 ## Changes during build
 - 2026-12-10 (phase 1): the write → validate → claim check → regenerate part of M7's `draft_section` moved into `loop.write_and_check`, so the rewriter uses the same loop instead of a copy (S6). `draft_section` behaves as before (all M7 tests unchanged). Writer helpers it needs (`load_prompt`, `evidence_block`, `feedback_block`, `with_evidence_ids`, `prompt_hash`) are now public. Prompts are `rewrite_system.md` + `rewrite.md`. The new text is validated on its own under a stand-in heading; input keys already in the original count as declared. A rewrite that fails validation twice is `failed` (no proposal), not a stub gap: the author's text must not be replaced by a gap.
+- 2026-12-10 (phase 3): `POST /versions/{id}/suggestions` also takes `head_sha`, the head the selection positions were taken at; a different head is `409 head_moved` (the plan's Risks named this, the API table didn't). A target that fails validation twice is stored as `failed` with code `no_valid_text`. Rows whose whole Job failed stay `pending` in the table and are shown as `failed` with the Job's code; "one request at a time" looks at the Job's state, so a dead Job never blocks the next request. The suggest Job reuses every existing Job error code, so `web/lib/jobs.ts` needed no new case.
+- 2026-12-10 (phases 4–5): the proposal shows its new text plainly, with the word diff under "Show word changes". A word diff of a full rewrite mixes old and new words and is hard to read. The whole-document list stores the sections the author *unticked*, so sections added after the page loaded are ticked too. One Playwright test (`web/e2e/suggest-flow.e2e.ts`) covers both the passage flow (phase 4) and whole-document with accept 2 / reject 1 (phase 5). The accept step reloads the open section in the editor.
+- 2026-12-10 (phase 6): `run.py` takes `suggestions` as a component; `drafting_eval`'s `format_checker` and `pct` are public so the suggestions eval reuses them. Fake run recorded in `docs/evals/2026-12-10-suggestions.md` (5/7, both failures expected of the fake).
 
 ## Handoff
 - **State:** not started. Plan in Draft, waiting for team approval. M7 (`feat/kan-11-ai-writer`) is not merged yet; M10 branches from it or from `dev` after it merges.
