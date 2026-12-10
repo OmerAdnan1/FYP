@@ -1,0 +1,127 @@
+# Plan: Guided flow UI for Documentation, on demo data first (#42)
+
+- **Status:** In progress. Approved by Syed Saad Asif, 2026-12-10.
+- **Issue:** #42 · **Module plan:** [docs/plans/modules/documentation.md](modules/documentation.md)
+- **Branch:** `feat/42-guided-flow-ui`, stacked on `feat/m10-suggestions` (see Changes during build)
+- **Report refs:** FR-13, FR-14 (tender sections from requirements), G-4, G-6, G-15, Fig 4.1
+- **Owner:** <name>
+- **Design source:** "Quorum Documentation module UI mockups - Guided flow.pdf" (8 screens). Add it to `docs/design/` when the plan is approved, so the PR can link it.
+
+<!-- Status: Draft → Approved (a person sets this) → In progress → Done. -->
+
+## Goal and done when
+An author follows one guided flow per document, as in the mockups: **Projects → Brief → Template → Requirements → Evidence → Checklist → Draft → Review → Export**, with a stepper on every screen. Screens that already have an API (Draft, Review, Export, versions, comments, suggestions, coverage) use it. Screens with no API yet (Projects stages, Brief, Template, Requirements, Evidence, Checklist) read **typed demo fixtures**, show a visible "Demo data" label, and keep edits only in the page until their backend exists.
+
+Done when:
+- `/projects` shows the list, the "pick up where you left off" card and the filters (mockup p1). Real documents appear in the list; demo projects appear only when `NEXT_PUBLIC_DEMO_DATA=true`.
+- `/projects/[id]` shows the stepper, "your next step" with open items, the three count cards and the versions timeline (p2).
+- `/projects/new` and the Template, Requirements, Evidence and Checklist steps match p3–p7 on demo data, with Back / Continue between them.
+- The Draft step is the existing editor in the new three-column layout (p8): sections with open-item badges, editor and preview, suggestion box, and right-hand tabs Versions · Claims · Comments. Everything that works today still works.
+- One shared look (colours, type, buttons, badges, stepper) is used on every screen.
+- `npm run lint`, `typecheck`, `test`, `build` and the existing Playwright flows pass. One new Playwright flow walks Projects → Brief → … → Checklist on demo data.
+
+## Out of scope
+- Any backend: no project table, RFP upload, requirement extraction or editing, per-requirement evidence route, or checklist route. Each one gets its own plan later; this plan only defines the TypeScript shapes the screens expect, to guide those plans.
+- WYSIWYG editing. The Draft step keeps CodeMirror plus the preview (module plan: Milkdown is a later upgrade). Claim highlights are shown in the preview, not in the source.
+- Saving wizard edits. On demo data, "Save and exit" goes back to the list and the edits are gone. The screen says so.
+- Dark mode, mobile layout below 1024 px (the demo runs on a laptop).
+
+## Changes from the mockups
+| Mockup | This plan | Why |
+|---|---|---|
+| Evidence and Checklist labels "Backed / Partly / Disagree / Nothing found / Missing" | **Supported / Partial / Conflict / Gap**, with the mockup's colours | Rule 3 and `web.md`: claim states always show their exact name |
+| "Found USD 34 per seat in Price list 2024" is shown as a value | The old value is shown as a **quoted source only**, never prefilled in an input box; the status is "Missing input: you enter it" | Rule 4 |
+| People's names ("Hassan Ali", "Bilal Shah") | Names of the seeded Alpha users | `seed/README.md`: only synthetic seed data |
+| Editor shows formatted text with highlighted claims | Source editor plus a preview with claim highlights | WYSIWYG is out of scope (module plan) |
+| Toolbar "Heading / Table / Picture / Mark as missing / Ask for an input" | Reuses the existing source-editor toolbar, restyled; "Mark as missing" and "Ask for an input" insert the existing `gap` / `input` shortcodes | No new format; the format check already allows both |
+
+## Approach
+1. **Look first.** Add design tokens to `globals.css` with Tailwind v4 `@theme` (teal brand `#0f5c55`, page `#f4f5f7`, state colours for Supported, Partial, Conflict, Gap and Input). Font: IBM Plex Sans via `next/font/google` (built into Next.js, no new package). A few small components in `web/components/ui/`: `Button`, `Badge` (with the state variants), `Card`, `Stepper`, `ProgressBar` (the 8-segment stage bar), `AppHeader` (logo, Projects / Knowledge, org, avatar). Plain Tailwind, no shadcn install, because we need only these few; shadcn can come later without changing the screens.
+2. **One data seam.** `web/lib/projects/` holds:
+   - `types.ts`: `Project`, `Stage`, `Requirement`, `RequirementGroup`, `EvidenceRow`, `ChecklistItem`, `OpenItem`. These are the shapes the later backend plans should return.
+   - `demo-data.ts`: synthetic Alpha/Beta fixtures for the six mockup projects and the Beta tender (taken from the mockups, renamed where needed, and aligned with `seed/requirements/beta-rfp-2026-21.json`).
+   - `source.ts`: `listProjects()`, `getProject(id)`, `getRequirements(id)`, `getEvidence(id)`, `getChecklist(id)`. Each one returns real data where an API exists (documents, versions, coverage) and demo fixtures otherwise, and marks the result `{ data, demo: boolean }` so the screen can show the "Demo data" label. When a backend lands, only its function in `source.ts` changes.
+   - `stages.ts`: pure functions with tests: the stage of a project from its latest version state, the stage-bar segments, open-item counts, list filters, and the "next step" sentence.
+3. **Mapping real documents to projects.** A real `DocumentSummary` is a project at stage Draft, Review or Export, from its latest version: Draft → Draft, Submitted → Review, Returned → Review (returned), Approved → Export. Open items come from `/documents/{id}/coverage` (Partial, Conflict, Gap counts) and the empty inputs in `VersionOut.inputs`.
+4. **Routes** (App Router, feature folders):
+   - `app/projects/page.tsx` list · `app/projects/[projectId]/page.tsx` overview
+   - `app/projects/new/page.tsx` Brief · `app/projects/[projectId]/{template,requirements,evidence,checklist}/page.tsx`
+   - The Draft step stays at `app/documents/versions/[versionId]` so existing links and e2e tests keep working. It gets the stepper header and the new layout. `/` and `/documents` redirect to `/projects`.
+   - A shared `app/projects/[projectId]/layout.tsx` draws the header, stepper and the sticky Back / Continue footer.
+5. **Draft editor relayout.** `version-editor.tsx` is 417 lines; split the layout into `editor-layout.tsx` (three columns) and `right-tabs.tsx` (Versions = existing `history-panel`, Claims = coverage list, Comments = existing `comments-panel`). The existing `inputs-panel`, `suggest-panel`, `generate-panel`, `export-buttons` and `version-actions` keep their logic and only get the new classes and positions. The top bar gets "Preview export" and "Submit vN for review" as in p8.
+6. **Wizard state on demo data.** Each step keeps its edits in React state, and the URL carries the project id. Requirement actions (edit, split, merge, not applicable, move to group) work on that state with pure, tested functions in `web/lib/projects/requirements.ts`, so the later backend can reuse the same rules (e.g. "the first extraction is always kept").
+
+## Files
+| File | New / changed | What |
+|---|---|---|
+| `web/app/globals.css` | changed | `@theme` tokens, state badge classes; preview claim highlight classes |
+| `web/app/layout.tsx` | changed | font, page background |
+| `web/components/ui/{button,badge,card,stepper,progress-bar,app-header}.tsx` | new | shared look |
+| `web/lib/projects/{types,demo-data,source,stages,requirements}.ts` | new | data seam and pure logic |
+| `web/lib/projects/{stages,requirements,source}.test.ts` | new | Vitest |
+| `web/app/projects/page.tsx`, `projects-table.tsx`, `resume-card.tsx` | new | p1 |
+| `web/app/projects/[projectId]/page.tsx`, `next-step-card.tsx`, `versions-timeline.tsx`, `layout.tsx` | new | p2 and the shared step frame |
+| `web/app/projects/new/page.tsx`, `brief-form.tsx` | new | p3 |
+| `web/app/projects/[projectId]/template/page.tsx` | new | p4 |
+| `web/app/projects/[projectId]/requirements/{page,requirement-group,rfp-clause-panel}.tsx` | new | p5 |
+| `web/app/projects/[projectId]/evidence/{page,evidence-table,sources-card}.tsx` | new | p6 |
+| `web/app/projects/[projectId]/checklist/{page,must-include-list,inputs-card}.tsx` | new | p7 |
+| `web/app/documents/versions/[versionId]/{version-editor,editor-layout,right-tabs,section-list,…}.tsx` | changed / new | p8 relayout, no logic change |
+| `web/app/page.tsx`, `web/app/documents/page.tsx` | changed | redirect to `/projects` (keep the create form reachable from "New project" until the Brief has a backend) |
+| `web/e2e/guided-flow.e2e.ts` | new | demo walk-through |
+| `web/.env.example` | changed | `NEXT_PUBLIC_DEMO_DATA=true` |
+| `docs/context/codemap.md`, `glossary.md` | changed | new folders; terms Project, Stage, Brief, Checklist |
+
+## Contracts and migrations
+None. `contracts/` and the API are not touched. `lib/projects/types.ts` is web-only; the later backend plans propose the real contracts.
+
+## Report rules check
+| Rule | How this plan respects it |
+|---|---|
+| 1 org_id from session | The browser never sends `org_id`; real calls use the existing session cookie. Demo fixtures are only Alpha's. |
+| 2 submitted versions never change | Overview and editor show Submitted / Approved versions read-only, with "Any edit after that starts vN+1", as today. |
+| 3 claim states | Exact names Supported, Partial, Conflict, Gap everywhere, in text, not colour alone (see "Changes from the mockups"). |
+| 4 missing input | Old prices are shown only as a quoted source; input boxes start empty; blank stays "Input needed" in the draft. |
+| 5 drafts are never evidence | The Evidence screen lists only approved sources; the copy "the RFP is never used as evidence" stays. No change to Memory calls. |
+| 6 document text is data | Brief upload on demo data reads only the file name and size in the browser; nothing is parsed or sent. The "1 line looked like an instruction and was ignored" notice is shown from fixtures. |
+| 7 timeouts, retries, Jobs | n/a for new code; Generate and Export keep their existing Job polling. |
+| 8 logs | No new logging; no `console.log`. |
+| 9 humans decide | Suggestions still need Insert / Discard; Conflicts on the Checklist need a person to pick a value or leave it; nothing is auto-resolved. |
+
+## Libraries
+None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 default) but we need only six tiny components; copying shadcn in can replace them later without screen changes.
+
+## Tasks
+- [ ] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, ProgressBar, AppHeader) (test: Vitest for Stepper states and Badge labels; build passes)
+- [ ] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence)
+- [ ] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
+- [ ] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card)
+- [ ] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline)
+- [ ] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields; continue goes to the next step)
+- [ ] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action)
+- [ ] 8. Evidence p6 (test: Vitest for the summary counts from rows; state labels are the exact names)
+- [ ] 9. Checklist p7 (test: Vitest for "N open items will show in the draft"; inputs start empty)
+- [ ] 10. Draft editor relayout p8: three columns, right tabs, top bar, stepper (test: existing `generate-flow`, `review-flow`, `suggest-flow` e2e still pass)
+- [ ] 11. Redirects from `/` and `/documents`, `guided-flow.e2e.ts`, codemap and glossary (test: the new e2e)
+
+## Test plan
+- Automated: Vitest for every function in `lib/projects`; the three existing Playwright flows plus `guided-flow.e2e.ts`; `verify` skill.
+- Manual: with the API running and seeded, log in as the Alpha author; walk p1 → p8 and compare each screen with the mockup PDF side by side; check keyboard focus on the stepper, tabs and requirement actions; turn `NEXT_PUBLIC_DEMO_DATA` off and check only real documents show.
+
+## Risks and open questions
+- **Demo data could be mistaken for working features at the professor demo.** Mitigation: the "Demo data" label on every fixture-backed screen. Open: should the label be hidden for the demo? (Recommend no.)
+- `next/font/google` downloads the font at build time; if CI has no network the build fails. Fallback: a system font stack (decide in task 1).
+- Relayouting the 417-line editor may break the e2e selectors. They use roles and `data-testid`, so keep those unchanged.
+- The p1 table needs "Updated" times and owners ("Mine"); `DocumentOut` has neither. On real rows, show the latest version state only, until the API adds them (later plan).
+- Owner is still to fill in.
+
+## Changes during build
+<!-- Only after approval: date, what changed, why. -->
+- 2026-12-10 · Branch is stacked on `feat/m10-suggestions`, not cut from `dev`. Why: `dev` is 16 commits behind and lacks the coverage route, generate panel and suggestion box that tasks 3, 8 and 10 use. Rebase onto `dev` once M10 merges.
+- 2026-12-10 · Task 1 tests cover the components' logic as pure functions (`steps.ts`, `badge-tones.ts`, `initials.ts`), not rendered components. Why: `web/` has no Testing Library or jsdom, and adding them is a new dependency the plan doesn't list.
+- 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
+
+## Handoff
+- **State:** plan drafted, not approved, no code.
+- **Next steps:** create the Issue (text below), rename this file to `<n>-guided-flow-ui.md`, create the branch from `dev`, commit the plan, get approval.
+- **Watch out for:** rule 3 labels and rule 4 values differ from the mockups on purpose.
