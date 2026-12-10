@@ -135,7 +135,7 @@ None new.
 - [x] 6. `import_transcript` service (tests: `test_import_saves_meeting_with_transcript_version_1`, `test_same_external_id_is_not_imported_twice`, `test_counterpart_from_other_org_is_refused`, `test_refused_transcript_saves_nothing`, `test_other_org_can_import_the_same_meeting`).
 - [x] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
 - [x] 8. `GET /meetings/fireflies` (tests: `test_lists_only_meetings_not_yet_imported`, `test_fireflies_failure_returns_502_with_reason`, `test_fireflies_list_cross_org`).
-- [ ] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
+- [x] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
 - [ ] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
 - [ ] 11. `GET /meetings` and `GET /meetings/{id}` (tests: `test_list_shows_counterpart_and_state`, `test_get_meeting_cross_org_returns_404`, `test_beta_cannot_see_alpha_meeting`).
 - [ ] 12. Logs and Job results carry no transcript text, titles or key (test: `test_import_logs_and_result_contain_no_transcript_text`).
@@ -176,11 +176,12 @@ None new.
 - 2026-12-10 · `fireflies.py` imports `ReferenceNotes` from `service.py`, so the import Job (task 9) goes in its own module, `app/meetings/jobs.py`, to avoid a circular import.
 - 2026-12-10 · "Sync now" lists up to 50 recent Fireflies meetings, not 10 (agreed with the owner): with 10, once the newest 10 were imported, older un-imported meetings could never be reached. 50 is still one call.
 - 2026-12-10 · `FirefliesError` moved to `app/meetings/errors.py` (no imports), so the central `app/errors.py` maps it (503 no key, 502 otherwise) without an import loop.
+- 2026-12-10 · Importing a meeting the org already has returns a Job that is already finished (`jobs.done`, as the export does for a cached render) instead of queueing a second one. The request body type `MeetingImportRequest` was added to the contracts. Its error codes (Fireflies, transcript checks, `counterpart_not_found`) got messages in `web/lib/jobs.ts`, and `test_export_contract.py` now also finds codes passed to `FirefliesError` and `TranscriptRefused`.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–8 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`).
-- **Next steps:** task 9 (`meeting_import` Job and `POST /meetings/import`, in `app/meetings/jobs.py`).
+- **State:** tasks 1–9 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`).
+- **Next steps:** task 10 (upload parser and `POST /meetings/upload`). First check what a real Fireflies export contains, to pick the upload format.
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.

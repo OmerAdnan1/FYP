@@ -17,6 +17,9 @@ _CODE_SOURCES = [
     re.compile(r'RenderFailed\(\s*"([a-z_]+)"'),
     re.compile(r'error_code="([a-z_]+)"'),
     re.compile(r'_failed\(job, "([a-z_]+)"'),
+    # The meeting import Job stores these errors' codes as they are.
+    re.compile(r'FirefliesError\(\s*"([a-z_]+)"'),
+    re.compile(r'TranscriptRefused\(\s*"([a-z_]+)"'),
 ]
 
 

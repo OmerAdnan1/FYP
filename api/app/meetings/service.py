@@ -90,7 +90,7 @@ def import_transcript(
     for a transcript that is too long or not in English. Either way nothing is saved.
     """
     get_counterpart(db, user, counterpart_id)
-    existing_id = _find_meeting(db, user, source, external_id)
+    existing_id = find_meeting_id(db, user, source, external_id)
     if existing_id is not None:
         return ImportResult(existing_id, already_imported=True)
     check_transcript(transcript)
@@ -101,7 +101,7 @@ def import_transcript(
     except IntegrityError:
         # Someone saved the same meeting at the same moment: theirs wins, ours is dropped.
         db.rollback()
-        existing_id = _find_meeting(db, user, source, external_id)
+        existing_id = find_meeting_id(db, user, source, external_id)
         if existing_id is None:
             raise
         return ImportResult(existing_id, already_imported=True)
@@ -115,7 +115,7 @@ def import_transcript(
     return ImportResult(meeting.id, already_imported=False)
 
 
-def _find_meeting(
+def find_meeting_id(
     db: Session, user: SessionUser, source: MeetingSource, external_id: str
 ) -> uuid.UUID | None:
     return db.scalar(

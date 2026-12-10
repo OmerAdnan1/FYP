@@ -79,6 +79,15 @@ class FirefliesMeeting(BaseModel):
     participants: list[str]  # as Fireflies lists them (usually emails)
 
 
+class MeetingImportRequest(BaseModel):
+    """The Import button on the Sync now list: which Fireflies meeting, and its counterpart."""
+
+    fireflies_id: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ]
+    counterpart_id: uuid.UUID
+
+
 class MeetingSummary(BaseModel):
     """One row of the Meetings list."""
 
