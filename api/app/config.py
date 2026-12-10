@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends
-from pydantic import PositiveInt
+from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     # Nightly `git bundle` backups of every document repo, one folder per day.
     backup_dir: Path = Path.home() / ".quorum" / "backups"
     backup_keep_days: int = 7
+    # Model calls (app/llm.py), when use_fakes is off. Any OpenAI-compatible endpoint:
+    # by default GPT through Puter; OpenAI is https://api.openai.com/v1/, a local Ollama is
+    # http://localhost:11434/v1/ (any key).
+    llm_base_url: str = "https://api.puter.com/puterai/openai/v1/"
+    # For Puter: an auth token from puter.com/dashboard → API token. Never logged.
+    llm_api_key: SecretStr | None = None
+    llm_model: str = "gpt-5.4-nano"
 
 
 @lru_cache

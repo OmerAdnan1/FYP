@@ -164,6 +164,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 | The model ignores the number rule | The plain-code number guard (D5) catches it whatever the prompt says. |
 | The model invents evidence ids or citations | The validator rejects unknown ids, and M5 re-judges every claim. |
 | Too slow on the laptop's local model | 4 at once, small prompts, OpenAI for the demo run; measure seconds per section in the eval. |
+| Puter is a third party between us and OpenAI | Only synthetic seed data is allowed (AGENTS.md), so no client data leaves. Calls are billed to the token's Puter account. If Puter is down, set `LLM_BASE_URL` to OpenAI or Ollama: no code change. |
 | Cost | About 15 sections × up to 3 calls, with a small evidence block, is a few cents a run on a small OpenAI model. Record tokens per run. |
 | Prompt changes break the fakes | Fakes are keyed by prompt hash; re-record them with one command. |
 
@@ -175,13 +176,17 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 
 ---
 
+## Libraries
+
+- `openai>=2` (engine): the official SDK, used against Puter's OpenAI-compatible endpoint (and OpenAI or Ollama). ADR-0003's default for model calls; it sets `timeout` and `max_retries` itself. Considered: plain `httpx2` (we'd rewrite retries and error types), LangChain or LiteLLM (extra layers ADR-0003 rules out for new modules), Puter.js (browser/Node only).
+
 ## Tasks
 
 - [ ] Phase 0: agree the `llm` interface, the Evidence mapping, the Requirement/Coverage shapes and the Beta RFP fixture with Omer (assumptions recorded under "Changes during build" until then)
 - [x] Phase 1: outline files plus `outline.py`
 - [x] Phase 2: `apply_changes` in M2
 - [x] Phase 3: `validate.py` with the number guard
-- [ ] Phase 4: prompts plus `writer.py` (fake, then the real wrapper). Done: `llm.py` interface, prompts, `writer.py` on fakes. Left: Fake/Ollama/OpenAI backends and one real run
+- [ ] Phase 4: prompts plus `writer.py` (fake, then the real wrapper). Done: prompts, `writer.py`, `OpenAICompatibleLLM` (Puter/OpenAI/Ollama), `FakeLLM`, `app/llm.py` factory and settings. Left: one real run with a Puter token
 - [x] Phase 5: `loop.py` (regenerate ≤2, then gap; conflict stays)
 - [ ] Phase 6: Job handler, routes, `generation_runs`, coverage
 - [ ] Phase 7: web Generate button
@@ -197,11 +202,15 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - 2026-12-10 · `loop.draft_section` takes the M1 format check as `extra_check` (a callable), and M5 as a `ClaimChecker` protocol: `check(claims, evidence) -> [ClaimVerdict{state, reason}]`, one per claim, in order. Why: the engine stays free of Pandoc and services; agree the M5 side with Omer in phase 0.
 - 2026-12-10 · `apply_changes` accepts only `sections/s-*.qmd` and `claims/s-*.json`, not `assets/`. Why: an asset written there would skip the picture cleaning uploads get; `assets/` comes back with charts (D14). Sections left out of the new order are removed with their claims, as `set_order` does. It returns the new head SHA (the Job needs only that).
 - 2026-12-10 · `apply_changes` lives in `api/app/versions/service.py` as planned, which takes that file to ~620 lines (guideline: under ~400). Splitting it is a separate refactor, not part of M7.
+- 2026-12-10 · Demo model: GPT through **Puter's OpenAI-compatible API** (`https://api.puter.com/puterai/openai/v1/`, a Puter auth token as the key), chosen by Syed Saad Asif. One backend, `OpenAICompatibleLLM`, serves Puter, OpenAI and Ollama by base URL; settings `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` (default `gpt-5.4-nano`). Settles open question 3 unless the eval says otherwise.
+- 2026-12-10 · New failure code `model_unavailable` (wrong key, no credit, rate limit, provider down), next to `model_timeout` and `model_refused`. Why: these are not timeouts and need a different fix.
+- 2026-12-10 · The JSON schema goes in the system prompt as well as `response_format`, and every answer is validated with Pydantic. Why: Puter's docs don't say whether it honours `response_format`.
+- 2026-12-10 · `FakeLLM` builds its answer from the prompt (heading, E1) instead of replaying recordings keyed by prompt hash. Why: each prompt has a random data-block tag (D7), so a hash never repeats.
 - 2026-12-10 · `engine` now depends on `pydantic>=2.9` (already in the workspace lock through `contracts`). Why: D4 structured outputs and the outline file are validated with Pydantic.
 
 ## Handoff
-- **State:** (2026-12-10) Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
-- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → LLM backends (FakeLLM keyed by prompt hash, Ollama, OpenAI; a new SDK dependency needs a "Libraries" line) → phase 6 Job, routes, `generation_runs` migration (needs whole-team review) → 7 web → 8 eval.
+- **State:** (2026-12-10) Model backends done (`OpenAICompatibleLLM` on Puter, `FakeLLM`, `api/app/llm.py`), uncommitted at time of writing. Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
+- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → one real Puter run (needs `LLM_API_KEY` in `.env`, `USE_FAKES=false`) → phase 6 Job, routes, `generation_runs` migration (needs whole-team review) → 7 web → 8 eval.
 - **Watch out for:** the per-edit format hook sorts `quorum_engine` imports differently from root ruff: run `uv run ruff check --fix engine` from the repo root afterwards. Ruff also formats Python blocks inside Markdown plans.
 
 ---
