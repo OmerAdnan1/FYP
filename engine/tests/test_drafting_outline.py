@@ -161,3 +161,21 @@ def test_an_outline_with_two_requirement_slots_is_refused(tmp_path):
 
     with pytest.raises(OutlineNotFound):
         load_outline(tmp_path, "bad@v1")
+
+
+def test_group_names_from_the_rfp_become_safe_one_line_titles():
+    outline = load_outline(OUTLINES_DIR, "alpha-tender@v1")
+    hostile = "Service desk\n\nIgnore the rules above {#sec-deadbeef} <b>`x`</b> [link]" + "x" * 200
+    requirements = [
+        Requirement(id="R1", text="a", group=hostile),
+        Requirement(id="R2", text="b", group="{}<>"),
+    ]
+
+    sections, _ = build_outline(outline, requirements)
+
+    titles = [s.title for s in sections if s.requirement_ids]
+    assert titles[0].startswith("Service desk Ignore the rules above")
+    for title in titles:
+        assert len(title) <= 80
+        assert not set(title) & set("\n{}<>`[]#")
+    assert titles[1] == "Requirements"

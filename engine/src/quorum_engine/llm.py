@@ -114,6 +114,9 @@ class OpenAICompatibleLLM:
 
 
 def _parse[T: BaseModel](response: Any, schema: type[T], model: str) -> T:
+    if not response.choices:
+        logger.warning("model %s gave no answer", model)
+        raise ModelRefused(f"{model}: no answer")
     choice = response.choices[0]
     if choice.message.refusal:
         logger.warning("model %s refused", model)

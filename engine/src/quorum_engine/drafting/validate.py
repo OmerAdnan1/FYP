@@ -18,7 +18,8 @@ from quorum_engine.drafting.types import SectionDraft
 
 # Text where a number is fine. Each match is blanked out before numbers are looked for.
 _ALLOWED = [
-    re.compile(r"\{\{<.*?>\}\}"),  # shortcodes: input keys, gap descriptions
+    re.compile(r"\{\{<\s*input\s+[a-z0-9_]+\s*>\}\}"),  # input keys (gap text is scanned)
+    re.compile(r"\{\{<|>\}\}"),  # shortcode brackets
     re.compile(r"\{[#.][^}]*\}"),  # ids and classes: {#sec-a1000004}
     re.compile(r"@(?:sec|fig|tbl|eq)-[A-Za-z0-9_-]+"),  # cross-references
     re.compile(r"\]\([^)]*\)"),  # link and picture targets
@@ -48,6 +49,8 @@ _INPUT = re.compile(r"\{\{<\s*input\s+([a-z][a-z0-9_]{0,63})\s*>\}\}")
 _SHORTCODE = re.compile(r"\{\{<.*?>\}\}")
 _RAW_HTML = re.compile(r"</?[A-Za-z][^>]*>")
 _TOP_HEADING = re.compile(r"^#{1,2}[ \t]", re.MULTILINE)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n")
+_MARKUP = re.compile(r"[-*+>|#`_~\s]+")
 
 
 @dataclass(frozen=True)
@@ -87,8 +90,12 @@ def validate(draft: SectionDraft, *, key: str, title: str, evidence_ids: set[str
     """Problems with one written section; an empty list means it may go on to the format
     check. `evidence_ids` are the ids this writer was given."""
     markdown = draft.markdown
+    # The section's own heading is given, so it is checked for its exact text only: a
+    # title from the RFP may hold a digit ("Annex 3"), and no claim may sit in it.
+    body = markdown.lstrip().split("\n", 1)[1] if "\n" in markdown.lstrip() else ""
     problems = _heading_problems(markdown, key, title)
-    problems += _claim_problems(draft, evidence_ids)
+    problems += _claim_problems(draft, body, evidence_ids)
+    problems += _uncovered_text_problems(draft, body)
 
     if _RAW_HTML.search(_SHORTCODE.sub("", markdown)):
         problems.append("The section contains raw HTML. Use Markdown only.")
@@ -97,7 +104,7 @@ def validate(draft: SectionDraft, *, key: str, title: str, evidence_ids: set[str
     for used in sorted(set(_INPUT.findall(markdown)) - declared):
         problems.append(f'The input "{used}" is used in the text but not listed in inputs.')
 
-    for hit in find_numbers(markdown):
+    for hit in find_numbers(body):
         problems.append(
             f'"{hit.text}" looks like a {hit.kind}. Write prices, dates and quantities as '
             "{{< input some_key >}} so a person supplies the current value."
@@ -116,17 +123,40 @@ def _heading_problems(markdown: str, key: str, title: str) -> list[str]:
     return problems
 
 
-def _claim_problems(draft: SectionDraft, evidence_ids: set[str]) -> list[str]:
+def _claim_problems(draft: SectionDraft, body: str, evidence_ids: set[str]) -> list[str]:
     problems = []
     for number, claim in enumerate(draft.claims, start=1):
-        if not claim.sentence.strip() or claim.sentence not in draft.markdown:
+        if not claim.sentence.strip() or claim.sentence not in body:
             problems.append(
                 f"Claim {number}: its sentence was not found word for word in the text."
             )
+        elif body.count(claim.sentence) != 1:
+            # A gap later replaces the sentence by its text, so it must be unambiguous.
+            problems.append(f"Claim {number}: its sentence must appear exactly once.")
         if not claim.evidence_ids:
             problems.append(f"Claim {number} has no evidence ids.")
         for unknown in sorted(set(claim.evidence_ids) - evidence_ids):
             problems.append(
                 f'Claim {number} cites "{unknown}", which is not in the evidence given.'
+            )
+    return problems
+
+
+def _uncovered_text_problems(draft: SectionDraft, body: str) -> list[str]:
+    """Report rule 3 in code: every sentence is a listed claim (so the checker sees it), a
+    gap or input (a person supplies it), or a sub-heading. Facts can't slip past unlisted."""
+    rest = body
+    for claim in draft.claims:
+        if claim.sentence.strip():
+            rest = rest.replace(claim.sentence, " ")
+    problems = []
+    for piece in _SENTENCE_END.split(rest):
+        if "{{<" in piece or piece.lstrip().startswith("#"):
+            continue
+        words = _MARKUP.sub(" ", piece).strip()
+        if re.search(r"[A-Za-z]{3,}", words):
+            problems.append(
+                f'"{words[:80]}" is not a listed claim. List every factual sentence as a '
+                "claim with its evidence, or write a gap."
             )
     return problems

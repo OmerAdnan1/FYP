@@ -2,6 +2,7 @@
 
 import json
 import logging
+import threading
 import uuid
 from pathlib import Path
 
@@ -14,13 +15,14 @@ from sqlalchemy.orm import Session
 from app.auth.models import User
 from app.auth.session import load_session_user
 from app.documents import git_store
+from app.errors import FormatProblems
 from app.generation import service as generation
 from app.generation.models import GenerationRun
 from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.versions import service as versions
 from quorum_engine.drafting.fake import SENTENCE
-from quorum_engine.llm import ModelTimeout
+from quorum_engine.llm import ModelRefused, ModelTimeout
 
 pytestmark = pytest.mark.usefixtures("pandoc", "folders")
 
@@ -187,19 +189,71 @@ def test_another_organization_gets_404_for_generate_coverage_and_job(
 # --- failures commit nothing ------------------------------------------------------------
 
 
-def test_a_moved_head_fails_the_job_and_commits_nothing(
-    client: TestClient, db: Session, draft: dict, monkeypatch
+def test_a_person_editing_during_generation_fails_the_job_and_commits_nothing(
+    client: TestClient, db: Session, draft: dict, repos_dir: Path, alpha_author: User, monkeypatch
 ):
-    def moved(*args, **kwargs):
-        raise git_store.StaleHead("x")
+    real_draft_all = generation._draft_all
+    key = draft["sections"][0]["key"]
 
-    monkeypatch.setattr(generation.versions, "apply_changes", moved)
+    def draft_while_the_author_saves(*args, **kwargs):
+        results = real_draft_all(*args, **kwargs)
+        # The author saves a section while the writers were busy: the head moves.
+        versions.save_section(
+            db,
+            repos_dir,
+            load_session_user(db, alpha_author.id),
+            uuid.UUID(draft["id"]),
+            key=key,
+            content=f"## Introduction {{#sec-{key[2:]}}}\n\nTyped by a person.\n",
+            expected_head=draft["head_sha"],
+        )
+        return results
+
+    monkeypatch.setattr(generation, "_draft_all", draft_while_the_author_saves)
 
     job = generate_and_run(client, db, draft)
 
     assert (job["state"], job["error_code"]) == ("failed", "head_moved")
-    assert history(client, draft) == ["create: Response to Beta RFP"]
-    assert db.scalars(select(GenerationRun)).first() is None
+    assert history(client, draft) == ["edit: Introduction", "create: Response to Beta RFP"]
+    runs = select(GenerationRun).where(GenerationRun.version_id == uuid.UUID(draft["id"]))
+    assert db.scalars(runs).first() is None  # this draft only: e2e runs leave rows in dev DBs
+
+
+def test_a_format_failure_at_commit_is_not_retried(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    def refused(*args, **kwargs):
+        raise FormatProblems([])
+
+    monkeypatch.setattr(generation.versions, "apply_changes", refused)
+
+    job = generate_and_run(client, db, draft)
+
+    assert (job["state"], job["error_code"], job["attempts"]) == ("failed", "format_problems", 1)
+
+
+def test_the_first_writer_error_stops_the_sections_not_started(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    release = threading.Event()
+    calls = []
+
+    class FailingModel:
+        def complete_json(self, system, user, schema):
+            calls.append(1)
+            if len(calls) > 1:
+                release.wait(timeout=2)  # keep the other workers busy
+            raise ModelRefused("gpt-test")
+
+    monkeypatch.setattr(generation, "get_llm", lambda: FailingModel())
+    workers = generation.config.get_settings().generation_parallel_sections
+
+    job = generate_and_run(client, db, draft)
+    release.set()
+
+    assert (job["state"], job["error_code"]) == ("queued", "model_refused")
+    # The busy workers, plus at most one picked up before the cancel; never all 9 sections.
+    assert workers <= len(calls) <= workers + 1
 
 
 def test_a_model_timeout_is_retried_later(

@@ -134,3 +134,10 @@ def test_logs_hold_no_prompt_or_answer_text(caplog):
 
     assert caplog.records  # the call is logged...
     assert all(SECRET_TEXT not in record.getMessage() for record in caplog.records)  # ...bare
+
+
+def test_an_answer_with_no_choices_is_model_refused():
+    llm, _ = llm_with(SimpleNamespace(choices=[], usage=None))
+
+    with pytest.raises(ModelRefused):
+        llm.complete_json("s", "u", Answer)

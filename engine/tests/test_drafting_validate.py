@@ -140,3 +140,54 @@ def test_a_number_outside_an_input_makes_the_section_fail():
     problems = problems_for(section)
 
     assert any("150" in p and "input" in p for p in problems)
+
+
+# --- review fixes (2026-12-10) ----------------------------------------------------------
+
+
+def test_a_digit_in_the_section_title_is_not_a_number_problem():
+    title = "Annex 3 pricing"
+    section = SectionDraft(markdown='## Annex 3 pricing {#sec-a1b2c3d4}\n\n{{< gap "x" >}}\n')
+
+    assert validate(section, key=KEY, title=title, evidence_ids=EVIDENCE_IDS) == []
+
+
+def test_a_number_inside_gap_text_is_a_problem():
+    section = draft('{{< gap "The fee is 5000 PKR, not in evidence" >}}')
+
+    assert any("5000" in p for p in problems_for(section))
+
+
+def test_a_claim_sentence_must_appear_exactly_once_in_the_body():
+    twice = draft(
+        f"{GOOD_SENTENCE} {GOOD_SENTENCE}",
+        claims=[DraftClaim(sentence=GOOD_SENTENCE, evidence_ids=["E1"])],
+    )
+    in_heading = SectionDraft(
+        markdown=f'{HEADING}\n\n{{{{< gap "x" >}}}}\n',
+        claims=[DraftClaim(sentence="Onboarding", evidence_ids=["E1"])],
+    )
+
+    assert any("exactly once" in p for p in problems_for(twice))
+    assert any(p.startswith("Claim 1") for p in problems_for(in_heading))  # heading excluded
+
+
+def test_text_that_is_not_a_claim_or_a_gap_is_a_problem():
+    section = draft(
+        f"{GOOD_SENTENCE} We are also the best supplier in the region.",
+        claims=[DraftClaim(sentence=GOOD_SENTENCE, evidence_ids=["E1"])],
+    )
+
+    problems = problems_for(section)
+
+    assert any("best supplier" in p and "claim" in p for p in problems)
+
+
+def test_sub_headings_lists_and_gaps_need_no_claim():
+    section = draft(
+        f"### Laptops {{#sec-a1b2c3d4-laptops}}\n\n- {GOOD_SENTENCE}\n\n"
+        '{{< gap "Spare stock is not in company evidence" >}}',
+        claims=[DraftClaim(sentence=GOOD_SENTENCE, evidence_ids=["E1"])],
+    )
+
+    assert problems_for(section) == []

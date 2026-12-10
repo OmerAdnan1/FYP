@@ -25,6 +25,7 @@ from pydantic import BaseModel, ValidationError, model_validator
 from quorum_engine.drafting.types import OutlineSection, Requirement
 
 OUTLINE_FILE = "outline.json"
+_TITLE_MARKUP = re.compile(r"\{[^}]*\}|<[^>]*>|[{}<>`\[\]#*_|\\]")
 _REF_PATTERN = re.compile(r"([a-z][a-z0-9-]{0,40})@v([1-9][0-9]{0,3})")
 
 
@@ -130,9 +131,18 @@ def _group_sections(
     for requirement in requirements:
         groups.setdefault(requirement.group, []).append(requirement.id)
     return [
-        OutlineSection(key=keys.new(), title=group, guidance=guidance, requirement_ids=ids)
+        OutlineSection(
+            key=keys.new(), title=_safe_title(group), guidance=guidance, requirement_ids=ids
+        )
         for group, ids in groups.items()
     ]
+
+
+def _safe_title(group: str) -> str:
+    """A group name comes from the RFP (document text, rule 6). It becomes a heading and is
+    put in the prompt as the heading to copy, so keep it one short line with no markup."""
+    plain = " ".join(_TITLE_MARKUP.sub(" ", group).split())
+    return plain[:80].rstrip() or "Requirements"
 
 
 class _KeyMaker:

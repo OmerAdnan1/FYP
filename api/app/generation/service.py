@@ -293,7 +293,8 @@ def _commit(
     except git_store.StaleHead as error:
         raise jobs.JobError("head_moved", retry=False) from error
     except FormatProblems as error:
-        raise jobs.JobError("format_problems") from error
+        # The same text would fail again: retrying would only repeat every model call.
+        raise jobs.JobError("format_problems", retry=False) from error
     db.commit()
     logger.info(
         "generate %s: version %s, %d sections, %d stubbed, %d calls, %d ms",

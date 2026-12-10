@@ -161,3 +161,30 @@ def test_an_extra_check_such_as_the_format_check_counts_as_validation():
     )
 
     assert result.stubbed
+
+
+def test_a_gap_replaces_the_sentence_in_the_body_not_the_heading():
+    sentence = "Onboarding"  # also the heading's title
+    draft = SectionDraft(
+        markdown=f"{heading_for(SECTION)}\n\nOnboarding\n",
+        claims=[DraftClaim(sentence=sentence, evidence_ids=["E1"])],
+    )
+
+    result = run(ScriptedLLM(draft), FakeChecker({sentence: "gap"}))
+
+    assert result.markdown.startswith(heading_for(SECTION))
+    assert '{{< gap "' in result.markdown
+
+
+def test_final_text_that_fails_the_format_check_becomes_a_stub():
+    llm = ScriptedLLM(section_with(GOOD, BAD))
+
+    # Passes while drafting; fails once a gap shortcode has been put in.
+    def format_check(draft):
+        return ["bad shortcode"] if "{{< gap" in draft.markdown else []
+
+    result = draft_section(
+        llm, FakeChecker({BAD: "gap"}), SECTION, REQUIREMENTS, EVIDENCE, extra_check=format_check
+    )
+
+    assert result.stubbed

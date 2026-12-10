@@ -106,7 +106,12 @@ def draft_section(
         draft = rewrite
         verdicts = checker.check(draft.claims, evidence)
 
-    return _finish(draft, verdicts, regenerations, calls)
+    result = _finish(draft, verdicts, regenerations, calls)
+    # Gaps were put in after the last check: check the final text once more, so a bad
+    # result is a stub here instead of failing the whole run at commit time.
+    if extra_check is not None and extra_check(SectionDraft(markdown=result.markdown)):
+        return _stub(section, calls)
+    return result
 
 
 def _claim_feedback(draft: SectionDraft, verdicts: list[ClaimVerdict]) -> list[str]:
@@ -131,7 +136,7 @@ def _finish(
     gaps = list(draft.gaps)
     for claim, verdict in zip(draft.claims, verdicts, strict=True):
         if verdict.state == "gap":
-            markdown = markdown.replace(claim.sentence, f'{{{{< gap "{CLAIM_GAP}" >}}}}', 1)
+            markdown = _replace_in_body(markdown, claim.sentence, f'{{{{< gap "{CLAIM_GAP}" >}}}}')
             gaps.append(CLAIM_GAP)
             continue
         claims.append(
@@ -150,6 +155,13 @@ def _finish(
         regenerations=regenerations,
         model_calls=calls,
     )
+
+
+def _replace_in_body(markdown: str, sentence: str, replacement: str) -> str:
+    """Replace the sentence below the heading; the validator made sure it appears there
+    exactly once."""
+    heading, _, body = markdown.partition("\n")
+    return f"{heading}\n{body.replace(sentence, replacement, 1)}"
 
 
 def _stub(section: OutlineSection, calls: int) -> SectionResult:

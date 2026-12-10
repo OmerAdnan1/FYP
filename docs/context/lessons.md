@@ -8,6 +8,7 @@ When the same lesson shows up twice, move it into `AGENTS.md` in a PR and delete
 - YYYY-MM-DD · <rule to follow>. Why: <what went wrong or what is non-obvious>.
 -->
 
+- 2026-12-10 · In API tests, query rows by this test's ids, never "any row". Why: e2e runs commit real rows to the dev database, so `select(GenerationRun).first()` failed only in the full suite.
 - 2026-12-10 · Run the whole `uv run pytest` (or at least `api/tests/export/test_export_contract.py`) before committing a new Job error code. Why: that test checks every code has a message in `web/lib/jobs.ts`; M7 phase 6 was committed with it failing.
 - 2026-12-09 · Use Quarto's bundled Pandoc, never a system one (`find_pandoc` order: configured, Quarto's, PATH). Why: a system Pandoc 3.1.3 on PATH made the format check reject valid documents that Quarto renders (ADR-0006).
 - 2026-12-07 · Add an import in the same edit as its first use (or after it). Why: the format hook runs `ruff --fix` after every edit and deletes an import that isn't used yet.
