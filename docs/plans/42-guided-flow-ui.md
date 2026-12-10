@@ -36,7 +36,7 @@ Done when:
 | Toolbar "Heading / Table / Picture / Mark as missing / Ask for an input" | Reuses the existing source-editor toolbar, restyled; "Mark as missing" and "Ask for an input" insert the existing `gap` / `input` shortcodes | No new format; the format check already allows both |
 
 ## Approach
-1. **Look first.** Add design tokens to `globals.css` with Tailwind v4 `@theme` (teal brand `#0f5c55`, page `#f4f5f7`, state colours for Supported, Partial, Conflict, Gap and Input). Font: IBM Plex Sans via `next/font/google` (built into Next.js, no new package). A few small components in `web/components/ui/`: `Button`, `Badge` (with the state variants), `Card`, `Stepper`, `ProgressBar` (the 8-segment stage bar), `AppHeader` (logo, Projects / Knowledge, org, avatar). Plain Tailwind, no shadcn install, because we need only these few; shadcn can come later without changing the screens.
+1. **Look first.** Add design tokens to `globals.css` with Tailwind v4 `@theme` (teal brand `#0f5c55`, page `#f4f5f7`, state colours for Supported, Partial, Conflict, Gap and Input). Font: IBM Plex Sans via `next/font/google` (built into Next.js, no new package). A few small components in `web/components/ui/`: `Button`, `Badge` (with the state variants), `Card`, `Stepper`, `StageBar` (the 8-segment stage bar), `AppHeader` (logo, Projects / Knowledge, org, avatar). Plain Tailwind, no shadcn install, because we need only these few; shadcn can come later without changing the screens.
 2. **One data seam.** `web/lib/projects/` holds:
    - `types.ts`: `Project`, `Stage`, `Requirement`, `RequirementGroup`, `EvidenceRow`, `ChecklistItem`, `OpenItem`. These are the shapes the later backend plans should return.
    - `demo-data.ts`: synthetic Alpha/Beta fixtures for the six mockup projects and the Beta tender (taken from the mockups, renamed where needed, and aligned with `seed/requirements/beta-rfp-2026-21.json`).
@@ -56,7 +56,8 @@ Done when:
 |---|---|---|
 | `web/app/globals.css` | changed | `@theme` tokens, state badge classes; preview claim highlight classes |
 | `web/app/layout.tsx` | changed | font, page background |
-| `web/components/ui/{button,badge,card,stepper,progress-bar,app-header}.tsx` | new | shared look |
+| `web/components/ui/{button,badge,card,stepper,stage-bar,app-header}.tsx` | new | shared look |
+| `web/components/ui/{steps,badge-tones,initials}.ts` + `.test.ts` | new | the components' logic, tested |
 | `web/lib/projects/{types,demo-data,source,stages,requirements}.ts` | new | data seam and pure logic |
 | `web/lib/projects/{stages,requirements,source}.test.ts` | new | Vitest |
 | `web/app/projects/page.tsx`, `projects-table.tsx`, `resume-card.tsx` | new | p1 |
@@ -92,7 +93,7 @@ None. `contracts/` and the API are not touched. `lib/projects/types.ts` is web-o
 None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 default) but we need only six tiny components; copying shadcn in can replace them later without screen changes.
 
 ## Tasks
-- [ ] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, ProgressBar, AppHeader) (test: Vitest for Stepper states and Badge labels; build passes)
+- [x] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, StageBar, AppHeader) (test: Vitest for step statuses, claim badge labels, initials; build passes)
 - [ ] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence)
 - [ ] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
 - [ ] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card)
@@ -110,7 +111,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 
 ## Risks and open questions
 - **Demo data could be mistaken for working features at the professor demo.** Mitigation: the "Demo data" label on every fixture-backed screen. Open: should the label be hidden for the demo? (Recommend no.)
-- `next/font/google` downloads the font at build time; if CI has no network the build fails. Fallback: a system font stack (decide in task 1).
+- `next/font/google` downloads the font at build time; if CI has no network the build fails. Task 1: the local build downloads it fine, and `--font-sans` falls back to system fonts in the browser. If CI fails, switch to `next/font/local`.
 - Relayouting the 417-line editor may break the e2e selectors. They use roles and `data-testid`, so keep those unchanged.
 - The p1 table needs "Updated" times and owners ("Mine"); `DocumentOut` has neither. On real rows, show the latest version state only, until the API adds them (later plan).
 - Owner is still to fill in.
@@ -122,6 +123,6 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** plan drafted, not approved, no code.
-- **Next steps:** create the Issue (text below), rename this file to `<n>-guided-flow-ui.md`, create the branch from `dev`, commit the plan, get approval.
+- **State:** task 1 done (tokens, font, `web/components/ui`), not yet committed. No screen uses the components yet.
+- **Next steps:** task 2, `web/lib/projects` types, demo fixtures and `stages.ts`.
 - **Watch out for:** rule 3 labels and rule 4 values differ from the mockups on purpose.
