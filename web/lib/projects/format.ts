@@ -68,3 +68,70 @@ export function openItemCountLabels(
   }
   return labels;
 }
+
+/** A deadline as the mockups write it: "15 Jan 2027, 12:00" (local time). */
+export function formatDeadline(iso: string): string {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const time = date.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return `${day}, ${time}`;
+}
+
+/** Coverage states in words, in the order the overview lists them. */
+const COVERAGE_WORDS: [string, string][] = [
+  ["supported", "supported"],
+  ["partial", "partial"],
+  ["conflict", "conflict"],
+  ["gap", "gap"],
+  ["missing_input", "missing input"],
+];
+
+export type OverviewStat = { label: string; value: number; note: string };
+
+/** The overview's count cards (mockup p2); empty before a draft was generated. */
+export function overviewStats(
+  coverage: Record<string, number> | null,
+  sourceCount: number | null,
+): OverviewStat[] {
+  if (!coverage) {
+    return [];
+  }
+  const total = Object.values(coverage).reduce((sum, n) => sum + n, 0);
+  const notApplicable = coverage.not_applicable ?? 0;
+  const checked = COVERAGE_WORDS.filter(
+    ([state]) => (coverage[state] ?? 0) > 0,
+  );
+
+  const stats: OverviewStat[] = [
+    {
+      label: "Requirements",
+      value: total,
+      note:
+        notApplicable > 0
+          ? `${notApplicable} not applicable`
+          : "All applicable",
+    },
+    {
+      label: "Requirements checked",
+      value: total - notApplicable,
+      note: checked
+        .map(([state, words]) => `${coverage[state]} ${words}`)
+        .join(", "),
+    },
+  ];
+  if (sourceCount !== null) {
+    stats.push({
+      label: "Sources used",
+      value: sourceCount,
+      note: "All from your knowledge base",
+    });
+  }
+  return stats;
+}

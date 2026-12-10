@@ -47,7 +47,7 @@ Done when:
    - `app/projects/page.tsx` list · `app/projects/[projectId]/page.tsx` overview
    - `app/projects/new/page.tsx` Brief · `app/projects/[projectId]/{template,requirements,evidence,checklist}/page.tsx`
    - The Draft step stays at `app/documents/versions/[versionId]` so existing links and e2e tests keep working. It gets the stepper header and the new layout. `/` and `/documents` redirect to `/projects`.
-   - A shared `app/projects/[projectId]/layout.tsx` draws the header, stepper and the sticky Back / Continue footer.
+   - A shared `StepFrame` component (`app/projects/step-frame.tsx`) draws the header, stepper and the sticky Back / Continue footer; each step page renders it (see Changes during build).
 5. **Draft editor relayout.** `version-editor.tsx` is 417 lines; split the layout into `editor-layout.tsx` (three columns) and `right-tabs.tsx` (Versions = existing `history-panel`, Claims = coverage list, Comments = existing `comments-panel`). The existing `inputs-panel`, `suggest-panel`, `generate-panel`, `export-buttons` and `version-actions` keep their logic and only get the new classes and positions. The top bar gets "Preview export" and "Submit vN for review" as in p8.
 6. **Wizard state on demo data.** Each step keeps its edits in React state, and the URL carries the project id. Requirement actions (edit, split, merge, not applicable, move to group) work on that state with pure, tested functions in `web/lib/projects/requirements.ts`, so the later backend can reuse the same rules (e.g. "the first extraction is always kept").
 
@@ -62,7 +62,9 @@ Done when:
 | `web/lib/projects/{stages,requirements,source,demo-data}.test.ts` | new | Vitest |
 | `web/app/projects/page.tsx`, `projects-table.tsx`, `resume-card.tsx` | new | p1 |
 | `web/lib/projects/format.ts` + test, `web/components/ui/demo-notice.tsx`, `web/e2e/projects-list.e2e.ts` | new | "Updated" wording, open-item counts, the Demo data label, task 4's e2e |
-| `web/app/projects/[projectId]/page.tsx`, `next-step-card.tsx`, `versions-timeline.tsx`, `layout.tsx` | new | p2 and the shared step frame |
+| `web/app/projects/[projectId]/{page,project-overview,next-step-card,versions-timeline}.tsx` | new | p2 |
+| `web/app/projects/{step-frame.tsx,use-project.ts,load-message.tsx}` | new | the shared step frame (stepper, Save and exit, Back / action footer), project loading, load states |
+| `web/e2e/project-overview.e2e.ts` | new | task 5's e2e |
 | `web/app/projects/new/page.tsx`, `brief-form.tsx` | new | p3 |
 | `web/app/projects/[projectId]/template/page.tsx` | new | p4 |
 | `web/app/projects/[projectId]/requirements/{page,requirement-group,rfp-clause-panel}.tsx` | new | p5 |
@@ -98,7 +100,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - [x] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence; `demo-data.test.ts` checks the fixtures' references)
 - [x] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
 - [x] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card; `format.test.ts` for "Updated" and open-item counts). **`projects-list.e2e.ts` written but not yet run: no database on the build machine.**
-- [ ] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline)
+- [x] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline; Vitest for `stepHref`, `formatDeadline`, `overviewStats`). **`project-overview.e2e.ts` written but not yet run: no database on the build machine.**
 - [ ] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields; continue goes to the next step)
 - [ ] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action)
 - [ ] 8. Evidence p6 (test: Vitest for the summary counts from rows; state labels are the exact names)
@@ -127,9 +129,11 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · `lib/projects` uses relative imports, not `@/`. Why: Vitest has no alias config, and the other `lib` files are already relative.
 - 2026-12-10 · Pages are client components that load through `lib/api` in the browser, not server components. Why: the session cookie belongs to the API's origin; every existing page works this way.
 - 2026-12-10 · Task 4's Playwright test is its own file, `projects-list.e2e.ts`; `guided-flow.e2e.ts` (task 11) covers the demo walk-through. Why: one flow per file, as with the existing e2e tests.
+- 2026-12-10 · No `[projectId]/layout.tsx`: a `useProject` hook loads the project and each step page renders `StepFrame`. Why: a layout can't hand the loaded project to its pages without a context, and the frame needs per-step props (Back link, hint, main action) anyway.
+- 2026-12-10 · Overview differences from p2: one stage badge ("Draft · v2") instead of two; the count cards are Requirements, **Requirements checked** (coverage counts requirements, not claims) and Sources used (only when known, so demo only); no "Send for review anyway" button, as submitting stays in the editor, which checks the head. Why: show only what the API knows, and keep one place that submits.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** tasks 1–4 done; 1–3 committed, 4 (Projects list at `/projects`) not yet. `projects-list.e2e.ts` has never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list`.
-- **Next steps:** run `projects-list.e2e.ts`; then task 5, the project overview (p2) and the shared step layout. Rows and the resume card already link to `/projects/[id]`, which 404s until task 5.
+- **State:** tasks 1–5 done; 1–4 committed, 5 (overview at `/projects/[id]`, `StepFrame`) not yet. `projects-list.e2e.ts` and `project-overview.e2e.ts` have never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list project-overview`.
+- **Next steps:** run the two new e2e tests; then task 6, Brief (p3) and Template (p4) on demo data using `StepFrame`. Step links to template/requirements/evidence/checklist 404 until tasks 6–9.
 - **Watch out for:** `listProjects` makes 2–3 API calls per document (version, coverage, comments when returned); fine for the demo, a list route with these fields is the later fix. Rule 3 labels and rule 4 values differ from the mockups on purpose.

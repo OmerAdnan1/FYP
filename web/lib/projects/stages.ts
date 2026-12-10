@@ -245,3 +245,26 @@ function joinWithAnd(words: string[]): string {
   }
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
+
+const STEP_PAGES: Partial<Record<Stage, string>> = {
+  Template: "template",
+  Requirements: "requirements",
+  Evidence: "evidence",
+  Checklist: "checklist",
+};
+
+/**
+ * Where a step of this project opens, or null when it has no page yet. Draft, Review
+ * and Export all happen in the version editor, which only real versions have.
+ */
+export function stepHref(project: Project, stage: Stage): string | null {
+  const page = STEP_PAGES[stage];
+  if (page) {
+    return `/projects/${project.id}/${page}`;
+  }
+  if (stage === "Brief") {
+    return null; // A project's brief can't be reopened until it has a backend.
+  }
+  const versionId = project.version?.id;
+  return versionId ? `/documents/versions/${versionId}` : null;
+}

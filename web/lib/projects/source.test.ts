@@ -118,6 +118,15 @@ describe("listProjects", () => {
       "conflict",
       "gap",
     ]);
+    expect(projects[0].coverage).toEqual({
+      conflict: 1,
+      gap: 1,
+      supported: 5,
+    });
+    expect(projects[0].history.map((event) => event.versionId)).toEqual([
+      "v-2",
+      "v-1",
+    ]);
     expect(projects[0].openItems[0]).toMatchObject({
       title: "Monthly fee",
       shortLabel: "monthly fee",
@@ -139,6 +148,7 @@ describe("listProjects", () => {
     });
     const { projects } = await listProjects(me, { api: stale, demo: false });
     expect(projects[0].openItems).toEqual([]);
+    expect(projects[0].coverage).toBeNull();
   });
 
   it("adds the demo projects only when demo data is on", async () => {

@@ -43,6 +43,8 @@ export type OpenItem = {
 };
 
 export type VersionEvent = {
+  /** Set only for real versions, so the timeline can link to them. */
+  versionId?: string;
   number: number;
   state: VersionState | "generated";
   /** ISO date-time; null while the API doesn't return it. */
@@ -79,6 +81,14 @@ export type Project = {
   commentCount: number;
   reviewerName: string | null;
   history: VersionEvent[];
+  /**
+   * Requirement coverage of the latest draft, by state (as the coverage route counts
+   * it: supported, partial, conflict, gap, missing_input, not_applicable). Null before
+   * a draft was generated for this version.
+   */
+  coverage: Record<string, number> | null;
+  /** How many knowledge sources the draft used; null when unknown. */
+  sourceCount: number | null;
   /** True when the project comes from demo fixtures, not the API. */
   demo: boolean;
 };

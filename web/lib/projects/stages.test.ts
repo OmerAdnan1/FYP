@@ -10,6 +10,7 @@ import {
   resumeProject,
   stageFromVersionState,
   stageLabel,
+  stepHref,
 } from "./stages";
 import type { OpenItem, Project } from "./types";
 
@@ -33,6 +34,8 @@ function makeProject(overrides: Partial<Project> = {}): Project {
     commentCount: 0,
     reviewerName: null,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
     ...overrides,
   };
@@ -329,5 +332,30 @@ describe("nextStepTitle", () => {
         }),
       ),
     ).toBe("Done: v2 is approved and exported");
+  });
+});
+
+describe("stepHref", () => {
+  it("links the steps before the draft to their pages", () => {
+    const project = makeProject({ id: "p9" });
+    expect(stepHref(project, "Template")).toBe("/projects/p9/template");
+    expect(stepHref(project, "Requirements")).toBe("/projects/p9/requirements");
+    expect(stepHref(project, "Evidence")).toBe("/projects/p9/evidence");
+    expect(stepHref(project, "Checklist")).toBe("/projects/p9/checklist");
+  });
+
+  it("opens the editor for Draft, Review and Export of a real version", () => {
+    const project = makeProject({
+      version: { id: "v-7", number: 2, state: "draft" },
+    });
+    for (const stage of ["Draft", "Review", "Export"] as const) {
+      expect(stepHref(project, stage)).toBe("/documents/versions/v-7");
+    }
+  });
+
+  it("has no link where there is no page yet", () => {
+    // Demo versions have no id, and a project's brief can't be reopened yet.
+    expect(stepHref(makeProject(), "Draft")).toBeNull();
+    expect(stepHref(makeProject(), "Brief")).toBeNull();
   });
 });

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatUpdated, openItemCountLabels } from "./format";
+import {
+  formatDeadline,
+  formatUpdated,
+  openItemCountLabels,
+  overviewStats,
+} from "./format";
 import type { OpenItem } from "./types";
 
 // Local times, so the calendar-day rules don't depend on the test machine's time zone.
@@ -81,5 +86,50 @@ describe("openItemCountLabels", () => {
       { kind: "gap", label: "2 gaps" },
     ]);
     expect(openItemCountLabels([])).toEqual([]);
+  });
+});
+
+describe("formatDeadline", () => {
+  it("gives the day, month, year and time", () => {
+    expect(formatDeadline(new Date(2027, 0, 15, 12, 0).toISOString())).toBe(
+      "15 Jan 2027, 12:00",
+    );
+  });
+});
+
+describe("overviewStats", () => {
+  it("counts requirements, what was checked, and sources", () => {
+    expect(
+      overviewStats(
+        {
+          supported: 10,
+          partial: 1,
+          conflict: 1,
+          gap: 1,
+          missing_input: 2,
+          not_applicable: 2,
+        },
+        6,
+      ),
+    ).toEqual([
+      { label: "Requirements", value: 17, note: "2 not applicable" },
+      {
+        label: "Requirements checked",
+        value: 15,
+        note: "10 supported, 1 partial, 1 conflict, 1 gap, 2 missing input",
+      },
+      { label: "Sources used", value: 6, note: "All from your knowledge base" },
+    ]);
+  });
+
+  it("leaves out sources when unknown and empty notes when nothing applies", () => {
+    expect(overviewStats({ supported: 3 }, null)).toEqual([
+      { label: "Requirements", value: 3, note: "All applicable" },
+      { label: "Requirements checked", value: 3, note: "3 supported" },
+    ]);
+  });
+
+  it("is empty before a draft was generated", () => {
+    expect(overviewStats(null, null)).toEqual([]);
   });
 });

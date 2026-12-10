@@ -87,6 +87,16 @@ export const DEMO_PROJECTS: Project[] = [
           "First draft from 15 requirements. Model and prompt version are recorded.",
       },
     ],
+    // Matches the 15 drafted requirements below and the evidence rows.
+    coverage: {
+      supported: 10,
+      partial: 1,
+      conflict: 1,
+      gap: 1,
+      missing_input: 2,
+      not_applicable: 2,
+    },
+    sourceCount: 6,
     demo: true,
   },
   {
@@ -108,6 +118,8 @@ export const DEMO_PROJECTS: Project[] = [
     commentCount: 0,
     reviewerName: REVIEWER,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
   },
   {
@@ -129,6 +141,8 @@ export const DEMO_PROJECTS: Project[] = [
     commentCount: 0,
     reviewerName: null,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
   },
   {
@@ -150,6 +164,8 @@ export const DEMO_PROJECTS: Project[] = [
     commentCount: 3,
     reviewerName: REVIEWER,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
   },
   {
@@ -171,6 +187,8 @@ export const DEMO_PROJECTS: Project[] = [
     commentCount: 0,
     reviewerName: REVIEWER,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
   },
   {
@@ -192,6 +210,8 @@ export const DEMO_PROJECTS: Project[] = [
     commentCount: 0,
     reviewerName: null,
     history: [],
+    coverage: null,
+    sourceCount: null,
     demo: true,
   },
 ];

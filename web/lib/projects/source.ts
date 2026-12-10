@@ -166,6 +166,9 @@ async function loadProject(
       : Promise.resolve([]),
   ]);
   const openComments = comments.filter((comment) => !comment.resolved);
+  // Coverage belongs to the version it was generated for; a later version may already
+  // have fixed it, so older coverage is neither open items nor the overview's counts.
+  const currentCoverage = coverage?.version_id === latest.id ? coverage : null;
   const documentType = toDocumentType(document.document_type);
 
   return {
@@ -186,9 +189,7 @@ async function loadProject(
     hasRfp: documentType === "tender_response",
     openItems: [
       ...unsuppliedInputs(version),
-      // Coverage belongs to the version it was generated for; a later version may
-      // already have fixed it, so older coverage is not shown as open.
-      ...(coverage?.version_id === latest.id ? coverageItems(coverage) : []),
+      ...(currentCoverage ? coverageItems(currentCoverage) : []),
     ],
     unclearCount: 0,
     commentCount: openComments.length,
@@ -196,11 +197,15 @@ async function loadProject(
     history: [...document.versions]
       .sort((a, b) => b.number - a.number)
       .map((v) => ({
+        versionId: v.id,
         number: v.number,
         state: v.state as VersionState,
         at: null,
         summary: "",
       })),
+    coverage: currentCoverage?.counts ?? null,
+    // The coverage route doesn't say which sources were used yet.
+    sourceCount: null,
     demo: false,
   };
 }
