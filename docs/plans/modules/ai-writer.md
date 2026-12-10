@@ -179,7 +179,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 
 - [ ] Phase 0: agree the `llm` interface, the Evidence mapping, the Requirement/Coverage shapes and the Beta RFP fixture with Omer (assumptions recorded under "Changes during build" until then)
 - [x] Phase 1: outline files plus `outline.py`
-- [ ] Phase 2: `apply_changes` in M2
+- [x] Phase 2: `apply_changes` in M2
 - [x] Phase 3: `validate.py` with the number guard
 - [ ] Phase 4: prompts plus `writer.py` (fake, then the real wrapper). Done: `llm.py` interface, prompts, `writer.py` on fakes. Left: Fake/Ollama/OpenAI backends and one real run
 - [x] Phase 5: `loop.py` (regenerate ≤2, then gap; conflict stays)
@@ -195,11 +195,13 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - 2026-12-10 · A claim that stays unsupported becomes `{{< gap "Company evidence is needed for a statement here" >}}`, a fixed text, not one quoting the sentence. Why: quoting it would keep an invented or injected claim (rule 6) in the exported document.
 - 2026-12-10 · Built the engine phases (3, 4, 5) before phase 2 (`apply_changes`, API). Why: they need nothing from other modules; phase 2 and 6 come next.
 - 2026-12-10 · `loop.draft_section` takes the M1 format check as `extra_check` (a callable), and M5 as a `ClaimChecker` protocol: `check(claims, evidence) -> [ClaimVerdict{state, reason}]`, one per claim, in order. Why: the engine stays free of Pandoc and services; agree the M5 side with Omer in phase 0.
+- 2026-12-10 · `apply_changes` accepts only `sections/s-*.qmd` and `claims/s-*.json`, not `assets/`. Why: an asset written there would skip the picture cleaning uploads get; `assets/` comes back with charts (D14). Sections left out of the new order are removed with their claims, as `set_order` does. It returns the new head SHA (the Job needs only that).
+- 2026-12-10 · `apply_changes` lives in `api/app/versions/service.py` as planned, which takes that file to ~620 lines (guideline: under ~400). Splitting it is a separate refactor, not part of M7.
 - 2026-12-10 · `engine` now depends on `pydantic>=2.9` (already in the workspace lock through `contracts`). Why: D4 structured outputs and the outline file are validated with Pydantic.
 
 ## Handoff
-- **State:** (2026-12-10) Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Nothing committed yet.
-- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → phase 2 `apply_changes` in `api/app/versions/service.py` → LLM backends (FakeLLM keyed by prompt hash, Ollama, OpenAI; a new SDK dependency needs a "Libraries" line) → phase 6 Job, routes, `generation_runs` migration (needs whole-team review) → 7 web → 8 eval.
+- **State:** (2026-12-10) Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
+- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → LLM backends (FakeLLM keyed by prompt hash, Ollama, OpenAI; a new SDK dependency needs a "Libraries" line) → phase 6 Job, routes, `generation_runs` migration (needs whole-team review) → 7 web → 8 eval.
 - **Watch out for:** the per-edit format hook sorts `quorum_engine` imports differently from root ruff: run `uv run ruff check --fix engine` from the repo root afterwards. Ruff also formats Python blocks inside Markdown plans.
 
 ---

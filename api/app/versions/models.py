@@ -88,7 +88,7 @@ class EditEvent(Base):
         ForeignKey("document_versions.id", ondelete="CASCADE")
     )
     commit_sha: Mapped[str] = mapped_column(String(40))
-    kind: Mapped[str] = mapped_column(String(20))  # create, edit, order, asset
+    kind: Mapped[str] = mapped_column(String(20))  # create, edit, order, asset, input, ai
     section_key: Mapped[str | None] = mapped_column(String(20))
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

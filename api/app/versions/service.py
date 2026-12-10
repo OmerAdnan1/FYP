@@ -13,6 +13,7 @@ Rules this file keeps:
 
 import json
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -283,6 +284,71 @@ def upload_asset(
         markdown=f"![]({asset_path})",
         version=get_version(db, repos_dir, user, version_id),
     )
+
+
+def apply_changes(
+    db: Session,
+    repos_dir: Path,
+    user: SessionUser,
+    version_id: uuid.UUID,
+    *,
+    files: dict[str, bytes | None],
+    order: list[str],
+    expected_head: str,
+    message: str,
+) -> str:
+    """Write an AI run's sections, claims and section order as one `ai` commit (M7 plan
+    D11) and return the new head. Sections left out of `order` are removed with their
+    claims. Only `sections/` and `claims/` files may change; nothing is committed if any
+    check fails, and a moved head raises StaleHead."""
+    version, document = _load(db, user, version_id, lock=True)
+    _require_editable(version, user)
+    for name, data in files.items():
+        _check_ai_file(name, data)
+    if len(set(order)) != len(order):
+        raise InvalidInput("A section appears twice in the order.")
+
+    path = repo_path(repos_dir, document.org_id, document.id)
+    current = git_store.read_files(path, git_store.DRAFT)
+    changes = dict(files)
+    for key in layout.section_order(current[layout.DOCUMENT_FILE]):
+        if key not in order:
+            changes[layout.section_path(key)] = None
+            changes[f"claims/{key}.json"] = None
+    changes[layout.DOCUMENT_FILE] = layout.with_order(current[layout.DOCUMENT_FILE], order)
+
+    after = {name: data for name, data in {**current, **changes}.items() if data is not None}
+    if any(layout.section_path(key) not in after for key in order):
+        raise InvalidInput("The order names a section that has no file.")
+    written = {key for key in order if files.get(layout.section_path(key)) is not None}
+    _check_format(after, only=written)
+
+    new_head = git_store.commit_changes(
+        path,
+        expected_head=expected_head,
+        changes=changes,
+        author=git_author(user),
+        message=message,
+    )
+    _record_commit(db, version, user, new_head, kind="ai", section_key=None)
+    db.commit()
+    logger.info("version %s ai commit %s (%d sections)", version.id, new_head, len(order))
+    return new_head
+
+
+_AI_FILE = re.compile(r"(sections/s-[0-9a-f]{8}\.qmd|claims/s-[0-9a-f]{8}\.json)")
+
+
+def _check_ai_file(name: str, data: bytes | None) -> None:
+    # Pictures and charts are left out until charts are built (M7 plan D14): an asset
+    # written here would skip the picture cleaning that uploads go through.
+    if not _AI_FILE.fullmatch(name):
+        raise InvalidInput("An AI run may only change sections and claims.")
+    if data is not None and name.startswith("claims/"):
+        try:
+            json.loads(data)
+        except ValueError as error:
+            raise InvalidInput("A claims file is not valid JSON.") from error
 
 
 # --- workflow ---------------------------------------------------------------
