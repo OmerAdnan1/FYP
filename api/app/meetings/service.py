@@ -7,6 +7,7 @@ counts only, never transcript text (rule 8).
 import logging
 import uuid
 from dataclasses import dataclass, field
+from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -22,9 +23,18 @@ from app.meetings.models import (
     TranscriptSegment,
     TranscriptVersion,
 )
-from quorum_contracts.meetings import CommonTranscript, MeetingSource, MeetingState
+from quorum_contracts.meetings import (
+    CommonTranscript,
+    FirefliesMeeting,
+    MeetingSource,
+    MeetingState,
+)
 
 logger = logging.getLogger(__name__)
+
+# The most Fireflies returns in one call: one request, and any of the last 50 meetings can be
+# imported even when the newest ones already were.
+FIREFLIES_LIST_LIMIT = 50
 
 
 @dataclass(frozen=True)
@@ -39,6 +49,29 @@ class ReferenceNotes:
 class ImportResult:
     meeting_id: uuid.UUID
     already_imported: bool  # true: this source and external id were saved before
+
+
+class FirefliesLister(Protocol):
+    """What listing needs from a Fireflies client (real or fake, see fireflies.py)."""
+
+    def list_recent(self, limit: int) -> list[FirefliesMeeting]: ...
+
+
+def list_new_fireflies_meetings(
+    db: Session, user: SessionUser, client: FirefliesLister
+) -> list[FirefliesMeeting]:
+    """Recent finished Fireflies meetings that this organization hasn't imported yet."""
+    recent = client.list_recent(FIREFLIES_LIST_LIMIT)
+    imported = set(
+        db.scalars(
+            select(Meeting.external_id).where(
+                Meeting.org_id == user.org_id,
+                Meeting.source == MeetingSource.FIREFLIES.value,
+                Meeting.external_id.in_([meeting.fireflies_id for meeting in recent]),
+            )
+        )
+    )
+    return [meeting for meeting in recent if meeting.fireflies_id not in imported]
 
 
 def import_transcript(

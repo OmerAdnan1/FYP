@@ -56,7 +56,7 @@ The flow:
   - `import_transcript(db, user, counterpart_id, source, external_id, transcript, reference_notes)` checks that the counterpart belongs to the user's org (`NotFound` if not). It then writes the meeting (state `Imported`, owner = the user who imported), its participants, transcript version 1 and the segments in one transaction.
   - Idempotent: the unique key (org_id, source, external_id) means an already-imported meeting is never saved twice. Fireflies uses its transcript id as `external_id`; an upload uses the SHA-256 of the file.
 - **"Sync now" = list, then import:**
-  - `GET /meetings/fireflies` makes one Fireflies call (up to 10 recent meetings) and returns the ones not yet imported: id, title, date, participants.
+  - `GET /meetings/fireflies` makes one Fireflies call (up to 50 recent meetings, the most one call returns) and returns the ones not yet imported: id, title, date, participants.
     - It runs in the request: one external call with a 60 s timeout, and nothing is saved.
     - A Fireflies failure returns `502` with a reason, and the user can press "Sync now" again.
   - `POST /meetings/import` with `{fireflies_id, counterpart_id}` checks the counterpart, enqueues a `meeting_import` Job and returns `202` with `JobOut`.
@@ -134,7 +134,7 @@ None new.
 - [x] 5. Meeting tables and migration `0008` (test: `alembic upgrade head` and `alembic check`).
 - [x] 6. `import_transcript` service (tests: `test_import_saves_meeting_with_transcript_version_1`, `test_same_external_id_is_not_imported_twice`, `test_counterpart_from_other_org_is_refused`, `test_refused_transcript_saves_nothing`, `test_other_org_can_import_the_same_meeting`).
 - [x] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
-- [ ] 8. `GET /meetings/fireflies` (tests: `test_lists_only_meetings_not_yet_imported`, `test_fireflies_failure_returns_502_with_reason`, `test_fireflies_list_cross_org`).
+- [x] 8. `GET /meetings/fireflies` (tests: `test_lists_only_meetings_not_yet_imported`, `test_fireflies_failure_returns_502_with_reason`, `test_fireflies_list_cross_org`).
 - [ ] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
 - [ ] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
 - [ ] 11. `GET /meetings` and `GET /meetings/{id}` (tests: `test_list_shows_counterpart_and_state`, `test_get_meeting_cross_org_returns_404`, `test_beta_cannot_see_alpha_meeting`).
@@ -163,7 +163,8 @@ None new.
   - Use a database only you or the tests use (your own Supabase project or a local PostgreSQL), never the team's shared one, until this PR is approved. CI uses its own PostgreSQL.
 - **Shared Counterpart table:** Documentation may later want more fields (e.g. for document counterparts). Keep the table minimal now (Table 4.23), and agree any additions with its owner.
 - **English check:** a simple word-share check could misjudge very short or mixed-language transcripts. Tests pin the behaviour; the threshold is tuned on our fixtures.
-- **Fireflies limits:** the API has rate limits, so "Sync now" asks for at most 10 recent meetings, not the whole history.
+- **One Fireflies key for the whole app:** every organization's "Sync now" lists the same team account's meetings (filtered by what that org imported). Fine for the demo; a real multi-company product needs a Fireflies key per organization (owner: later). Likely approach, to be planned in its own Issue with an ADR: an `org_integrations` table (org_id, provider, encrypted key, last 4 characters), the key encrypted at rest with an app secret kept only in the environment (Sec 5.7.3), set by an org Administrator on a write-only settings screen, and `get_fireflies_client()` loading the logged-in org's key (the import Job uses the Job's org).
+- **Fireflies limits:** the API has rate limits, so "Sync now" makes one call for at most 50 recent meetings, not the whole history. A meeting older than the last 50 can't be imported from the list (add "Load older" paging if that is ever needed).
 
 ## Changes during build
 - 2026-12-10 · Migrations renumbered to `0007` (counterparts) and `0008` (meetings), because the team merged its own `0006` (render outputs) into `dev`.
@@ -173,11 +174,13 @@ None new.
 - 2026-12-10 · httpx2 moved from a test-only dependency to an `api/` runtime dependency: the Fireflies client calls the API with it. Same package and version, already in `uv.lock`.
 - 2026-12-10 · The Fireflies fixtures live in `seed/meetings/fireflies/` (not under `api/tests/`): the fake client in the running app (`USE_FAKES=true`) uses them too.
 - 2026-12-10 · `fireflies.py` imports `ReferenceNotes` from `service.py`, so the import Job (task 9) goes in its own module, `app/meetings/jobs.py`, to avoid a circular import.
+- 2026-12-10 · "Sync now" lists up to 50 recent Fireflies meetings, not 10 (agreed with the owner): with 10, once the newest 10 were imported, older un-imported meetings could never be reached. 50 is still one call.
+- 2026-12-10 · `FirefliesError` moved to `app/meetings/errors.py` (no imports), so the central `app/errors.py` maps it (503 no key, 502 otherwise) without an import loop.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–7 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake).
-- **Next steps:** task 8 (`GET /meetings/fireflies`).
+- **State:** tasks 1–8 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`).
+- **Next steps:** task 9 (`meeting_import` Job and `POST /meetings/import`, in `app/meetings/jobs.py`).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.

@@ -133,6 +133,7 @@ Each row becomes a GitHub Issue (labels `module:meeting`, `type:feature`, priori
   - Its transcript fields (speakers, times, summary, action items) and which call platform works on our plan need to be confirmed by a test call in Phase 1.
   - API limits may slow imports.
   - The bot must join a real call.
+- **One Fireflies key for the whole app (Phase 1).** Every organization's "Sync now" lists the same team account's meetings. Before Quorum serves more than one real company, each organization needs its own encrypted Fireflies key (own Issue, plan and ADR; approach sketched in [22-fireflies-import.md](../22-fireflies-import.md)).
 - **Demo risk:** internet or Fireflies may fail during the demo. Keep a saved meeting ready (Phase 6).
 - **Report risks (Table 4.24):**
   - invented content: no owner or date unless stated, every outcome has a span

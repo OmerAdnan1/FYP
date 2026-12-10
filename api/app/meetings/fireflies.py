@@ -17,6 +17,7 @@ import httpx2
 from pydantic import SecretStr, ValidationError
 
 from app.config import REPO_ROOT, Settings, get_settings
+from app.meetings.errors import FirefliesError
 from app.meetings.service import ReferenceNotes
 from quorum_contracts.meetings import (
     CommonTranscript,
@@ -49,15 +50,6 @@ query Meeting($id: String!) {
   }
 }
 """
-
-
-class FirefliesError(Exception):
-    """A failure with a short code that is safe to store and show. `retry`: worth trying again."""
-
-    def __init__(self, code: str, *, retry: bool):
-        super().__init__(code)
-        self.code = code
-        self.retry = retry
 
 
 @dataclass(frozen=True)
