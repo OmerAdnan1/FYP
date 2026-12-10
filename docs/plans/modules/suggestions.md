@@ -120,7 +120,7 @@ Each phase gets a task list with tests in this file once the plan is approved (t
 - [x] `RewriteDraft` structured output (`text`, `claims`, `gaps`, `inputs`) and `prompts/rewrite.md` — tests: prompt holds random-tag blocks for original, context, evidence; instruction outside them; context block has no evidence ids.
 - [x] `rewrite_text(llm, checker, *, section, original, scope, instruction, evidence)` reusing `draft_section`'s loop — tests: FakeLLM ready path, validation retry then stub, gap claim regenerated twice then Gap, conflict kept.
 **Phase 2**
-- [ ] `apply_changes(..., kind)` and a `suggestion` path that writes one section and its claims file without touching the order — tests: kind recorded on EditEvent, message, other sections untouched, stale head.
+- [x] `apply_changes(..., kind)` and a `suggestion` path that writes one section and its claims file without touching the order — tests: kind recorded on EditEvent, message, other sections untouched, stale head.
 **Phase 3**
 - [ ] `Suggestion` model, migration 0008 with RLS, `alembic check` clean.
 - [ ] `POST /versions/{id}/suggestions` with limits — tests: author only, draft only, limits, one pending request, cross-org 404.

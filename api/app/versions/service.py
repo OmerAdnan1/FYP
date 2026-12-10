@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Literal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -293,29 +294,43 @@ def apply_changes(
     version_id: uuid.UUID,
     *,
     files: dict[str, bytes | None],
-    order: list[str],
+    order: list[str] | None,
     expected_head: str,
     message: str,
+    kind: Literal["ai", "suggestion"] = "ai",
 ) -> str:
-    """Write an AI run's sections, claims and section order as one `ai` commit (M7 plan
-    D11) and return the new head. Sections left out of `order` are removed with their
-    claims. Only `sections/` and `claims/` files may change; nothing is committed if any
-    check fails, and a moved head raises StaleHead."""
+    """Write an AI change as one commit and return the new head (contract §6.4).
+
+    kind "ai" (M7 plan D11): a generation run's sections, claims and section order.
+    Sections left out of `order` are removed with their claims.
+    kind "suggestion" (M10): an accepted suggestion. `order` must be None: the order is
+    kept and only sections that already exist may change.
+
+    Only `sections/` and `claims/` files may change; nothing is committed if any check
+    fails, and a moved head raises StaleHead."""
     version, document = _load(db, user, version_id, lock=True)
     _require_editable(version, user)
     for name, data in files.items():
         _check_ai_file(name, data)
-    if len(set(order)) != len(order):
-        raise InvalidInput("A section appears twice in the order.")
+    if (kind == "suggestion") != (order is None):
+        raise InvalidInput("A suggestion keeps the section order; an AI run sets it.")
 
     path = repo_path(repos_dir, document.org_id, document.id)
     current = git_store.read_files(path, git_store.DRAFT)
+    current_order = layout.section_order(current[layout.DOCUMENT_FILE])
     changes = dict(files)
-    for key in layout.section_order(current[layout.DOCUMENT_FILE]):
-        if key not in order:
-            changes[layout.section_path(key)] = None
-            changes[f"claims/{key}.json"] = None
-    changes[layout.DOCUMENT_FILE] = layout.with_order(current[layout.DOCUMENT_FILE], order)
+    if order is None:
+        order = current_order
+        if any(_file_key(name) not in order for name in files):
+            raise InvalidInput("A suggestion may only change sections that exist.")
+    else:
+        if len(set(order)) != len(order):
+            raise InvalidInput("A section appears twice in the order.")
+        for key in current_order:
+            if key not in order:
+                changes[layout.section_path(key)] = None
+                changes[f"claims/{key}.json"] = None
+        changes[layout.DOCUMENT_FILE] = layout.with_order(current[layout.DOCUMENT_FILE], order)
 
     after = {name: data for name, data in {**current, **changes}.items() if data is not None}
     if any(layout.section_path(key) not in after for key in order):
@@ -330,10 +345,17 @@ def apply_changes(
         author=git_author(user),
         message=message,
     )
-    _record_commit(db, version, user, new_head, kind="ai", section_key=None)
+    keys = sorted({_file_key(name) for name in files})
+    section_key = keys[0] if kind == "suggestion" and len(keys) == 1 else None
+    _record_commit(db, version, user, new_head, kind=kind, section_key=section_key)
     db.commit()
-    logger.info("version %s ai commit %s (%d sections)", version.id, new_head, len(order))
+    logger.info("version %s %s commit %s (%d files)", version.id, kind, new_head, len(files))
     return new_head
+
+
+def _file_key(name: str) -> str:
+    """`sections/s-0000aaaa.qmd` or `claims/s-0000aaaa.json` → `s-0000aaaa`."""
+    return name.split("/", 1)[1].rsplit(".", 1)[0]
 
 
 _AI_FILE = re.compile(r"(sections/s-[0-9a-f]{8}\.qmd|claims/s-[0-9a-f]{8}\.json)")

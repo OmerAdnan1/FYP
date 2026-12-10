@@ -185,3 +185,82 @@ def test_a_submitted_version_cannot_be_changed(
 
     with pytest.raises(Conflict):
         _apply(db, repos_dir, alpha_author, draft)
+
+
+# --- M10: a `suggestion` commit changes one section and keeps the order ------------------
+
+
+def test_a_suggestion_commit_keeps_the_order_and_the_other_sections(
+    client: TestClient, db: Session, repos_dir: Path, alpha_author: User, draft: dict
+):
+    head = _apply(db, repos_dir, alpha_author, draft)
+    new_a = b"## Service desk {#sec-0000aaaa}\n\nWe staff a service desk.\n"
+
+    new_head = _apply(
+        db,
+        repos_dir,
+        alpha_author,
+        draft,
+        files={f"sections/{KEY_A}.qmd": new_a},
+        order=None,
+        expected_head=head,
+        message="suggestion accepted: 1234",
+        kind="suggestion",
+    )
+
+    version = client.get(f"/versions/{draft['id']}").json()
+    assert [s["key"] for s in version["sections"]] == [KEY_A, KEY_B]
+    content = service.content_of(
+        db, repos_dir, load_session_user(db, alpha_author.id), uuid.UUID(draft["id"])
+    )
+    files = git_store.read_files(content.path, new_head)
+    assert files[f"sections/{KEY_A}.qmd"] == new_a
+    assert files[f"sections/{KEY_B}.qmd"] == SECTION_B
+    assert f"claims/{KEY_A}.json" in files
+    assert _history(client, draft)[0] == "suggestion accepted: 1234"
+    # now() is the same inside one test transaction, so pick the event by its kind.
+    events = db.scalars(
+        select(EditEvent).where(
+            EditEvent.version_id == uuid.UUID(draft["id"]), EditEvent.kind == "suggestion"
+        )
+    ).all()
+    assert [e.section_key for e in events] == [KEY_A]
+
+
+def test_a_suggestion_may_not_add_a_section(
+    db: Session, repos_dir: Path, alpha_author: User, draft: dict
+):
+    head = _apply(db, repos_dir, alpha_author, draft)
+    new = b"## New {#sec-0000cccc}\n\nWe are new.\n"
+
+    with pytest.raises(InvalidInput):
+        _apply(
+            db,
+            repos_dir,
+            alpha_author,
+            draft,
+            files={"sections/s-0000cccc.qmd": new},
+            order=None,
+            expected_head=head,
+            message="suggestion accepted: 1",
+            kind="suggestion",
+        )
+
+
+def test_a_suggestion_needs_a_kept_order(
+    db: Session, repos_dir: Path, alpha_author: User, draft: dict
+):
+    head = _apply(db, repos_dir, alpha_author, draft)
+
+    with pytest.raises(InvalidInput):
+        _apply(
+            db,
+            repos_dir,
+            alpha_author,
+            draft,
+            files={f"sections/{KEY_A}.qmd": SECTION_A},
+            order=[KEY_A],
+            expected_head=head,
+            message="suggestion accepted: 1",
+            kind="suggestion",
+        )
