@@ -457,8 +457,11 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 ## Handoff
 
-- **State:** plan v3.3 approved by Omer and the team (2026-12-11). Parent Issue #31; tickets #32–#44 created as sub-issues with blocking links (see "Changes during build"). Branch `feat/31-rfp-requirements` from `dev`. No code yet.
-- **Next:** #32 (contracts PR, outline hand-off with Syed Saad) and #33 (Beta RFP) can start now, in parallel. Then #34, the tracer bullet. Critical path: #34 → #36 → #39 → #40.
+_Updated 2026-12-11 by Claude Code (Omer away; Codex may continue)._
+- **State:** branch `feat/31-rfp-requirements`. Done and committed: #32 contracts (`contracts/src/quorum_contracts/requirements.py`, tests green; team review + Syed Saad's OK on the outline proposal still pending), #33 synthetic RFPs (`seed/rfp/`). #34 tracer bullet in progress: `engine/src/quorum_engine/requirements/` has `document.py` (Line/Block/Section), `read_pdf.py`, `quotes.py` (MIT copy from ai-document-assistant, credited) — not committed, no tests yet.
+- **Next steps:** finish #34 in this order: `injection.py`, `segment.py`, prompts + `extract.py` (via `LLM.complete_json`, RFP text inside `<<RFP_{nonce}>>`), `verify.py` (uses `quotes.find_supported_span`), `pipeline.py`, requirements fake wired into `drafting/fake.py`; then API `api/app/requirements/` (migration `0009_requirements`, upload + Job `extract_requirements` + GET), then web `getRequirements(projectId)`. Then #35–#44, #45 DOCX, #46 OCR (order and blockers in "Changes during build").
+- **Watch out for:** LangExtract and RapidFuzz are **dropped** (see "Changes during build"). Add `pymupdf` to `engine/pyproject.toml` (it is only on the unmerged M4 branch). Real OpenAI calls: **total budget $1.50** (Omer), so fakes everywhere, real runs only for one laptop check and the eval. `uploads/rfp-test/` holds Omer's two real tenders (git-ignored; the PDF is scanned, the DOCX is a one-page cover letter) — never commit or quote them. Run `uv run ruff check --fix .` from the repo root before committing (import order, see lessons).
+- **Uncommitted:** the three engine files above.
 
 ---
 
