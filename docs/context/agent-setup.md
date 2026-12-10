@@ -57,7 +57,7 @@ Four outside skill packs are switched on for everyone in `.claude/settings.json`
 | pstack, Claude Code port of Lauren Tan's stack ([michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude)) | `pstack@pstack-claude` | `9f54600` |
 | Karpathy guidelines ([forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills)) | `andrej-karpathy-skills@karpathy-skills` | `2c60614` |
 
-**First time:** open the repo in Claude Code and accept the trust prompt. Claude Code then offers to add the marketplaces and install the plugins at the start of the session. Needs Claude Code v2.1.324 or later (pins by commit).
+**Step-by-step setup:** `skill-packs-setup.md`. **First time:** open the repo in Claude Code and accept the trust prompt. Claude Code then offers to add the marketplaces and install the plugins at the start of the session. Needs Claude Code v2.1.324 or later (pins by commit).
 
 **gstack needs one more step.** Its plugin is only an installer. The real skills are built on your machine: run `/gstack:gstack-setup` once. It clones gstack into `~/.claude/skills/gstack` and runs `./setup`, which needs [Bun](https://bun.sh) 1.4.2+ and, on Windows, Node.js and Git Bash. Until then the gstack skills are missing, and the rest still works.
 
