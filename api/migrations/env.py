@@ -9,6 +9,7 @@ import app.counterparts.models  # noqa: F401
 import app.documents.models  # noqa: F401
 import app.export.models  # noqa: F401
 import app.jobs.models  # noqa: F401
+import app.meetings.models  # noqa: F401
 import app.review.models  # noqa: F401
 import app.versions.models  # noqa: F401
 from app.config import get_settings
