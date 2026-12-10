@@ -300,6 +300,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/documents/{document_id}/generate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Generate
+     * @description Fill the document's empty draft. Poll GET /jobs/{id}; 409 if the draft has content.
+     */
+    post: operations["generate_documents__document_id__generate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/documents/{document_id}/coverage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Coverage */
+    get: operations["coverage_documents__document_id__coverage_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/versions/{version_id}/suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Suggestions */
+    get: operations["list_suggestions_versions__version_id__suggestions_get"];
+    put?: never;
+    /**
+     * Ask
+     * @description Queue a `suggest` Job; poll GET /jobs/{id}, then list the proposals. Changes nothing
+     *     in the document.
+     */
+    post: operations["ask_versions__version_id__suggestions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/suggestions/{suggestion_id}/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept
+     * @description One `suggestion` commit; 409 `suggestion_stale` if the text has changed since.
+     */
+    post: operations["accept_suggestions__suggestion_id__accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/suggestions/{suggestion_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject */
+    post: operations["reject_suggestions__suggestion_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/versions/{before_id}/compare/{after_id}": {
     parameters: {
       query?: never;
@@ -416,6 +512,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AcceptOut */
+    AcceptOut: {
+      suggestion: components["schemas"]["SuggestionOut"];
+      /** Head Sha */
+      head_sha: string;
+    };
     /** AssetOut */
     AssetOut: {
       /** Name */
@@ -517,6 +619,31 @@ export interface components {
       sections: components["schemas"]["SectionChangeOut"][];
       /** Inputs */
       inputs: components["schemas"]["InputChangeOut"][];
+    };
+    /** CoverageOut */
+    CoverageOut: {
+      /**
+       * Version Id
+       * Format: uuid
+       */
+      version_id: string;
+      /** Head Sha */
+      head_sha: string | null;
+      /** Counts */
+      counts: {
+        [key: string]: number;
+      };
+      /** Requirements */
+      requirements: components["schemas"]["CoverageRow"][];
+    };
+    /** CoverageRow */
+    CoverageRow: {
+      /** Requirement Id */
+      requirement_id: string;
+      /** State */
+      state: string;
+      /** Section Key */
+      section_key: string | null;
     };
     /** CreateDocumentIn */
     CreateDocumentIn: {
@@ -632,6 +759,15 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /**
+     * PassageIn
+     * @description The selected text, copied from the section's saved source (`SectionOut.source`). It
+     *     must appear there exactly once, below the heading.
+     */
+    PassageIn: {
+      /** Text */
+      text: string;
+    };
     /** PictureChangeOut */
     PictureChangeOut: {
       /** Before */
@@ -707,6 +843,55 @@ export interface components {
       /** Expected Head */
       expected_head: string;
     };
+    /** SuggestIn */
+    SuggestIn: {
+      /** Instruction */
+      instruction: string;
+      /** Head Sha */
+      head_sha: string;
+      /** Targets */
+      targets: components["schemas"]["TargetIn"][];
+    };
+    /** SuggestOut */
+    SuggestOut: {
+      job: components["schemas"]["JobOut"];
+      /**
+       * Request Id
+       * Format: uuid
+       */
+      request_id: string;
+    };
+    /** SuggestionOut */
+    SuggestionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Request Id
+       * Format: uuid
+       */
+      request_id: string;
+      /** Section Key */
+      section_key: string;
+      /** Scope */
+      scope: string;
+      /** Instruction */
+      instruction: string;
+      /** Original */
+      original: string;
+      /** Proposed */
+      proposed: string | null;
+      /** Claims */
+      claims: {
+        [key: string]: unknown;
+      }[];
+      /** State */
+      state: string;
+      /** Failure Code */
+      failure_code: string | null;
+    };
     /** TableChangeOut */
     TableChangeOut: {
       /** Id */
@@ -724,6 +909,15 @@ export interface components {
       rows_added: string[][];
       /** Rows Removed */
       rows_removed: string[][];
+    };
+    /**
+     * TargetIn
+     * @description A passage of a section, or (no passage) the whole section.
+     */
+    TargetIn: {
+      /** Section Key */
+      section_key: string;
+      passage?: components["schemas"]["PassageIn"] | null;
     };
     /** UserOut */
     UserOut: {
@@ -1379,6 +1573,198 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  generate_documents__document_id__generate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  coverage_documents__document_id__coverage_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        document_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CoverageOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_suggestions_versions__version_id__suggestions_get: {
+    parameters: {
+      query?: {
+        request_id?: string | null;
+      };
+      header?: never;
+      path: {
+        version_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SuggestionOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ask_versions__version_id__suggestions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SuggestIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SuggestOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  accept_suggestions__suggestion_id__accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        suggestion_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AcceptOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_suggestions__suggestion_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        suggestion_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SuggestionOut"];
+        };
       };
       /** @description Validation Error */
       422: {

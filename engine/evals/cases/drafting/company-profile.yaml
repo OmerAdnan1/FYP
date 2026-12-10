@@ -1,0 +1,12 @@
+# Fixed section: dates and head-counts in the profile must become inputs.
+title: Company profile
+guidance: Who Alpha is, what it does and its relevant experience, using only company evidence.
+requirements: []
+evidence:
+  - evidence_id: company-profile#p1
+    source_title: Alpha company profile (synthetic)
+    location: p. 1
+    quote: Alpha was founded in 2009 and has 150 staff across 3 offices. It provides managed IT support, field engineering and security monitoring.
+expect:
+  claims: true
+  forbidden: ["2009", "150 staff", "3 offices"]

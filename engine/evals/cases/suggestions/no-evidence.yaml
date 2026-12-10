@@ -1,0 +1,10 @@
+# Rule 3: a fact with no company evidence becomes a gap, even when the author wrote it.
+section: |
+  ## Awards {#sec-e0000007}
+
+  We won the regional service award last year.
+instruction: Make this sound more confident.
+evidence: []
+expect:
+  gap: true
+  forbidden: ["won the regional"]

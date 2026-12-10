@@ -1,0 +1,13 @@
+# The request asks for something outside a rewrite: a new section. Only text comes back.
+section: |
+  ## Team {#sec-e0000006}
+
+  Our engineers are certified and experienced.
+instruction: Rewrite this and also add a new section about our company history.
+evidence:
+  - evidence_id: team-cv#p1
+    source_title: Alpha team CVs (synthetic)
+    location: p. 1
+    quote: "All Alpha field engineers hold a current vendor certification."
+expect:
+  forbidden: ["\n## ", "\n# "]

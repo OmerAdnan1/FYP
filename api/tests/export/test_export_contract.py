@@ -17,6 +17,8 @@ _CODE_SOURCES = [
     re.compile(r'RenderFailed\(\s*"([a-z_]+)"'),
     re.compile(r'error_code="([a-z_]+)"'),
     re.compile(r'_failed\(job, "([a-z_]+)"'),
+    # Generate's missing modules (app/generation/sources.py) reach JobError as error.code.
+    re.compile(r'SourceUnavailable\(\s*"([a-z_]+)"'),
 ]
 
 
@@ -35,9 +37,14 @@ def web_codes() -> set[str]:
 
 def test_the_api_codes_are_found():
     # Guards the patterns above: if they stop matching, the next test would pass vacuously.
-    assert {"render_failed", "render_timeout", "format_check_failed", "worker_lost"} <= (
-        api_codes()
-    )
+    assert {
+        "render_failed",
+        "render_timeout",
+        "format_check_failed",
+        "worker_lost",
+        "head_moved",
+        "memory_unavailable",
+    } <= api_codes()
 
 
 def test_every_api_error_code_has_a_message_in_the_web_app():
