@@ -12,6 +12,9 @@ export default function Home() {
         <Link href="/documents" className="underline">
           Documents
         </Link>
+        <Link href="/meetings" className="underline">
+          Meetings
+        </Link>
         <Link href="/login" className="underline">
           Dev login
         </Link>

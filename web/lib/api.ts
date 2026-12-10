@@ -11,6 +11,13 @@ export type Comparison = Schemas["CompareOut"];
 export type SectionChange = Schemas["SectionChangeOut"];
 export type Comment = Schemas["CommentOut"];
 export type LastReviewed = Schemas["LastReviewedOut"];
+export type Counterpart = Schemas["Counterpart"];
+export type MeetingSummary = Schemas["MeetingSummary"];
+export type MeetingDetail = Schemas["MeetingDetail"];
+export type MeetingImported = Schemas["MeetingImported"];
+export type MeetingSource = Schemas["MeetingSource"];
+export type MeetingState = Schemas["MeetingState"];
+export type FirefliesMeeting = Schemas["FirefliesMeeting"];
 
 /** One reason the format check refused a save (shown next to the section). */
 export type FormatProblem = { section: string | null; message: string };

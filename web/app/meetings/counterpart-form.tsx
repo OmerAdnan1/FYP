@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+
+import { api, ApiError, type Counterpart } from "@/lib/api";
+
+import { buttonSecondary, Card, fieldInput, fieldLabel, Message } from "./ui";
+
+/** The companies meetings are with, and "Add counterpart". Names are unique per organization. */
+export function CounterpartsCard({
+  counterparts,
+  onAdded,
+}: {
+  counterparts: Counterpart[];
+  onAdded: (counterpart: Counterpart) => void;
+}) {
+  const [name, setName] = useState("");
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(
+    null,
+  );
+  const [saving, setSaving] = useState(false);
+
+  async function add(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setResult(null);
+    setSaving(true);
+    try {
+      const counterpart = await api<Counterpart>("/counterparts", {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      });
+      onAdded(counterpart);
+      setName("");
+      setResult({ ok: true, text: `Added ${counterpart.name}.` });
+    } catch (error) {
+      setResult({
+        ok: false,
+        text:
+          error instanceof ApiError
+            ? error.detail
+            : "Could not add the counterpart.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card
+      id="counterparts-heading"
+      title="Counterparts"
+      description="The companies your meetings are with."
+    >
+      {counterparts.length === 0 ? (
+        <p className="text-sm text-slate-500">
+          None yet. Add one before importing a meeting.
+        </p>
+      ) : (
+        <ul className="flex flex-wrap gap-2">
+          {counterparts.map((counterpart) => (
+            <li
+              key={counterpart.id}
+              className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700"
+            >
+              {counterpart.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={add} className="mt-4 flex items-end gap-2">
+        <label className={`${fieldLabel} flex-1`}>
+          New counterpart
+          <input
+            required
+            maxLength={200}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder="Company name"
+            className={fieldInput}
+          />
+        </label>
+        <button type="submit" disabled={saving} className={buttonSecondary}>
+          {saving ? "Adding…" : "Add"}
+        </button>
+      </form>
+      {result && (
+        <div className="mt-3">
+          <Message kind={result.ok ? "success" : "error"}>
+            {result.text}
+          </Message>
+        </div>
+      )}
+    </Card>
+  );
+}
