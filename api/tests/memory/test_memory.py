@@ -11,13 +11,14 @@ from qdrant_client import QdrantClient
 from app.auth.seed import ALPHA_ID, BETA_ID
 from app.auth.session import SessionUser
 from app.config import REPO_ROOT
-from app.memory import service
-from app.memory.fake import FakeMemory
-from app.memory.models import HashDense, HashSparse
-from app.memory.parse import parse_pdf
-from app.memory.schemas import Filters
-from app.memory.seed import SeedSource, load_sources, render_pdf
-from app.memory.store import QdrantMemory, SourceInfo
+from app.memory_adapter import service
+from app.memory_adapter.backends.fake import FakeBackend
+from app.memory_adapter.backends.lite.models import HashDense, HashSparse
+from app.memory_adapter.backends.lite.parse import parse_pdf
+from app.memory_adapter.backends.lite.schemas import Filters
+from app.memory_adapter.backends.lite.store import QdrantMemory, SourceInfo
+from app.memory_adapter.backends.seed import SeedSource, load_sources, render_pdf
+from app.memory_adapter.schemas import EvidenceQuery
 
 ONBOARDING = "Standard onboarding of a new client takes six weeks"
 
@@ -100,29 +101,36 @@ def test_indexing_twice_does_not_duplicate(memory: QdrantMemory, tmp_path: Path)
 
 
 def test_fake_answers_from_the_newest_version_and_keeps_orgs_apart() -> None:
-    fake = FakeMemory()
-    hits = fake.search(ALPHA_ID, "What is our standard onboarding time?", k=3)
+    fake = FakeBackend()
+    hits = [
+        hit
+        for _, hit in fake.search(
+            ALPHA_ID, EvidenceQuery(text="What is our standard onboarding time?", top_k=3)
+        )
+    ]
     assert hits[0].source_id == "delivery-policy" and hits[0].version_number == 4
-    assert all(hit.source_id == "company-profile" for hit in fake.search(BETA_ID, ONBOARDING))
-    assert fake.get(BETA_ID, hits[0].passage_id) is None
+    assert all(
+        hit.source_id == "company-profile"
+        for _, hit in fake.search(BETA_ID, EvidenceQuery(text=ONBOARDING))
+    )
+    assert fake.get(BETA_ID, [hits[0].evidence_id]) == []
 
 
 def test_get_evidence_from_another_org_is_not_found(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = FakeMemory()
-    monkeypatch.setattr(service, "get_memory", lambda: fake)
+    fake = FakeBackend()
+    monkeypatch.setattr(service, "get_backend", lambda: fake)
     alpha = SessionUser(uuid.uuid4(), ALPHA_ID, "Alpha", "A", "a@alpha.example", "author")
     beta = SessionUser(uuid.uuid4(), BETA_ID, "Beta", "B", "b@beta.example", "author")
-    passage_id = service.search(alpha, "onboarding six weeks")[0].passage_id
+    passage_id = service.search(alpha, EvidenceQuery(text="onboarding six weeks"))[0].evidence_id
 
-    assert service.get_evidence(alpha, passage_id).passage_id == passage_id
-    with pytest.raises(service.NotFound):
-        service.get_evidence(beta, passage_id)
+    assert service.get_evidence(alpha, [passage_id])[0].evidence_id == passage_id
+    assert service.get_evidence(beta, [passage_id]) == []
 
 
 def test_only_memory_talks_to_qdrant() -> None:
     offenders = []
     for path in (REPO_ROOT / "api" / "app").rglob("*.py"):
-        if "memory" in path.relative_to(REPO_ROOT / "api" / "app").parts:
+        if path.is_relative_to(REPO_ROOT / "api/app/memory_adapter/backends"):
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = []
@@ -130,7 +138,9 @@ def test_only_memory_talks_to_qdrant() -> None:
                 names = [alias.name for alias in node.names]
             elif isinstance(node, ast.ImportFrom):
                 names = [node.module or ""]
-            if any(name.startswith(("qdrant_client", "kb")) for name in names):
+            if any(
+                name.startswith(("qdrant_client", "fastembed", "pymupdf", "kb")) for name in names
+            ):
                 offenders.append(str(path))
     assert offenders == []
 

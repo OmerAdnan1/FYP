@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://quorum:quorum@localhost:5432/quorum"
     qdrant_url: str = "http://localhost:6333"
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
+    memory_backend: Literal["fake", "lite"] = "fake"
+    memory_search_timeout_seconds: PositiveInt = 10
+    memory_files_dir: Path = Path.home() / ".quorum" / "memory-files"
     # Memory's free local models (FastEmbed names). "none" turns the reranker off.
     memory_dense_model: str = "BAAI/bge-large-en-v1.5"
     memory_reranker: str = "BAAI/bge-reranker-base"

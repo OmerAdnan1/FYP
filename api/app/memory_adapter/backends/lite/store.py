@@ -1,7 +1,7 @@
 """Memory on Qdrant: one collection per organization, hybrid search, versions.
 
 Isolation is enforced twice (M4 plan, D2): each organization has its own collection,
-and every query also filters on `org_id`. Nothing outside `app.memory` talks to Qdrant.
+and every query also filters on `org_id`. Only Memory backends talk to Qdrant.
 """
 
 import uuid
@@ -10,9 +10,9 @@ from datetime import date
 
 from qdrant_client import QdrantClient, models
 
-from app.memory.models import DenseModel, Reranker, SparseModel
-from app.memory.parse import Passage
-from app.memory.schemas import Evidence, Filters
+from app.memory_adapter.backends.lite.models import DenseModel, Reranker, SparseModel
+from app.memory_adapter.backends.lite.parse import Passage
+from app.memory_adapter.backends.lite.schemas import Evidence, Filters
 
 DENSE = "dense"
 SPARSE = "bm25"
@@ -60,13 +60,16 @@ class QdrantMemory:
             )
             for number, passage in enumerate(passages)
         ]
-        self.client.upsert(collection, points=points, wait=True)
+        # Replaying an immutable version must never turn searchable points back to processing.
+        self.client.upsert(
+            collection, points=points, wait=True, update_mode=models.UpdateMode.INSERT_ONLY
+        )
         if self._has_newer(org_id, source):
             # A newer version is already in: this one goes straight to superseded.
             self._set_state(org_id, source.source_id, "superseded", version=source.version)
         else:
-            self._set_state(org_id, source.source_id, "superseded", older_than=source.version)
             self._set_state(org_id, source.source_id, "ready", version=source.version)
+            self._set_state(org_id, source.source_id, "superseded", older_than=source.version)
         return len(points)
 
     # ---- reading ---------------------------------------------------------------
@@ -105,7 +108,12 @@ class QdrantMemory:
             found = self.client.retrieve(collection, ids=[passage_id], with_payload=True)
         except ValueError:  # not a valid point id
             return None
-        if not found or found[0].payload.get("org_id") != str(org_id):
+        if (
+            not found
+            or found[0].payload.get("kind") != "document"
+            or found[0].payload.get("org_id") != str(org_id)
+            or found[0].payload.get("state") not in ("ready", "superseded")
+        ):
             return None
         return _evidence(passage_id, found[0].payload, None)
 
@@ -168,6 +176,7 @@ class QdrantMemory:
             must=[
                 _match("org_id", str(org_id)),
                 _match("source_id", source.source_id),
+                _match("state", "ready"),
                 models.FieldCondition(key="version_number", range=models.Range(gt=source.version)),
             ]
         )
@@ -219,6 +228,7 @@ def _search_filter(org_id: uuid.UUID, filters: Filters) -> models.Filter:
     states = ["ready", "superseded"] if filters.include_superseded else ["ready"]
     must = [
         _match("org_id", str(org_id)),
+        _match("kind", "document"),
         models.FieldCondition(key="state", match=models.MatchAny(any=states)),
     ]
     if filters.source_ids:
@@ -247,6 +257,7 @@ def _payload(org_id: uuid.UUID, source: SourceInfo, passage: Passage, state: str
 
 def _evidence(passage_id: str, payload: dict, score: float | None) -> Evidence:
     return Evidence(
+        org_id=payload["org_id"],
         passage_id=passage_id,
         source_id=payload["source_id"],
         source_title=payload["source_title"],

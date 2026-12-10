@@ -378,6 +378,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/memory/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Search */
+    post: operations["search_memory_search_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/memory/evidence": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Evidence */
+    get: operations["evidence_memory_evidence_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/memory/evidence/{evidence_id}/page.png": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Page Image */
+    get: operations["page_image_memory_evidence__evidence_id__page_png_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/memory/capabilities": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Capabilities */
+    get: operations["capabilities_memory_capabilities_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/auth/dev-users": {
     parameters: {
       query?: never;
@@ -433,6 +501,15 @@ export interface components {
       file: string;
       /** Expected Head */
       expected_head: string;
+    };
+    /** Capabilities */
+    Capabilities: {
+      /** Page Images */
+      page_images: boolean;
+      /** Bbox */
+      bbox: boolean;
+      /** Facts */
+      facts: boolean;
     };
     /** CellChangeOut */
     CellChangeOut: {
@@ -556,6 +633,80 @@ export interface components {
       template_ref: string;
       /** Versions */
       versions: components["schemas"]["VersionSummary"][];
+    };
+    /** Evidence */
+    Evidence: {
+      /** Evidence Id */
+      evidence_id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "document" | "fact";
+      /** Source Id */
+      source_id: string;
+      /** Source Title */
+      source_title: string;
+      /** Version Number */
+      version_number: number | null;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "current" | "superseded" | "deleted";
+      /** Location */
+      location: string;
+      /** Page */
+      page?: number | null;
+      /** Bbox */
+      bbox?: number[] | null;
+      /** Quote */
+      quote: string;
+      /**
+       * Heading Path
+       * @default []
+       */
+      heading_path: string[];
+      /** Doc Date */
+      doc_date?: string | null;
+      /** Approved At */
+      approved_at?: string | null;
+      /**
+       * Temporal
+       * @enum {string}
+       */
+      temporal: "historical" | "current";
+      /** Valid From */
+      valid_from?: string | null;
+      /** Valid To */
+      valid_to?: string | null;
+      /** Score */
+      score?: number | null;
+    };
+    /** EvidenceQuery */
+    EvidenceQuery: {
+      /** Text */
+      text: string;
+      /**
+       * Top K
+       * @default 8
+       */
+      top_k: number;
+      /** Source Ids */
+      source_ids?: string[];
+      /**
+       * Include Superseded
+       * @default false
+       */
+      include_superseded: boolean;
+      /**
+       * Kinds
+       * @default [
+       *       "document",
+       *       "fact"
+       *     ]
+       */
+      kinds: ("document" | "fact")[];
     };
     /** HTTPValidationError */
     HTTPValidationError: {
@@ -1547,6 +1698,121 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_memory_search_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EvidenceQuery"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Evidence"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  evidence_memory_evidence_get: {
+    parameters: {
+      query: {
+        ids: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Evidence"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  page_image_memory_evidence__evidence_id__page_png_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        evidence_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "image/png": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  capabilities_memory_capabilities_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Capabilities"];
         };
       };
     };

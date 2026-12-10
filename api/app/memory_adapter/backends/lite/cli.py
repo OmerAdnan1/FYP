@@ -2,11 +2,10 @@
 
 Run from `api/` (Qdrant server from `docker compose up -d`, or `--in-memory` for none):
 
-    uv run python -m app.memory.cli index
-    uv run python -m app.memory.cli search "What is our standard onboarding time?"
-    uv run python -m app.memory.cli eval --in-memory --dense BAAI/bge-small-en-v1.5
-    uv run python -m app.memory.cli eval --in-memory --dense hash   # offline pipeline check
-    uv run python -m app.memory.cli eval --in-memory --dense openai/text-embedding-3-small
+    uv run python -m app.memory_adapter.backends.lite.cli index
+
+Other commands: search "question", eval --in-memory --dense hash (offline check),
+or eval --in-memory --dense BAAI/bge-small-en-v1.5.
 
 The first run downloads the models (bge-large is about 1.3 GB) to the FastEmbed cache.
 """
@@ -20,16 +19,16 @@ from pathlib import Path
 from qdrant_client import QdrantClient
 
 from app.config import get_settings
-from app.memory.models import (
+from app.memory_adapter.backends.lite import LiteBackend
+from app.memory_adapter.backends.lite.models import (
     FastEmbedBm25,
     FastEmbedReranker,
     HashDense,
     HashSparse,
     make_dense,
 )
-from app.memory.parse import parse_pdf
-from app.memory.seed import EVIDENCE_DIR, ORG_FOLDERS, load_sources, render_pdf
-from app.memory.store import QdrantMemory, SourceInfo
+from app.memory_adapter.backends.lite.store import QdrantMemory, SourceInfo
+from app.memory_adapter.backends.seed import EVIDENCE_DIR, ORG_FOLDERS, load_sources, render_pdf
 
 
 def main() -> None:
@@ -73,7 +72,9 @@ def index_seed(memory: QdrantMemory) -> None:
         for source in sorted(load_sources(), key=lambda item: item.version):
             pdf = render_pdf(source.body, Path(folder) / f"{source.org_id}-{source.path.stem}.pdf")
             info = SourceInfo(source.source_id, source.title, source.version, source.doc_date)
-            count = memory.index(source.org_id, info, parse_pdf(pdf))
+            count = LiteBackend(memory, get_settings().memory_files_dir).index_pdf(
+                source.org_id, info, pdf
+            )
             print(f"indexed {source.path.parent.name}/{source.path.name}: {count} passages")
     print(f"indexing took {time.perf_counter() - started:.1f} s")
 

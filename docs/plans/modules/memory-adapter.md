@@ -1,6 +1,6 @@
 # M4 Memory adapter: plan (adapter only)
 
-- **Status:** Approved
+- **Status:** In progress
 - **Written:** 2026-12-10 (second version, adapter only; Omer's decisions in section 9 folded in). A person sets Approved; the team approves the contract part.
 - **Issue:** #27
 - **Module:** M4 Memory adapter (contract.md §8 M4; build guide card M4). **Jira:** KAN-5 (subtasks KAN-27 to KAN-31, KAN-37 to KAN-40).
@@ -323,14 +323,17 @@ Route: `GET /memory/documents?q=`. The backend gets the matching protocol method
 
 ## Changes during build
 
+- 2026-12-11 review fixes. Lite reserves an immutable citation PDF before publishing its passages. Identical retries insert missing passage IDs and preserve already searchable ones. Changed bytes require a new source version. The local search schema accepts at most 100 source IDs of 1 to 256 characters, matching the batch evidence lookup limits.
+
 - 2026-12-10 · Phase 0: the contract PR (#29, `feat/27-evidence-contract`) carries a copy of this plan, because the Plan check needs the plan file on the PR's own branch. Keep the two copies the same until #29 merges.
 
 ## Handoff
 
-_Updated 2026-12-10 by Claude Code, for Codex._
-- **Scope this session:** phases 0 to 4 only (Omer). Stop after phase 4; don't start 5 to 8.
-- **State:** plan Approved (`3884b90`). Phase 0 done: draft PR #29 adds `contracts/src/quorum_contracts/evidence.py` (`Evidence`, `EvidenceQuery`, `NewFact`) with 7 tests in `contracts/tests/`, waiting on team review (Syed Saad for M7). Phases 1 to 4: not started, no code written on this branch. Old code is still in `api/app/memory/`; its 11 tests pass (`uv run pytest api/tests/memory`).
-- **Next steps:** 1) Phase 1: `api/app/memory_adapter/` with `schemas.py` (a local copy of #29's three classes plus `Capabilities`), `errors.py`, `service.py` (adapter API), `backends/base.py`, `__init__.py` re-exporting the API; settings `memory_backend: Literal["fake","lite"] = "fake"` (`USE_FAKES=true` always forces fake) and `memory_search_timeout_seconds = 10`. Tests use a stub backend. 2) Phase 2: move `FakeMemory` to `backends/fake.py` and `seed.py` to `backends/seed.py`; write `api/tests/memory_adapter/test_conformance.py` parametrized over backends (section 5, tests 1 to 8). 3) Phase 3: move `store.py`, `parse.py`, `models.py`, `cli.py` to `backends/lite/`, map to the new `Evidence`, and run the suite on lite (`QdrantClient(":memory:")` + `HashDense`/`HashSparse`). 4) Phase 4: `routes.py`, register in `app/main.py`, Beta-cannot-see-Alpha tests, regenerate `web/lib/api-types.ts`. Then delete `api/app/memory/` and update `docs/context/codemap.md`.
-- **Design calls made (not built yet; change them if they don't hold):** (a) `Evidence` has no `org_id`, so the backend protocol returns `(org_id, Evidence)` pairs or a local `BackendEvidence(Evidence)` with `org_id`; the adapter drops other-org items, logs the `evidence_id` only, and strips `org_id`. (b) The adapter also drops kinds the query didn't ask for, `deleted` items from search, and `superseded` ones unless `include_superseded`. (c) Timeout: run the backend call in a small `ThreadPoolExecutor` and wait with `future.result(timeout=...)`, then raise `MemoryUnavailable` → 503 `memory_unavailable` in `app/errors.py`. (d) Page images: lite doesn't keep PDFs today. Save a copy per version at `<memory files dir>/<org hex>/<source_id>-v<n>.pdf` when indexing, and render with PyMuPDF with the bbox drawn. The fake reports `page_images=False`, and the route returns 501. (e) `page.png` checks first that the evidence belongs to the caller's org: 404 before anything else.
-- **Watch out for:** route tests use DB orgs with random ids (`alpha`/`beta` fixtures in `api/tests/conftest.py`), but seed evidence uses `ALPHA_ID`/`BETA_ID`. Build the fake from `load_sources()` re-pointed to the fixture org ids, and monkeypatch the adapter's `get_backend`. Smoke test 7 (8 of 10 in the top 3) is unproven on lite with the hash models; if it fails, mark it local-only, never lower the bar. Run `uv run ruff check --fix .` from the repo root before committing (lessons.md). The import rule: only `memory_adapter/backends/` may import `qdrant_client`, `fastembed`, `pymupdf` or `kb` (extend the existing AST test). No DB migrations in phases 0 to 4. Never push to `dev`/`main` or merge; no AI co-author lines.
-- **Uncommitted:** nothing.
+_Updated 2026-12-11 by Codex._
+
+- **Scope:** Phases 1 through 4 on `feat/m4-memory-lite`, Issue #27. Stop before Phase 5.
+- **Contract:** PR #29 is still open. Phase 0's merge criterion is pending team review. Phases 1 through 4 use local schemas until the shared contract lands.
+- **Working tree:** Adapter service and protocol, fake and lite backends, read routes, tests, web API types, architecture and code map are present and uncommitted. The old `api/app/memory/` package has been moved.
+- **Review:** Code and security reviewers rechecked the indexing and search-filter fixes. All 30 focused Memory tests passed with in-memory Qdrant, including publication, immutable retries and oversized HTTP filter regressions. The Docker CLI was unavailable for a live Qdrant run.
+- **Web and tooling:** Regenerated API types. Web lint, formatting, typecheck, build, 28 Vitest tests, Ruff checks and applicable working-tree pre-commit hooks passed.
+- **Test environment:** Run pre-commit's branch-ref check separately from pytest. The hook temporarily stashes uncommitted changes and restores them afterward.

@@ -1,9 +1,8 @@
-"""Types Memory returns. Proposed shape from the M4 plan: they move to `contracts/`
-once the team approves the contract PR, and only additive changes are expected.
-"""
+"""Internal Qdrant passage and filter types used by the offline indexer."""
 
 from datetime import date
 from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -11,6 +10,7 @@ from pydantic import BaseModel
 class Evidence(BaseModel):
     """One passage of an organization's approved knowledge, with enough to cite it."""
 
+    org_id: UUID
     passage_id: str
     kind: Literal["document", "fact"] = "document"
     source_id: str  # stable per logical source, e.g. "delivery-policy"
