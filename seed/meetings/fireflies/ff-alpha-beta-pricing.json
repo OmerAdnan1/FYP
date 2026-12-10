@@ -1,0 +1,37 @@
+{
+  "id": "ff-alpha-beta-pricing",
+  "title": "Alpha and Beta pricing review",
+  "date": 1796724000000,
+  "participants": ["omar@alpha.example", "bilal@beta.example"],
+  "meeting_attendees": [
+    { "displayName": "Omar Siddiqui", "email": "omar@alpha.example" },
+    { "displayName": "Bilal Ahmed", "email": "bilal@beta.example" }
+  ],
+  "sentences": [
+    {
+      "index": 0,
+      "speaker_name": "Omar Siddiqui",
+      "start_time": 1.5,
+      "end_time": 8.2,
+      "text": "Let us review the pricing for the managed services contract."
+    },
+    {
+      "index": 1,
+      "speaker_name": "Bilal Ahmed",
+      "start_time": 9.0,
+      "end_time": 16.7,
+      "text": "We would like the monthly fee to include up to forty support tickets."
+    },
+    {
+      "index": 2,
+      "speaker_name": "Omar Siddiqui",
+      "start_time": 17.3,
+      "end_time": 24.9,
+      "text": "That is fine for the first year. I will send the updated price sheet by Friday."
+    }
+  ],
+  "summary": {
+    "overview": "The monthly fee will include up to forty support tickets in the first year.",
+    "action_items": ["Omar Siddiqui: send the updated price sheet by Friday"]
+  }
+}

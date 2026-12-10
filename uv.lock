@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -1892,6 +1892,7 @@ dependencies = [
     { name = "alembic" },
     { name = "fastapi" },
     { name = "fastembed" },
+    { name = "httpx2" },
     { name = "itsdangerous" },
     { name = "openai" },
     { name = "pillow" },
@@ -1913,6 +1914,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "fastapi", specifier = ">=0.115" },
     { name = "fastembed", specifier = ">=0.9" },
+    { name = "httpx2", specifier = ">=2.18" },
     { name = "itsdangerous", specifier = ">=2.2.0" },
     { name = "openai", specifier = ">=2" },
     { name = "pillow", specifier = ">=13.0.0" },

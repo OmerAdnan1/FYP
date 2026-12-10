@@ -2,7 +2,7 @@
 
 Where things live. Update it in the same PR that adds or moves a folder, entry point or major module (`update-context` skill).
 
-_Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42). Full module contract: `docs/contract.md`._
+_Last checked: 2026-12-11 (Documentation module through D2-2; guided-flow UI #42; Meeting Phase 1, Issue #22). Full module contract: `docs/contract.md`._
 
 | Path | What | Entry point |
 |---|---|---|
@@ -16,6 +16,8 @@ _Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42
 | `api/app/maintenance/` | Nightly reconcile (failed submits, orphan repos, tag check) and `git bundle` backups | `uv run python -m app.maintenance.reconcile` (from `api/`) |
 | `api/app/memory_adapter/` | Session-scoped evidence search, lookup, highlighted pages and capabilities. Fake and Lite implementations live in `backends/`. | `app.memory_adapter`, `/memory`, `python -m app.memory_adapter.backends.lite.cli` |
 | `api/app/jobs/` | Background Jobs table and worker | `uv run python -m app.jobs.worker` (from `api/`) |
+| `api/app/counterparts/` | Counterparts: the companies an organization's meetings (and later documents) are with; seed for Alpha/Beta | `GET/POST /counterparts`, `service.get_counterpart()` |
+| `api/app/meetings/` | Meetings: Fireflies client and fake (`fireflies.py`), caption upload parser (`upload.py`), length and English checks (`checks.py`), save and read (`service.py`), import Job (`jobs.py`) | `routes.py`; `service.import_transcript()` is the one save path |
 | `api/app/export/` | Quarto render (Word, PDF, DRAFT stamp), templates, render Job, cache, download | `quarto.py` (also a CLI), `templates.py` |
 | `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
 | `engine/src/quorum_engine/tables.py`, `sequences.py` | Tables from Pandoc's tree and their cell-by-cell compare; longest common subsequence | `tables_in()`, `compare_tables()`, `common_pairs()` |
@@ -27,15 +29,17 @@ _Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42
 | `templates/_outlines/<name>/v<N>/` | Document outlines (structure, not look): `alpha-tender@v1`, `starter-tender@v1`, `starter-proposal@v1` | `outline.json` |
 | `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
 | `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ`, logo and `fonts/` (open fonts) | `uv run python -m app.export.template_build <folder>` (from `api/`) |
+| `seed/meetings/fireflies/`, `seed/meetings/upload/` | Synthetic Fireflies transcripts (read by the fake client when `USE_FAKES=true`) and the same call as `.vtt`/`.srt` uploads | |
 | `web/app/documents/` | Document list, the version editor (CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
+| `web/app/meetings/` | Meetings page (Sync now and Import, upload, counterparts, list) and one meeting's page (transcript, participants, Fireflies notes); styling pieces in `ui.tsx` | `page.tsx`, `[meetingId]/page.tsx` |
 | `web/e2e/`, `web/playwright.config.ts` | Playwright end-to-end test of the review loop (starts API + web) | `npm run e2e` |
-| `web/lib/` | API client, generated API types, preview, table paste, Job polling, word diff | `api.ts` |
+| `web/lib/` | API client, generated API types, preview, table paste, Job polling, word diff, meeting import/upload flow and labels (`meetings.ts`) | `api.ts` |
 | `api/app/config.py` | Settings from env vars / `.env` | `get_settings()` |
 | `api/app/db.py` | SQLAlchemy engine, `Base`, `DbSession` dependency | |
 | `api/migrations/` | Alembic migrations (whole team approves) | `cd api && uv run alembic upgrade head` |
 | `api/tests/` | API tests (pytest, `TestClient`) | `uv run pytest` |
 | `engine/src/quorum_engine/` | Format check (built); drafting and suggestions (built); requirement extraction, claim checker (to come) | |
-| `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes; empty so far) | |
+| `contracts/src/quorum_contracts/` | Shared Pydantic types (whole team approves changes): `counterparts.py`, `meetings.py` (common transcript form, meeting list/detail) | |
 | `web/app/` | Next.js App Router pages | `web/app/page.tsx`, `web/app/layout.tsx` |
 | `seed/evidence/` | Synthetic Alpha/Beta sources for Memory, `smoke.json` (10 questions) and `facts.md` (planted facts) | |
 | `kb/` | Existing Agentic-RAG knowledge base (to be imported), reached only through the Memory API | |

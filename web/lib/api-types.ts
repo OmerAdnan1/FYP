@@ -474,6 +474,125 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/counterparts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Counterparts */
+    get: operations["list_counterparts_counterparts_get"];
+    put?: never;
+    /** Add Counterpart */
+    post: operations["add_counterpart_counterparts_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/fireflies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Fireflies Meetings
+     * @description The "Sync now" list: finished Fireflies meetings this org hasn't imported yet.
+     */
+    get: operations["list_fireflies_meetings_meetings_fireflies_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Import Fireflies Meeting
+     * @description Import one Fireflies meeting with its counterpart. Poll GET /jobs/{id} for the meeting.
+     */
+    post: operations["import_fireflies_meeting_meetings_import_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload Meeting
+     * @description Upload a .vtt or .srt transcript with its counterpart. 200 when this file was already
+     *     uploaded; 422 with a `code` when the file can't be used. `held_at` defaults to now.
+     */
+    post: operations["upload_meeting_meetings_upload_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Meetings
+     * @description This organization's meetings, the most recently held first.
+     */
+    get: operations["list_meetings_meetings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/meetings/{meeting_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Meeting
+     * @description One meeting with its current transcript. 404 for another organization's meeting.
+     */
+    get: operations["get_meeting_meetings__meeting_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/memory/search": {
     parameters: {
       query?: never;
@@ -604,6 +723,21 @@ export interface components {
       /** Expected Head */
       expected_head: string;
     };
+    /** Body_upload_meeting_meetings_upload_post */
+    Body_upload_meeting_meetings_upload_post: {
+      /**
+       * File
+       * Format: binary
+       */
+      file: string;
+      /**
+       * Counterpart Id
+       * Format: uuid
+       */
+      counterpart_id: string;
+      /** Held At */
+      held_at?: string | null;
+    };
     /** Capabilities */
     Capabilities: {
       /** Page Images */
@@ -696,6 +830,24 @@ export interface components {
       sections: components["schemas"]["SectionChangeOut"][];
       /** Inputs */
       inputs: components["schemas"]["InputChangeOut"][];
+    };
+    /** Counterpart */
+    Counterpart: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /**
+     * CounterpartCreate
+     * @description What "Add counterpart" sends. The organization comes from the session, never from here.
+     */
+    CounterpartCreate: {
+      /** Name */
+      name: string;
     };
     /** CoverageOut */
     CoverageOut: {
@@ -835,6 +987,23 @@ export interface components {
        */
       kinds: ("document" | "fact")[];
     };
+    /**
+     * FirefliesMeeting
+     * @description A finished Fireflies meeting not yet imported, shown in the "Sync now" list.
+     */
+    FirefliesMeeting: {
+      /** Fireflies Id */
+      fireflies_id: string;
+      /** Title */
+      title: string;
+      /**
+       * Held At
+       * Format: date-time
+       */
+      held_at: string;
+      /** Participants */
+      participants: string[];
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -893,6 +1062,112 @@ export interface components {
       /** Number */
       number: number | null;
     };
+    /**
+     * MeetingDetail
+     * @description One meeting with its current transcript version.
+     */
+    MeetingDetail: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Held At
+       * Format: date-time
+       */
+      held_at: string;
+      counterpart: components["schemas"]["Counterpart"];
+      source: components["schemas"]["MeetingSource"];
+      state: components["schemas"]["MeetingState"];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Participants */
+      participants: components["schemas"]["Participant"][];
+      /** Transcript Version No */
+      transcript_version_no: number;
+      /** Segments */
+      segments: components["schemas"]["TranscriptSegment"][];
+      /** Reference Overview */
+      reference_overview: string | null;
+      /** Reference Action Items */
+      reference_action_items: string[];
+    };
+    /**
+     * MeetingImportRequest
+     * @description The Import button on the Sync now list: which Fireflies meeting, and its counterpart.
+     */
+    MeetingImportRequest: {
+      /** Fireflies Id */
+      fireflies_id: string;
+      /**
+       * Counterpart Id
+       * Format: uuid
+       */
+      counterpart_id: string;
+    };
+    /**
+     * MeetingImported
+     * @description The answer to an upload: the meeting, and whether this file was uploaded before.
+     */
+    MeetingImported: {
+      /**
+       * Meeting Id
+       * Format: uuid
+       */
+      meeting_id: string;
+      /** Already Imported */
+      already_imported: boolean;
+    };
+    /**
+     * MeetingSource
+     * @enum {string}
+     */
+    MeetingSource: "fireflies" | "upload";
+    /**
+     * MeetingState
+     * @description The life of a meeting record (module plan, section "Life of a meeting record").
+     * @enum {string}
+     */
+    MeetingState:
+      | "imported"
+      | "transcript_checked"
+      | "extracted"
+      | "draft"
+      | "in_review"
+      | "approved"
+      | "rejected";
+    /**
+     * MeetingSummary
+     * @description One row of the Meetings list.
+     */
+    MeetingSummary: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /**
+       * Held At
+       * Format: date-time
+       */
+      held_at: string;
+      counterpart: components["schemas"]["Counterpart"];
+      source: components["schemas"]["MeetingSource"];
+      state: components["schemas"]["MeetingState"];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** OrderIn */
     OrderIn: {
       /** Expected Head */
@@ -909,6 +1184,16 @@ export interface components {
       key?: string | null;
       /** Title */
       title?: string | null;
+    };
+    /**
+     * Participant
+     * @description Someone who took part, as the source names them. Matched to people in Phase 2.
+     */
+    Participant: {
+      /** Name */
+      name: string;
+      /** Email */
+      email?: string | null;
     };
     /**
      * PassageIn
@@ -1069,6 +1354,20 @@ export interface components {
       /** Section Key */
       section_key: string;
       passage?: components["schemas"]["PassageIn"] | null;
+    };
+    /**
+     * TranscriptSegment
+     * @description One speaker turn: who spoke, when, and what was said.
+     */
+    TranscriptSegment: {
+      /** Speaker Label */
+      speaker_label: string;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
     };
     /** UserOut */
     UserOut: {
@@ -2075,6 +2374,196 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["LastReviewedOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_counterparts_counterparts_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Counterpart"][];
+        };
+      };
+    };
+  };
+  add_counterpart_counterparts_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CounterpartCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Counterpart"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_fireflies_meetings_meetings_fireflies_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FirefliesMeeting"][];
+        };
+      };
+    };
+  };
+  import_fireflies_meeting_meetings_import_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MeetingImportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JobOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_meeting_meetings_upload_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "multipart/form-data": components["schemas"]["Body_upload_meeting_meetings_upload_post"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeetingImported"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_meetings_meetings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeetingSummary"][];
+        };
+      };
+    };
+  };
+  get_meeting_meetings__meeting_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        meeting_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeetingDetail"];
         };
       };
       /** @description Validation Error */

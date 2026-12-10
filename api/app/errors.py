@@ -7,6 +7,8 @@ from fastapi.responses import JSONResponse
 
 from app.documents import git_store
 from app.documents.images import BadImage
+from app.meetings.checks import TranscriptRefused
+from app.meetings.errors import FirefliesError
 from app.versions.workflow import NotAllowed
 from quorum_engine.format_check import PandocUnavailable, Problem
 
@@ -75,6 +77,8 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(IntegrityFailure, _integrity_handler)
     app.add_exception_handler(FormatProblems, _format_handler)
     app.add_exception_handler(PandocUnavailable, _pandoc_handler)
+    app.add_exception_handler(FirefliesError, _fireflies_handler)
+    app.add_exception_handler(TranscriptRefused, _transcript_refused_handler)
 
 
 def _handler(status_code: int):
@@ -112,4 +116,32 @@ async def _pandoc_handler(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse(
         {"detail": "The format check isn't available (Pandoc not found). Nothing was saved."},
         status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
+
+
+# What the user is told for each Fireflies failure. The code is returned too, for the screen.
+_FIREFLIES_MESSAGES = {
+    "fireflies_not_configured": "Fireflies isn't set up yet: the API key is missing.",
+    "fireflies_rejected_key": "Fireflies refused the API key. Check FIREFLIES_API_KEY.",
+    "fireflies_unavailable": "Fireflies isn't responding right now. Try Sync now again shortly.",
+    "fireflies_not_found": "Fireflies has no meeting with this id.",
+}
+
+
+async def _fireflies_handler(request: Request, error: FirefliesError) -> JSONResponse:
+    # No key at all is our setup problem (503); anything else came from Fireflies (502).
+    status_code = (
+        status.HTTP_503_SERVICE_UNAVAILABLE
+        if error.code == "fireflies_not_configured"
+        else status.HTTP_502_BAD_GATEWAY
+    )
+    detail = _FIREFLIES_MESSAGES.get(error.code, "Fireflies returned an error. Try again.")
+    return JSONResponse({"detail": detail, "code": error.code}, status_code=status_code)
+
+
+async def _transcript_refused_handler(request: Request, error: TranscriptRefused) -> JSONResponse:
+    # The message never quotes the transcript (rule 8); the code is for the screen.
+    return JSONResponse(
+        {"detail": str(error), "code": error.code},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
     )
