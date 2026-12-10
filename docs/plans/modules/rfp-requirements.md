@@ -1,8 +1,8 @@
 # Module plan: M6 RFP requirements
 
-- **Status:** Approved (Omer, 2026-12-11)
+- **Status:** Approved (Omer and the team, 2026-12-11)
 - **Written:** 2026-12-11, version 3.3 (3.2 plus reuse: Google LangExtract runs steps 5 and 7's grounding; see "Reuse"). 3.2: v3, plus the good parts of the two ChatGPT plans ("Tender Intelligence" in 3.1, "Tender Compiler" in 3.2); the rest is under "Later". v3 changes the design after Omer's review: (a) the AI reads every section and code only checks its answers, instead of code choosing what the AI may see; (b) M6 also extracts the **response structure** (the format the submission must follow). v1 and v2 are in `archive/`.
-- **Jira:** KAN-6 (subtasks KAN-32 to KAN-36, KAN-41, KAN-42). **Issue:** #31. **Repo home:** `docs/plans/modules/rfp-requirements.md`.
+- **Jira:** KAN-6 (subtasks KAN-32 to KAN-36, KAN-41, KAN-42). **Issue:** #31 (tickets #32–#44). **Repo home:** `docs/plans/modules/rfp-requirements.md`.
 - **Report refs:** FR-14, UC-09 (steps 1–2, A1, E1), AT-07, G-15 (hidden instructions in an RFP).
 - **Built from:**
   - the 10 Dec plan (from Omer's 7 Dec PDF);
@@ -429,12 +429,28 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 ## Changes during build
 
-- (none yet)
+- **2026-12-11, tickets.** The phases above are split into vertical slices (`to-tickets`), sub-issues of #31 with native blocking links. The phase table stays as the scope; the tickets set the build order.
+
+| Ticket | Covers | Blocked by |
+|---|---|---|
+| #32 M6.1 Contracts + M7 outline hand-off (`ready-for-human`) | Phase 0 | none |
+| #33 M6.2 Synthetic Beta RFP + keys + held-out RFP | Phase 1 | none |
+| #34 M6.3 Tracer bullet: upload → Job → list on screen | Steps 1–3, 5, 7 (thin); storage, GET, web read; adds PyMuPDF to `engine` (not on dev yet) | #32, #33 |
+| #35 M6.4 Segmentation: tables, lead-ins, headers, definitions | Step 2 (full) | #34 |
+| #36 M6.5 Triage, coverage ledger, skipped sections, force-include | Step 4, D10 | #34 |
+| #37 M6.6 Keyword net + count check | Step 8 | #34 |
+| #38 M6.7 Split, merge, conflicts, explicit vs inferred | Steps 6–7, D11–D13 | #34 |
+| #39 M6.8 Response structure + tender details | Step 9 | #36 |
+| #40 M6.9 Grouping + M7 `RequirementsFromM6` and outline source | Step 10, M7 link | #32, #39 |
+| #41 M6.10 Requirement corrections via the API | Phase 5 | #34 |
+| #42 M6.11 Response-structure edits | Phase 5 (structure) | #39, #41 |
+| #43 M6.12 RFP page image beside each item | Page route | #34 |
+| #44 M6.13 Eval | Phase 7 | #33, #35–#39 |
 
 ## Handoff
 
-- **State:** plan v3.3 approved by Omer (2026-12-11). Parent Issue #31 created. Branch `feat/31-rfp-requirements` from `dev`. No code yet.
-- **Next:** split the "Phases and Issues" table into sub-issues of #31 (`/mattpocock-skills:to-tickets`), then phase 0 (contracts PR, outline hand-off with Syed Saad) and phase 1 (the Beta RFP, needed by both the eval and the demo).
+- **State:** plan v3.3 approved by Omer and the team (2026-12-11). Parent Issue #31; tickets #32–#44 created as sub-issues with blocking links (see "Changes during build"). Branch `feat/31-rfp-requirements` from `dev`. No code yet.
+- **Next:** #32 (contracts PR, outline hand-off with Syed Saad) and #33 (Beta RFP) can start now, in parallel. Then #34, the tracer bullet. Critical path: #34 → #36 → #39 → #40.
 
 ---
 
