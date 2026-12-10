@@ -116,8 +116,8 @@ export type Requirement = {
   keptAsIs?: boolean;
   /** Set when a person marked it not applicable, with their reason. */
   notApplicable?: string;
-  /** Where it is in the RFP. */
-  source: { page: number; clause: string };
+  /** Where it is in the RFP; null for one a person added. */
+  source: { page: number; clause: string } | null;
 };
 
 export type RequirementGroup = { id: string; name: string };

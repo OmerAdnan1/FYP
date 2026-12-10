@@ -68,7 +68,7 @@ Done when:
 | `web/app/projects/new/{page,brief-form,rfp-file-field}.tsx` | new | p3 |
 | `web/lib/projects/{brief,templates}.ts` + tests, `web/components/ui/field.tsx` | new | brief checks; outlines and looks mirrored from `templates/`; labelled form field |
 | `web/app/projects/[projectId]/template/{page,template-step,type-picker,look-picker,outline-panel}.tsx` | new | p4 |
-| `web/app/projects/[projectId]/requirements/{page,requirement-group,rfp-clause-panel}.tsx` | new | p5 |
+| `web/app/projects/[projectId]/requirements/{page,requirements-step,requirement-group,requirement-row,requirement-actions,rfp-clause-panel,add-requirement-form,original-list,requirement-notices}.tsx` | new | p5 |
 | `web/app/projects/[projectId]/evidence/{page,evidence-table,sources-card}.tsx` | new | p6 |
 | `web/app/projects/[projectId]/checklist/{page,must-include-list,inputs-card}.tsx` | new | p7 |
 | `web/app/documents/versions/[versionId]/{version-editor,editor-layout,right-tabs,section-list,…}.tsx` | changed / new | p8 relayout, no logic change |
@@ -103,7 +103,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - [x] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card; `format.test.ts` for "Updated" and open-item counts). **`projects-list.e2e.ts` written but not yet run: no database on the build machine.**
 - [x] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline; Vitest for `stepHref`, `formatDeadline`, `overviewStats`). **`project-overview.e2e.ts` written but not yet run: no database on the build machine.**
 - [x] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields and file checks (`brief.test.ts`); the next step after the template, look labels and allowed looks (`templates.test.ts`))
-- [ ] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action)
+- [x] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action, plus add, rename group, keep as is, grouping, summary and the footer hint)
 - [ ] 8. Evidence p6 (test: Vitest for the summary counts from rows; state labels are the exact names)
 - [ ] 9. Checklist p7 (test: Vitest for "N open items will show in the draft"; inputs start empty)
 - [ ] 10. Draft editor relayout p8: three columns, right tabs, top bar, stepper (test: existing `generate-flow`, `review-flow`, `suggest-flow` e2e still pass)
@@ -135,9 +135,10 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · Overview differences from p2: one stage badge ("Draft · v2") instead of two; the count cards are Requirements, **Requirements checked** (coverage counts requirements, not claims) and Sources used (only when known, so demo only); no "Send for review anyway" button, as submitting stays in the editor, which checks the head. Why: show only what the API knows, and keep one place that submits.
 - 2026-12-10 · Template step shows the repo's real outlines and looks (`templates/_outlines/alpha-tender`, `starter-proposal`; looks `alpha-tender@v1`, `starter@v1`), not the mockup's "Alpha v1 / Alpha Compact v1" and section list. `Project.look` became `Project.templateRef`; demo proposals use `starter@v1`, since `alpha-tender@v1` is for tenders only. Why: the screen should show what Quorum actually drafts with.
 - 2026-12-10 · Brief: the RFP file is optional (a proposal has none) and only its name and size are read; Continue goes to the demo Beta tender's Template step, since nothing is saved. With demo data off, the Brief page points to the documents form instead. Why: no projects backend; rule 6.
+- 2026-12-10 · Requirements: a person can also add a requirement ("Added N", no RFP source, so `Requirement.source` is nullable), undo "Not applicable" ("It applies after all"), and merge only within the same group. Merged clauses read "4.2(a) + 4.2(b)". "Show original" lists the first extraction read-only. Why: each correction needs a way back, and a merge across groups would silently move one requirement.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** tasks 1–6 done; 1–5 committed, 6 (Brief at `/projects/new`, Template at `/projects/[id]/template`) not yet. `projects-list.e2e.ts` and `project-overview.e2e.ts` have never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list project-overview`.
-- **Next steps:** run the two new e2e tests; then task 7, `requirements.ts` and the Requirements step (p5). Links to requirements/evidence/checklist 404 until tasks 7–9.
+- **State:** tasks 1–7 done; 1–6 committed, 7 (Requirements at `/projects/[id]/requirements`) not yet. `projects-list.e2e.ts` and `project-overview.e2e.ts` have never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list project-overview`.
+- **Next steps:** run the two new e2e tests; then task 8, the Evidence step (p6). Links to evidence/checklist 404 until tasks 8–9.
 - **Watch out for:** `listProjects` makes 2–3 API calls per document (version, coverage, comments when returned); fine for the demo, a list route with these fields is the later fix. Rule 3 labels and rule 4 values differ from the mockups on purpose.
