@@ -8,6 +8,7 @@ from app.auth.routes import dev_router as auth_dev_router
 from app.auth.routes import router as auth_router
 from app.compare.routes import router as compare_router
 from app.config import Settings, get_settings
+from app.counterparts.routes import router as counterparts_router
 from app.documents.routes import router as documents_router
 from app.errors import register_error_handlers
 from app.export.routes import router as export_router
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(export_router)
     app.include_router(compare_router)
     app.include_router(review_router)
+    app.include_router(counterparts_router)
     register_error_handlers(app)
     if settings.dev_login:
         app.include_router(auth_dev_router)

@@ -99,7 +99,7 @@ The flow:
 ## Contracts and migrations
 Both need the whole team's approval in this PR. The Counterpart table is shared with Documentation, so tell its owner.
 - **Contracts:** the new `quorum_contracts/counterparts.py` and `quorum_contracts/meetings.py` types listed above.
-- **Migration `0007`:** `counterparts`: id, org_id (FK `organizations`), created_by (FK `users`), name, created_at. Unique (org_id, name); the index starts with `org_id`.
+- **Migration `0007`:** `counterparts`: id, org_id (FK `organizations`), created_by (FK `users`, empty for seeded rows), name, created_at. Unique (org_id, name); the index starts with `org_id`.
 - **Migration `0008`:** these tables, each with `org_id` (FK `organizations`) and an index that starts with it:
   - `meetings`: id, org_id, counterpart_id (**not null**, FK `counterparts`), owner_id (FK `users`), title, held_at, state, source (`fireflies` / `upload`), external_id, created_at. Unique (org_id, source, external_id).
   - `meeting_participants`: id, org_id, meeting_id, name, email (nullable), user_id (nullable FK `users`), side (nullable until Phase 2).
@@ -130,7 +130,7 @@ None new.
 - [x] 1. Settings: Fireflies key and URL (test: `test_fireflies_key_is_never_in_settings_repr`).
 - [x] 2. Contracts: `counterparts.py` and `meetings.py` (test: `test_common_transcript_rejects_segment_ending_before_it_starts`).
 - [x] 3. Checks: 200,000-character limit and English check (tests: `test_transcript_over_limit_is_refused`, `test_non_english_transcript_is_flagged`, `test_english_transcript_passes`).
-- [ ] 4. Counterparts: table, migration `0007`, list/add routes, seed (tests: `test_add_and_list_counterparts`, `test_counterpart_name_is_unique_per_org`, `test_beta_cannot_see_alpha_counterparts`; `alembic upgrade head` and `alembic check`).
+- [x] 4. Counterparts: table, migration `0007`, list/add routes, seed (tests: `test_add_and_list_counterparts`, `test_counterpart_name_is_unique_per_org`, `test_beta_cannot_see_alpha_counterparts`; `alembic upgrade head` and `alembic check`).
 - [ ] 5. Meeting tables and migration `0008` (test: `alembic upgrade head` and `alembic check`).
 - [ ] 6. `import_transcript` service (tests: `test_import_saves_meeting_with_transcript_version_1`, `test_same_external_id_is_not_imported_twice`, `test_counterpart_from_other_org_is_refused`, `test_beta_cannot_see_alpha_meeting`).
 - [ ] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
@@ -167,11 +167,12 @@ None new.
 
 ## Changes during build
 - 2026-12-10 · Migrations renumbered to `0007` (counterparts) and `0008` (meetings), because the team merged its own `0006` (render outputs) into `dev`.
+- 2026-12-10 · `counterparts.created_by` is nullable: seeded counterparts have no user who created them.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–3 done (Fireflies settings, contracts, length and English checks).
-- **Next steps:** task 4 (counterparts table, migration 0007, routes, seed). Needs a migrated database in DATABASE_URL.
+- **State:** tasks 1–4 done (Fireflies settings, contracts, length and English checks, counterparts with migration `0007`).
+- **Next steps:** task 5 (meeting tables, migration `0008`).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.

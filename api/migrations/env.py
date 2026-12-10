@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 # Import each feature's models here so autogenerate sees their tables.
 import app.auth.models  # noqa: F401
+import app.counterparts.models  # noqa: F401
 import app.documents.models  # noqa: F401
 import app.export.models  # noqa: F401
 import app.jobs.models  # noqa: F401
