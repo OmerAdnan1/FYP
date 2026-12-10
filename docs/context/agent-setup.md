@@ -61,28 +61,13 @@ Four outside skill packs are switched on for everyone in `.claude/settings.json`
 
 **gstack needs one more step.** Its plugin is only an installer. The real skills are built on your machine: run `/gstack:gstack-setup` once. It clones gstack into `~/.claude/skills/gstack` and runs `./setup`, which needs [Bun](https://bun.sh) 1.4.2+ and, on Windows, Node.js and Git Bash. Until then the gstack skills are missing, and the rest still works.
 
-### Our workflow wins
+### How we use them
 
-The packs are helpers inside the steps in `AGENTS.md`, not a second process. When a pack skill and this repo disagree, `AGENTS.md` and our skills win:
+`docs/context/skill-workflow.md` has the step-by-step workflow: which pack skill runs at each step, the team rules that apply on top, and the pack skills we don't use. Short version: pack skills first, one skill per job, plans and handoffs stay in the repo, only a person merges.
 
-- The plan of record is always `docs/plans/` (`make-plan`, then a person sets `Status: Approved`). Pack skills that write specs, tickets or design docs somewhere else (`to-spec`, `to-tickets`, gstack `office-hours`/`autoplan`) feed into that plan; they don't replace it.
-- Never merge, push to `main`/`dev`, force-push or skip hooks, whatever a skill says. The hooks and deny rules block these anyway.
-- No version bumps, CHANGELOG edits or co-author lines (gstack `ship` does the first two).
-- Don't run the setup skills that rewrite repo files: `setup-matt-pocock-skills` (rewrites `CLAUDE.md`/`AGENTS.md`, adds `docs/agents/`) and pstack's `setup-pstack` with a project-level sheet. Personal settings only.
-
-### Which skill at which step
-
-| Step (`AGENTS.md`) | Our skill | Pack skills that help |
-|---|---|---|
-| Think before planning | | `grill-with-docs` (Matt: interview that also updates glossary and ADRs), `office-hours` (gstack: is this worth building) |
-| Plan | `make-plan` | `architect` (pstack: types, signatures and module layout first), `plan-eng-review` (gstack: data flow, edge cases, tests), `domain-modeling` (Matt) |
-| Build | `implement-plan`, `tdd` | `karpathy-guidelines` (always on: think first, simplest code, surgical changes), `prototype` (Matt: throwaway spike for a design question) |
-| Debug | `fix-build` | `diagnosing-bugs` (Matt), `fix-ci` (pstack) |
-| Verify and review | `verify`, `self-review`, `code-reviewer` | `blast-radius` (pstack: what else this can break), `interrogate` (pstack: adversarial review), `review` (gstack), `qa` (gstack, for `web/`), `deslop` (pstack) |
-| PR | `open-pr` | `make-pr-easy-to-review` (pstack: PR description and reviewer guide) |
-| Hand off | `handoff` | |
-
-Not used here: gstack `ship`, `land-and-deploy`, `canary`, `setup-deploy` (they merge, deploy or bump versions); Matt's `to-tickets`/`triage` (we use GitHub Issues as they are).
+Setup already done in the repo (by hand, following each pack's setup skill, so don't re-run them):
+- Matt's `setup-matt-pocock-skills`: `docs/agents/` (issue tracker, triage labels, domain docs pointed at `docs/context/glossary.md` and `docs/adr/`) and the "Agent skills" block in `CLAUDE.md`.
+- pstack's `setup-pstack`: project sheet `.claude/pstack-models.md` (panels cut to two models to save tokens; startup hook on), loaded from `CLAUDE.md`.
 
 ## Using Codex
 - Codex reads `AGENTS.md` and `.agents/skills/` on its own. Trust the project when Codex asks, or it ignores project config.
