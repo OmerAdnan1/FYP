@@ -18,6 +18,9 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `api/app/export/` | Quarto render (Word, PDF, DRAFT stamp), templates, render Job, cache, download | `quarto.py` (also a CLI), `templates.py` |
 | `engine/src/quorum_engine/format_check.py` | Pandoc AST check of the allowed Markdown | `check()`, `to_ast()` |
 | `engine/src/quorum_engine/tables.py`, `sequences.py` | Tables from Pandoc's tree and their cell-by-cell compare; longest common subsequence | `tables_in()`, `compare_tables()`, `common_pairs()` |
+| `engine/src/quorum_engine/drafting/` | M7 AI section writer: outline from requirement groups, writer prompts, plain-code validator with the number guard, regenerate-then-gap loop (no DB, Git or API) | `build_outline()`, `pick_outline()`, `validate()`, `find_numbers()`, `draft_section()` |
+| `engine/src/quorum_engine/llm.py` | The one model interface (`LLM.complete_json`), timeout and retry limits, model errors | backends to come |
+| `templates/_outlines/<name>/v<N>/` | Document outlines (structure, not look): `alpha-tender@v1`, `starter-tender@v1`, `starter-proposal@v1` | `outline.json` |
 | `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
 | `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ` + logo | `uv run python -m app.export.template_build <folder>` (from `api/`) |
 | `seed/documents/alpha-tender/` | Hand-written example document | |
