@@ -17,6 +17,12 @@ Domain terms, as the report and the code use them. Add a term when an Issue, the
 | Uncertain | The extra claim state used by the Meeting module. |
 | Missing input | A price, date or quantity found only in documents. It stays missing until a person supplies a current value. |
 | Suggestion | A proposed change the system offers. Only a person accepts it. |
+| Project | What the guided flow calls one document from brief to export. Today a project is a document; projects have no table of their own yet (#42). |
+| Stage | One of the eight guided-flow steps, in order: Brief, Template, Requirements, Evidence, Checklist, Draft, Review, Export. A returned version is back at Draft. |
+| Brief | The first step: the RFP file (if any), what the author needs, the counterpart, the deadline and the project name. Guides tone; adds no facts. |
+| Checklist | The step before drafting: a person confirms what the response must contain, picks between conflicting values, and gives missing inputs with a source note. |
+| Open item | Something the draft still shows as unresolved: an unsupplied input, a Conflict or a Gap. |
+| Demo data | Synthetic fixtures (`web/lib/projects/demo-data.ts`) for guided-flow screens with no backend yet. Shown only with `NEXT_PUBLIC_DEMO_DATA=true`, always labelled "Demo data". |
 | Job | A row in the PostgreSQL Job table for long work, polled by a worker. Max 3 attempts. |
 | Alpha / Beta | The synthetic demo organizations in `seed/`. The only data allowed. |
 | `USE_FAKES` | Setting that replaces Memory and the checker with stubs, so no paid model calls are made. |

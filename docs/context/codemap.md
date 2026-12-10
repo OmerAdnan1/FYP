@@ -2,7 +2,7 @@
 
 Where things live. Update it in the same PR that adds or moves a folder, entry point or major module (`update-context` skill).
 
-_Last checked: 2026-12-07 (Documentation module through D2-2). Full module contract: `docs/contract.md`._
+_Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42). Full module contract: `docs/contract.md`._
 
 | Path | What | Entry point |
 |---|---|---|
@@ -27,8 +27,11 @@ _Last checked: 2026-12-07 (Documentation module through D2-2). Full module contr
 | `templates/_extensions/quorum/` | Quarto extension: `gap`/`input` shortcodes, stamp filter | copied in at render time |
 | `templates/<name>/v<N>/` | Company templates (`alpha-tender@v1`, `starter@v1`): template.json, built `_brand.yml` + `reference.docx`, optional `page.typ` + logo | `uv run python -m app.export.template_build <folder>` (from `api/`) |
 | `seed/documents/alpha-tender/` | Hand-written example document | |
-| `web/app/documents/` | Document list, the version editor (CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
-| `web/e2e/`, `web/playwright.config.ts` | Playwright end-to-end test of the review loop (starts API + web) | `npm run e2e` |
+| `web/app/projects/` | The guided flow (#42): projects list, project overview, and the steps Brief (`new/`), Template, Requirements, Evidence, Checklist; `step-frame.tsx` (stepper + footer), `use-project.ts` | `page.tsx` (`/projects`, where `/` redirects) |
+| `web/app/documents/` | The documents form (still how a real project starts), the version editor (the Draft step: `editor-header.tsx`, `side-panels.tsx`, CodeMirror, preview, history, export) and the compare screen | `versions/[versionId]/page.tsx` |
+| `web/components/ui/` | Shared look: Button, Badge (claim states), Card, Stepper, StageBar, AppHeader, Field, DemoNotice; their logic in `steps.ts`, `badge-tones.ts`, `initials.ts` | |
+| `web/lib/projects/` | Guided-flow data and rules: `source.ts` (the one data seam: real API where it exists, demo fixtures behind `NEXT_PUBLIC_DEMO_DATA`), `demo-data.ts`, `stages.ts`, `requirements.ts`, `evidence.ts`, `checklist.ts`, `brief.ts`, `templates.ts` (mirrors `templates/`) | `source.ts` |
+| `web/e2e/`, `web/playwright.config.ts` | Playwright end-to-end tests: review, generate, suggest, projects list, project overview, guided flow on demo data (starts API, worker and web with demo data on) | `npm run e2e` |
 | `web/lib/` | API client, generated API types, preview, table paste, Job polling, word diff | `api.ts` |
 | `api/app/config.py` | Settings from env vars / `.env` | `get_settings()` |
 | `api/app/db.py` | SQLAlchemy engine, `Base`, `DbSession` dependency | |

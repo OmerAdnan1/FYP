@@ -2,6 +2,8 @@
 
 Defaults; follow what the folder already does if it differs, and raise it in the plan. Libraries: [ADR-0003](../adr/0003-library-defaults.md).
 
+How screens look (tokens, components, patterns): [`styling.md`](styling.md).
+
 ## Structure
 - Next.js App Router. **Server components by default**; add `"use client"` only to components that need state, effects or browser events.
 - Organize by feature: `app/documents/[id]/page.tsx`, with the feature's components next to it. Shared UI in `components/ui` (shadcn/ui, copied in) and `components/`.

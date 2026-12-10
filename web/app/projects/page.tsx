@@ -65,11 +65,18 @@ export default function ProjectsPage() {
             </p>
           </div>
           {me?.role === "author" && (
-            // The guided Brief has no backend yet, so a real project still starts
-            // from the documents form (plan #42).
-            <Link href="/documents" className={buttonClassName("primary")}>
-              <span aria-hidden="true">+</span> New project
-            </Link>
+            <div className="flex items-center gap-3">
+              {demo && (
+                <Link href="/projects/new" className={buttonClassName("link")}>
+                  Try the guided brief (demo)
+                </Link>
+              )}
+              {/* The guided Brief has no backend yet, so a real project still
+                  starts from the documents form (plan #42). */}
+              <Link href="/documents" className={buttonClassName("primary")}>
+                <span aria-hidden="true">+</span> New project
+              </Link>
+            </div>
           )}
         </div>
 
