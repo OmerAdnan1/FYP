@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends
-from pydantic import PositiveInt, SecretStr
+from pydantic import PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
     # Local testing only, while Memory (M4) and the claim checker (M5) are not built: with
     # use_fakes on, still send model calls to the real model (llm_*). Each call is billed.
+    # The fake checker marks any cited claim Supported, so this never runs without the dev
+    # login (see `_real_model_only_in_development`).
     use_real_model: bool = False
     web_origin: str = "http://localhost:3000"  # the only origin allowed by CORS
     # Dev login: pick a seeded user with no password. Local development and the demo only.
@@ -58,6 +60,15 @@ class Settings(BaseSettings):
     generation_evidence_per_section: PositiveInt = 8
     # M10: the most sections one "whole document" suggestion may rewrite (cost cap).
     suggestion_max_sections: PositiveInt = 20
+
+    @model_validator(mode="after")
+    def _real_model_only_in_development(self) -> "Settings":
+        if self.use_real_model and not self.dev_login:
+            raise ValueError(
+                "USE_REAL_MODEL is for local testing with the dev login only: with it, the "
+                "fake claim checker marks claims Supported without a real check."
+            )
+        return self
 
 
 @lru_cache

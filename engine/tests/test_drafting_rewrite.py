@@ -214,3 +214,20 @@ def test_the_fake_model_answers_the_rewrite_prompt():
 
 def test_the_rewrite_prompt_version_is_a_short_hash():
     assert re.fullmatch(r"[0-9a-f]{12}", rewrite_prompt_version())
+
+
+def test_a_new_link_is_refused():
+    # Inside a claimed sentence, so only the link itself can make it fail.
+    answer = claimed("New staff receive a laptop, see [details](https://attacker.example).")
+
+    assert run(ScriptedLLM(answer)).failed
+
+
+def test_a_link_already_in_the_original_may_stay():
+    passage = "We send laptops early, see [policy](https://alpha.example/policy)."
+    section = SECTION.replace(PASSAGE, passage)
+    sentence = "We send laptops before day one, see [policy](https://alpha.example/policy)."
+
+    result = run(ScriptedLLM(claimed(sentence)), original=passage, section=section)
+
+    assert not result.failed

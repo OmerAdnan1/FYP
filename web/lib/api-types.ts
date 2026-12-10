@@ -761,13 +761,12 @@ export interface components {
     };
     /**
      * PassageIn
-     * @description The selected text, as positions in the section's source (`SectionOut.source`).
+     * @description The selected text, copied from the section's saved source (`SectionOut.source`). It
+     *     must appear there exactly once, below the heading.
      */
     PassageIn: {
-      /** Start */
-      start: number;
-      /** End */
-      end: number;
+      /** Text */
+      text: string;
     };
     /** PictureChangeOut */
     PictureChangeOut: {

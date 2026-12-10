@@ -81,7 +81,13 @@ export function SuggestPanel({
   const ticked = version.sections
     .map((section) => section.key)
     .filter((key) => !unticked.includes(key));
-  const targets = targetsFor(scope, selectedKey, selection, ticked);
+  const targets = targetsFor(
+    scope,
+    selectedKey,
+    selection,
+    ticked,
+    version.sections.find((section) => section.key === selectedKey)?.source,
+  );
   const titleOf = (key: string) =>
     version.sections.find((section) => section.key === key)?.title ?? key;
 

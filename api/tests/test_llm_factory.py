@@ -52,14 +52,16 @@ def test_the_key_is_not_shown_in_the_settings_repr():
 
 
 def test_use_real_model_calls_puter_even_with_fakes_on():
-    llm = build_llm(settings(use_fakes=True, use_real_model=True, llm_api_key="puter-token"))
+    llm = build_llm(
+        settings(use_fakes=True, use_real_model=True, dev_login=True, llm_api_key="puter-token")
+    )
 
     assert isinstance(llm, OpenAICompatibleLLM)
 
 
 def test_use_real_model_still_needs_a_key():
     with pytest.raises(LlmNotConfigured):
-        build_llm(settings(use_fakes=True, use_real_model=True))
+        build_llm(settings(use_fakes=True, use_real_model=True, dev_login=True))
 
 
 def test_the_real_model_is_off_by_default():
@@ -70,3 +72,9 @@ def test_tests_never_use_the_real_model_whatever_the_env_says():
     from app.config import get_settings
 
     assert get_settings().use_real_model is False
+
+
+def test_the_real_model_with_fake_sources_is_refused_outside_local_development():
+    # The fake checker marks any cited claim Supported: never with a deployed app (rule 3).
+    with pytest.raises(ValueError, match="USE_REAL_MODEL"):
+        settings(use_fakes=True, use_real_model=True, dev_login=False)

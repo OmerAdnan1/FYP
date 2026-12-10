@@ -7,18 +7,20 @@ export type Suggestion = components["schemas"]["SuggestionOut"];
 export type SuggestScope = "selection" | "section" | "document";
 export type Target = {
   section_key: string;
-  passage?: { start: number; end: number };
+  passage?: { text: string };
 };
 
 /**
- * The targets for one request, or null when there is nothing to ask about yet. Positions
- * are in the section's saved text, so the editor must have no unsaved changes.
+ * The targets for one request, or null when there is nothing to ask about yet. A passage
+ * is sent as its text, cut from the section's saved `source` (the editor must have no
+ * unsaved changes); the API finds it there, so positions never have to agree.
  */
 export function targetsFor(
   scope: SuggestScope,
   selectedKey: string | null,
   selection: { start: number; end: number } | null,
   ticked: string[],
+  source = "",
 ): Target[] | null {
   if (scope === "document") {
     return ticked.length > 0
@@ -31,15 +33,11 @@ export function targetsFor(
   if (scope === "section") {
     return [{ section_key: selectedKey }];
   }
-  if (!selection || selection.end <= selection.start) {
+  const text = selection ? source.slice(selection.start, selection.end) : "";
+  if (!text.trim()) {
     return null;
   }
-  return [
-    {
-      section_key: selectedKey,
-      passage: { start: selection.start, end: selection.end },
-    },
-  ];
+  return [{ section_key: selectedKey, passage: { text } }];
 }
 
 const WORST_FIRST = ["conflict", "gap", "partial", "supported"];

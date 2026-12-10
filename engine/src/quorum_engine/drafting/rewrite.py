@@ -37,6 +37,9 @@ _PROMPTS = ("rewrite_system.md", "rewrite.md")
 _STAND_IN_TITLE = "Rewrite"
 _INPUT = re.compile(r"\{\{<\s*input\s+([a-z][a-z0-9_]{0,63})\s*>\}\}")
 _WHOLE_SECTION = "(the text to rewrite is the whole section)"
+# A link or picture target: "](target". Evidence or document text could ask for a link to
+# somewhere else (rule 6), so a rewrite keeps only links the author already had.
+_LINK_TARGET = re.compile(r"\]\(([^)\s]*)")
 
 
 class RewriteDraft(BaseModel):
@@ -87,6 +90,7 @@ def rewrite_text(
     evidence_ids = {item.evidence_id for item in evidence}
     allowed_numbers = {hit.text for hit in find_numbers(original)}
     known_inputs = set(_INPUT.findall(original))
+    known_links = set(_LINK_TARGET.findall(original))
     context = _WHOLE_SECTION if original.strip() == body_of(section) else section
     lead = original[: len(original) - len(original.lstrip())]
     trail = original[len(original.rstrip()) :]
@@ -116,6 +120,8 @@ def rewrite_text(
             evidence_ids=evidence_ids,
             allowed_numbers=allowed_numbers,
         )
+        for target in sorted(set(_LINK_TARGET.findall(draft.markdown)) - known_links):
+            problems.append(f'Do not add links: "{target[:80]}" is not in the text to rewrite.')
         if not problems and extra_check is not None:
             problems = extra_check(SectionDraft(markdown=new_section(draft)))
         return problems

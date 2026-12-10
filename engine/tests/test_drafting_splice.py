@@ -1,36 +1,8 @@
 import pytest
 
-from quorum_engine.drafting.splice import SpliceError, body_of, find_passage, splice
+from quorum_engine.drafting.splice import SpliceError, body_of, splice
 
 SECTION = "## Onboarding {#sec-a1b2c3d4}\n\nWe send laptops early. Staff meet a buddy.\n"
-
-
-def test_find_passage_returns_the_selected_text():
-    start = SECTION.index("We send")
-    end = SECTION.index(" Staff")
-    assert find_passage(SECTION, start, end) == "We send laptops early."
-
-
-@pytest.mark.parametrize(
-    ("start", "end"),
-    [
-        (0, 10),  # inside the heading
-        (5, len(SECTION)),  # starts in the heading
-        (10, 10),  # empty
-        (20, 5),  # backwards
-        (-1, 5),
-        (40, len(SECTION) + 5),  # past the end
-    ],
-)
-def test_find_passage_refuses_ranges_outside_the_body(start, end):
-    with pytest.raises(SpliceError):
-        find_passage(SECTION, start, end)
-
-
-def test_find_passage_refuses_blank_text():
-    blank = "## T {#sec-a1b2c3d4}\n\n   \nWords.\n"
-    with pytest.raises(SpliceError):
-        find_passage(blank, blank.index("\n\n") + 1, blank.index("Words"))
 
 
 def test_body_of_drops_the_heading_and_outer_blank_lines():

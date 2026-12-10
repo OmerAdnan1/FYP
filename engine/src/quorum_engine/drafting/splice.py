@@ -20,17 +20,6 @@ def body_of(section: str) -> str:
     return section[_body_start(section) :].strip()
 
 
-def find_passage(section: str, start: int, end: int) -> str:
-    """The text the author selected (positions in the section file). It must lie in the
-    body and hold more than whitespace."""
-    if not _body_start(section) <= start < end <= len(section):
-        raise SpliceError("The selected text must be inside the section's body.")
-    passage = section[start:end]
-    if not passage.strip():
-        raise SpliceError("The selected text is empty.")
-    return passage
-
-
 def splice(section: str, original: str, proposed: str) -> str:
     """The section with `original` replaced by `proposed`. `original` must appear in the
     body exactly once, so the replacement can't land in the wrong place."""

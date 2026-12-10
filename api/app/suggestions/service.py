@@ -40,14 +40,13 @@ from quorum_engine import format_check
 from quorum_engine.drafting import assemble
 from quorum_engine.drafting.loop import ClaimChecker, SectionResult
 from quorum_engine.drafting.rewrite import RewriteResult, rewrite_text
-from quorum_engine.drafting.splice import SpliceError, body_of, find_passage, splice
+from quorum_engine.drafting.splice import SpliceError, body_of, splice
 from quorum_engine.drafting.types import Evidence, SectionDraft
 from quorum_engine.llm import LLM, ModelRefused, ModelTimeout, ModelUnavailable
 
 logger = logging.getLogger(__name__)
 
 JOB_KIND = "suggest"
-MAX_PASSAGE_CHARS = 4_000
 MAX_SECTION_CHARS = 20_000  # a whole-section rewrite: about 3,000 words
 _DECIDABLE = {"ready", "failed", "stale"}  # states the author may still reject
 _MODEL_ERRORS = {
@@ -68,6 +67,7 @@ def request_suggestions(
     _require_own_draft(version, user)
     if version.head_sha != body.head_sha:
         raise Conflict("head_moved: The draft changed since you loaded it. Reload and try again.")
+    _lock_version(db, user, version.id)  # two requests at once can't both pass _running
     settings = config.get_settings()
     if len(body.targets) > settings.suggestion_max_sections:
         raise InvalidInput(f"Ask about {settings.suggestion_max_sections} sections at most.")
@@ -106,21 +106,33 @@ def request_suggestions(
 
 
 def _original(section: str, passage: PassageIn | None) -> tuple[str, str]:
-    """(scope, the text to rewrite) for one target."""
+    """(scope, the text to rewrite) for one target. A passage is found by its text, which
+    must appear exactly once below the heading: browser positions count UTF-16 units and
+    Python's count characters, so positions alone could pick the wrong text."""
+    # The whole section goes to the model as context, so its size is capped either way.
+    if len(section) > MAX_SECTION_CHARS:
+        raise InvalidInput("This section is too long for a suggestion. Split it first.")
+    if passage is None:
+        original = body_of(section)
+        if not original:
+            raise InvalidInput("This section is empty: write something first.")
+        return "section", original
     try:
-        if passage is None:
-            original, scope, limit = body_of(section), "section", MAX_SECTION_CHARS
-            if not original:
-                raise InvalidInput("This section is empty: write something first.")
-        else:
-            original = find_passage(section, passage.start, passage.end)
-            scope, limit = "passage", MAX_PASSAGE_CHARS
-            splice(section, original, original)  # it must be unambiguous
-    except SpliceError as error:
-        raise InvalidInput(str(error)) from error
-    if len(original) > limit:
-        raise InvalidInput(f"Select at most {limit} characters.")
-    return scope, original
+        splice(section, passage.text, passage.text)
+    except SpliceError:
+        raise InvalidInput(
+            "The selected text must appear exactly once in the saved section, below its "
+            "heading. Save, then select a longer passage."
+        ) from None
+    return "passage", passage.text
+
+
+def _lock_version(db: Session, user: SessionUser, version_id: uuid.UUID) -> None:
+    db.scalars(
+        select(DocumentVersion.id)
+        .where(DocumentVersion.id == version_id, DocumentVersion.org_id == user.org_id)
+        .with_for_update()
+    ).first()
 
 
 def _running(db: Session, user: SessionUser, version_id: uuid.UUID) -> bool:
@@ -179,31 +191,40 @@ def accept(db: Session, repos_dir: Path, user: SessionUser, suggestion_id: uuid.
     _require_own_draft(version, user)
 
     section = {s.key: s.source for s in version.sections}.get(row.section_key)
-    try:
-        new_section = splice(section or "", row.original, row.proposed or "")
-    except SpliceError:
+    if section is None or not _still_there(section, row.original, row.scope):
         row.state = "stale"
         db.commit()
         raise Conflict(
             "suggestion_stale: The text this suggestion rewrites has changed. Ask again."
-        ) from None
+        )
+    new_section = splice(section, row.original, row.proposed or "")
 
     files: dict[str, bytes | None] = {layout.section_path(row.section_key): new_section.encode()}
     files.update(_claims_change(db, repos_dir, user, row, new_section))
+    # Marked before apply_changes, which commits it in the same transaction as the edit
+    # event: the row is never "ready" after its commit exists. If apply_changes fails,
+    # nothing is committed and the request rolls the row back to "ready". The commit sha is
+    # only known afterwards, so it is saved in a second, small commit.
     row.state = "accepted"
     row.decided_by = user.id
     row.decided_at = datetime.now(UTC)
-    head = versions.apply_changes(  # commits the row together with the edit event
-        db,
-        repos_dir,
-        user,
-        row.version_id,
-        files=files,
-        order=None,
-        expected_head=version.head_sha or "",
-        message=f"suggestion accepted: {row.id}",
-        kind="suggestion",
-    )
+    try:
+        head = versions.apply_changes(
+            db,
+            repos_dir,
+            user,
+            row.version_id,
+            files=files,
+            order=None,
+            expected_head=version.head_sha or "",
+            message=f"suggestion accepted: {row.id}",
+            kind="suggestion",
+        )
+    except Exception:
+        # Nothing was committed: undo the "accepted" state so the proposal
+        # stays "ready" and the author can try again.
+        db.rollback()
+        raise
     row.commit_sha = head
     db.commit()
     logger.info("suggestion %s accepted: version %s, commit %s", row.id, row.version_id, head)
@@ -214,8 +235,10 @@ def reject(db: Session, user: SessionUser, suggestion_id: uuid.UUID) -> Suggesti
     """Writes nothing to the document (rule 9)."""
     _require_author_role(user)
     row = _own_row(db, user, suggestion_id)
-    if row.state not in _DECIDABLE:
-        raise Conflict(f"This suggestion is {row.state}.")
+    job = db.get(Job, row.job_id)
+    shown = _out(row, job).state  # a pending row whose Job failed is shown as failed
+    if shown not in _DECIDABLE:
+        raise Conflict(f"This suggestion is {shown}.")
     row.state = "rejected"
     row.decided_by = user.id
     row.decided_at = datetime.now(UTC)
@@ -232,17 +255,31 @@ def _claims_change(
     content = versions.content_of(db, repos_dir, user, row.version_id)
     name = f"claims/{row.section_key}.json"
     existing = git_store.read_files(content.path, content.sha).get(name)
-    kept = []
-    if existing is not None:
-        body = body_of(new_section)
-        kept = [c for c in json.loads(existing).get("claims", []) if c.get("sentence") in body]
-    new = row.claims or []
-    new_sentences = {c["sentence"] for c in new}
-    claims = [c for c in kept if c["sentence"] not in new_sentences] + new
+    claims = merged_claims(existing, row.claims or [], body_of(new_section))
     if claims:
         data = json.dumps({"claims": claims}, indent=2, ensure_ascii=False) + "\n"
         return {name: data.encode()}
     return {name: None} if existing is not None else {}
+
+
+def merged_claims(existing: bytes | None, new: list[dict], body: str) -> list[dict]:
+    """Earlier claims whose sentence is still in the body, then the proposal's claims (a
+    proposal's claim replaces an earlier one with the same sentence). A claims file that
+    can't be read counts as empty: its claims no longer match the text anyway."""
+    try:
+        earlier = json.loads(existing).get("claims", []) if existing is not None else []
+    except (ValueError, AttributeError):
+        earlier = []
+    new_sentences = {claim.get("sentence") for claim in new}
+    kept = [
+        claim
+        for claim in earlier
+        if isinstance(claim, dict)
+        and isinstance(claim.get("sentence"), str)
+        and claim["sentence"] in body
+        and claim["sentence"] not in new_sentences
+    ]
+    return kept + new
 
 
 # --- the Job (worker) --------------------------------------------------------------------
@@ -275,15 +312,10 @@ def run_suggest_job(db: Session, job: Job, user: SessionUser) -> dict:
 
 
 def _work_on(db: Session, user: SessionUser, version_id: uuid.UUID, rows: list[Suggestion]):
-    version = _load_draft(db, user, version_id)
-    sources = {section.key: section.source for section in version.sections}
-    work = []
-    for row in rows:
-        section = sources.get(row.section_key)
-        if section is None or not _still_there(section, row.original):
-            row.state = "stale"  # the author changed it while the Job waited
-            continue
-        work.append(_Work(row.id, row.section_key, section, row.original, row.instruction))
+    work = _mark_stale(_load_draft(db, user, version_id), rows)
+    if not work:  # nothing needs the model
+        db.commit()
+        return
 
     settings = config.get_settings()
     found = generation_sources.get_sources(settings)
@@ -314,6 +346,20 @@ def _work_on(db: Session, user: SessionUser, version_id: uuid.UUID, rows: list[S
     db.commit()
 
 
+def _mark_stale(version: VersionOut, rows: list[Suggestion]) -> list[_Work]:
+    """Rows whose text the author changed while the Job waited become `stale`; the rest
+    are returned as work."""
+    sources = {section.key: section.source for section in version.sections}
+    work = []
+    for row in rows:
+        section = sources.get(row.section_key)
+        if section is None or not _still_there(section, row.original, row.scope):
+            row.state = "stale"
+            continue
+        work.append(_Work(row.id, row.section_key, section, row.original, row.instruction))
+    return work
+
+
 def _load_draft(db: Session, user: SessionUser, version_id: uuid.UUID) -> VersionOut:
     try:
         version = versions.get_version(db, _repos_dir(), user, version_id)
@@ -326,7 +372,11 @@ def _load_draft(db: Session, user: SessionUser, version_id: uuid.UUID) -> Versio
     return version
 
 
-def _still_there(section: str, original: str) -> bool:
+def _still_there(section: str, original: str, scope: str) -> bool:
+    """A whole-section proposal needs the section exactly as it was; a passage proposal
+    needs its passage, unchanged and once, wherever the author edited around it."""
+    if scope == "section":
+        return body_of(section) == original
     try:
         splice(section, original, original)
     except SpliceError:
@@ -380,6 +430,13 @@ def _rewrite_all(
             )
         except (ModelTimeout, ModelRefused, ModelUnavailable) as error:
             return None, _MODEL_ERRORS[type(error)]
+        except generation_sources.SourceUnavailable:
+            raise  # every target would fail the same way: the Job fails (below)
+        except Exception as error:  # noqa: BLE001 - one target's failure stays its own
+            # The type only: a message may quote document text (rule 8). Retrying the
+            # Job would re-bill every other target's model calls.
+            logger.error("suggest target %s raised %s", item.row_id, type(error).__name__)
+            return None, "internal_error"
         return result, None
 
     try:

@@ -1,5 +1,6 @@
 """Suggestions through the API and the worker, on fakes (M10 plan phase 3)."""
 
+import json
 import uuid
 from pathlib import Path
 
@@ -8,12 +9,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.models import User
+from app.auth.models import Organization, Role, User
 from app.auth.session import load_session_user
+from app.documents import git_store
 from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.suggestions import service as suggestions
 from app.suggestions.models import Suggestion
+from app.versions import service as versions
 from quorum_engine.drafting.fake import SENTENCE
 from quorum_engine.llm import ModelTimeout
 
@@ -72,9 +75,7 @@ def source_of(draft: dict, key: str) -> str:
 
 
 def passage_target(draft: dict, passage: str = PASSAGE) -> dict:
-    key = key_of(draft, "Onboarding")
-    start = source_of(draft, key).index(passage)
-    return {"section_key": key, "passage": {"start": start, "end": start + len(passage)}}
+    return {"section_key": key_of(draft, "Onboarding"), "passage": {"text": passage}}
 
 
 def ask(client: TestClient, draft: dict, targets: list[dict], instruction="Be more formal."):
@@ -277,8 +278,10 @@ def test_a_moved_head_is_refused(client: TestClient, draft: dict):
     "target",
     [
         {"section_key": "s-00000000"},  # no such section
-        {"section_key": "KEY", "passage": {"start": 0, "end": 5}},  # the heading
-        {"section_key": "KEY", "passage": {"start": 30, "end": 20}},  # backwards
+        {"section_key": "KEY", "passage": {"text": "## Onboarding"}},  # the heading
+        {"section_key": "KEY", "passage": {"text": "Not in the section."}},
+        {"section_key": "KEY", "passage": {"text": "a"}},  # appears more than once
+        {"section_key": "KEY", "passage": {"text": ""}},
     ],
 )
 def test_bad_targets_are_refused(client: TestClient, draft: dict, target: dict):
@@ -337,3 +340,136 @@ def test_another_organization_gets_404(
     assert client.get(f"/versions/{draft['id']}/suggestions").status_code == 404
     assert client.post(f"/suggestions/{proposal['id']}/accept").status_code == 404
     assert client.post(f"/suggestions/{proposal['id']}/reject").status_code == 404
+
+
+# --- review fixes (2026-12-10) ----------------------------------------------------------
+
+
+def test_a_passage_after_an_emoji_is_found_by_its_text(
+    client: TestClient, db: Session, draft: dict
+):
+    # Browser positions count UTF-16 units: an emoji would shift them by one in Python.
+    key = key_of(draft, "Onboarding")
+    put_section(client, draft, key, "Onboarding", f"Welcome 🙂 aboard. {PASSAGE}")
+
+    [proposal] = ask_and_run(client, db, current(client, draft), [passage_target(draft)])
+
+    assert proposal["original"] == PASSAGE
+    assert proposal["state"] == "ready"
+
+
+def test_a_section_proposal_is_stale_once_anything_in_the_section_changed(
+    client: TestClient, db: Session, draft: dict
+):
+    key = key_of(draft, "Onboarding")
+    [proposal] = ask_and_run(client, db, draft, [{"section_key": key}])
+    put_section(client, current(client, draft), key, "Onboarding", ONBOARDING + " New line.")
+
+    response = client.post(f"/suggestions/{proposal['id']}/accept")
+
+    assert response.status_code == 409
+    assert "suggestion_stale" in response.text
+
+
+def test_accepting_twice_or_rejecting_after_accepting_is_refused(
+    client: TestClient, db: Session, draft: dict
+):
+    [proposal] = ask_and_run(client, db, draft, [passage_target(draft)])
+    assert client.post(f"/suggestions/{proposal['id']}/accept").status_code == 200
+
+    assert client.post(f"/suggestions/{proposal['id']}/accept").status_code == 409
+    assert client.post(f"/suggestions/{proposal['id']}/reject").status_code == 409
+    assert history(client, draft).count(f"suggestion accepted: {proposal['id']}") == 1
+
+
+def test_accepting_writes_the_proposals_claims(
+    client: TestClient, db: Session, draft: dict, repos_dir: Path, alpha_author: User
+):
+    [proposal] = ask_and_run(client, db, draft, [passage_target(draft)])
+
+    head = client.post(f"/suggestions/{proposal['id']}/accept").json()["head_sha"]
+
+    content = versions.content_of(
+        db, repos_dir, load_session_user(db, alpha_author.id), uuid.UUID(draft["id"])
+    )
+    claims = git_store.read_files(content.path, head)[f"claims/{key_of(draft, 'Onboarding')}.json"]
+    assert [c["sentence"] for c in json.loads(claims)["claims"]] == [SENTENCE]
+
+
+def test_a_failed_commit_leaves_the_proposal_ready(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    [proposal] = ask_and_run(client, db, draft, [passage_target(draft)])
+
+    def moved(*args, **kwargs):
+        raise git_store.StaleHead("moved")
+
+    monkeypatch.setattr(suggestions.versions, "apply_changes", moved)
+    assert client.post(f"/suggestions/{proposal['id']}/accept").status_code == 409
+
+    listed = client.get(f"/versions/{draft['id']}/suggestions").json()
+    assert listed[0]["state"] == "ready"
+
+
+def test_a_proposal_whose_whole_job_failed_can_be_rejected(
+    client: TestClient, db: Session, draft: dict, monkeypatch
+):
+    response = ask(client, draft, [passage_target(draft)])
+
+    def unavailable(*args, **kwargs):
+        raise jobs.JobError("memory_unavailable", retry=False)
+
+    monkeypatch.setattr(suggestions, "_work_on", unavailable)
+    jobs.run_one(db, HANDLERS)
+    [row] = client.get(f"/versions/{draft['id']}/suggestions").json()
+    assert (row["state"], row["failure_code"]) == ("failed", "memory_unavailable")
+
+    assert client.post(f"/suggestions/{row['id']}/reject").status_code == 200
+    assert response.status_code == 202
+
+
+def test_another_author_of_the_same_organization_cannot_decide(
+    client: TestClient, db: Session, draft: dict, alpha: Organization, login
+):
+    [proposal] = ask_and_run(client, db, draft, [passage_target(draft)])
+    other = User(org_id=alpha.id, email="omar@alpha.test", name="Omar", role=Role.AUTHOR)
+    db.add(other)
+    db.flush()
+    login(other)
+
+    assert client.post(f"/suggestions/{proposal['id']}/accept").status_code == 403
+    assert client.post(f"/suggestions/{proposal['id']}/reject").status_code == 403
+
+
+def test_a_very_long_section_is_refused(client: TestClient, draft: dict):
+    key = key_of(draft, "Onboarding")
+    long_text = " ".join(["We send laptops early."] * 1_000)  # about 23,000 characters
+    version = put_section(client, draft, key, "Onboarding", long_text + " Unique end.")
+
+    response = ask(client, version, [passage_target(version, "Unique end.")])
+
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("existing", "new", "body", "expected"),
+    [
+        (None, [], "Text.", []),
+        (None, [{"sentence": "A."}], "A.", [{"sentence": "A."}]),
+        # an earlier claim stays while its sentence is in the text
+        (b'{"claims": [{"sentence": "Old."}]}', [], "Old. A.", [{"sentence": "Old."}]),
+        (b'{"claims": [{"sentence": "Old."}]}', [], "Gone.", []),
+        # the proposal's claim replaces an earlier one with the same sentence
+        (
+            b'{"claims": [{"sentence": "A.", "state": "gap"}]}',
+            [{"sentence": "A.", "state": "supported"}],
+            "A.",
+            [{"sentence": "A.", "state": "supported"}],
+        ),
+        # a file that can't be read counts as empty
+        (b"not json", [], "Old.", []),
+        (b'{"claims": [{"no_sentence": 1}, "x"]}', [], "Old.", []),
+    ],
+)
+def test_merged_claims(existing, new, body, expected):
+    assert suggestions.merged_claims(existing, new, body) == expected

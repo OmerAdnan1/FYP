@@ -9,13 +9,14 @@ from app.jobs.schemas import JobOut
 from app.versions.schemas import SectionKey, Sha
 
 MAX_INSTRUCTION_CHARS = 1_000
+MAX_PASSAGE_CHARS = 4_000
 
 
 class PassageIn(BaseModel):
-    """The selected text, as positions in the section's source (`SectionOut.source`)."""
+    """The selected text, copied from the section's saved source (`SectionOut.source`). It
+    must appear there exactly once, below the heading."""
 
-    start: Annotated[int, Field(ge=0)]
-    end: Annotated[int, Field(ge=1)]
+    text: Annotated[str, StringConstraints(min_length=1, max_length=MAX_PASSAGE_CHARS)]
 
 
 class TargetIn(BaseModel):
@@ -30,8 +31,9 @@ class SuggestIn(BaseModel):
         str,
         StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_INSTRUCTION_CHARS),
     ]
-    head_sha: Sha  # the head the positions were taken at
-    targets: Annotated[list[TargetIn], Field(min_length=1)]
+    head_sha: Sha  # the head the author saw when choosing the targets
+    # A hard bound for parsing; the setting `suggestion_max_sections` is the real limit.
+    targets: Annotated[list[TargetIn], Field(min_length=1, max_length=100)]
 
 
 class SuggestOut(BaseModel):

@@ -3,15 +3,23 @@ import { describe, expect, it } from "vitest";
 import { claimSummary, problemMessage, targetsFor } from "./suggestions";
 
 describe("targetsFor", () => {
+  const source = "## T\n\nWe send laptops early.\n";
+
   it("sends the selected text of the open section", () => {
-    expect(targetsFor("selection", "s-1", { start: 4, end: 9 }, [])).toEqual([
-      { section_key: "s-1", passage: { start: 4, end: 9 } },
-    ]);
+    const start = source.indexOf("We send");
+    expect(
+      targetsFor("selection", "s-1", { start, end: start + 7 }, [], source),
+    ).toEqual([{ section_key: "s-1", passage: { text: "We send" } }]);
   });
 
   it("needs a selection with some text in it", () => {
-    expect(targetsFor("selection", "s-1", null, [])).toBeNull();
-    expect(targetsFor("selection", "s-1", { start: 4, end: 4 }, [])).toBeNull();
+    expect(targetsFor("selection", "s-1", null, [], source)).toBeNull();
+    expect(
+      targetsFor("selection", "s-1", { start: 4, end: 4 }, [], source),
+    ).toBeNull();
+    expect(
+      targetsFor("selection", "s-1", { start: 4, end: 6 }, [], source),
+    ).toBeNull(); // only blank lines
   });
 
   it("sends the open section without a passage", () => {
