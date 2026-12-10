@@ -46,6 +46,46 @@
       "Bash(gh pr merge:*)"
     ]
   },
+  "extraKnownMarketplaces": {
+    "mattpocock": {
+      "source": {
+        "source": "github",
+        "repo": "mattpocock/skills",
+        "ref": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e"
+      },
+      "autoUpdate": false
+    },
+    "gstack": {
+      "source": {
+        "source": "github",
+        "repo": "garrytan/gstack",
+        "ref": "beea6d41d9c3f5e0e3c0c3be8487d89be72acfaa"
+      },
+      "autoUpdate": false
+    },
+    "pstack-claude": {
+      "source": {
+        "source": "github",
+        "repo": "michael-denyer/pstack-claude",
+        "ref": "9f54600a9446925935fd23ce4454272769a2b9d2"
+      },
+      "autoUpdate": false
+    },
+    "karpathy-skills": {
+      "source": {
+        "source": "github",
+        "repo": "forrestchang/andrej-karpathy-skills",
+        "ref": "2c606141936f1eeef17fa3043a72095b4765b9c2"
+      },
+      "autoUpdate": false
+    }
+  },
+  "enabledPlugins": {
+    "mattpocock-skills@mattpocock": true,
+    "gstack@gstack": true,
+    "pstack@pstack-claude": true,
+    "andrej-karpathy-skills@karpathy-skills": true
+  },
   "hooks": {
     "SessionStart": [
       {

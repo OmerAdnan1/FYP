@@ -46,6 +46,44 @@ How the AI tooling in this repo is put together, how to use it from Claude Code 
 
 Hooks need Node.js (already required for `web/`). On Windows, Claude Code runs them in Git Bash.
 
+## Team skill packs (Claude Code plugins)
+
+Four outside skill packs are switched on for everyone in `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`). Each one is pinned to a commit that was read before it was added, and `autoUpdate` is off, so the packs only change through a PR that moves the pin.
+
+| Pack | Plugin | Pinned commit |
+|---|---|---|
+| Matt Pocock's skills ([mattpocock/skills](https://github.com/mattpocock/skills)) | `mattpocock-skills@mattpocock` | `de544d8` |
+| gstack by Garry Tan ([garrytan/gstack](https://github.com/garrytan/gstack)) | `gstack@gstack` | `beea6d4` |
+| pstack, Claude Code port of Lauren Tan's stack ([michael-denyer/pstack-claude](https://github.com/michael-denyer/pstack-claude)) | `pstack@pstack-claude` | `9f54600` |
+| Karpathy guidelines ([forrestchang/andrej-karpathy-skills](https://github.com/forrestchang/andrej-karpathy-skills)) | `andrej-karpathy-skills@karpathy-skills` | `2c60614` |
+
+**First time:** open the repo in Claude Code and accept the trust prompt. Claude Code then offers to add the marketplaces and install the plugins at the start of the session. Needs Claude Code v2.1.324 or later (pins by commit).
+
+**gstack needs one more step.** Its plugin is only an installer. The real skills are built on your machine: run `/gstack:gstack-setup` once. It clones gstack into `~/.claude/skills/gstack` and runs `./setup`, which needs [Bun](https://bun.sh) 1.4.2+ and, on Windows, Node.js and Git Bash. Until then the gstack skills are missing, and the rest still works.
+
+### Our workflow wins
+
+The packs are helpers inside the steps in `AGENTS.md`, not a second process. When a pack skill and this repo disagree, `AGENTS.md` and our skills win:
+
+- The plan of record is always `docs/plans/` (`make-plan`, then a person sets `Status: Approved`). Pack skills that write specs, tickets or design docs somewhere else (`to-spec`, `to-tickets`, gstack `office-hours`/`autoplan`) feed into that plan; they don't replace it.
+- Never merge, push to `main`/`dev`, force-push or skip hooks, whatever a skill says. The hooks and deny rules block these anyway.
+- No version bumps, CHANGELOG edits or co-author lines (gstack `ship` does the first two).
+- Don't run the setup skills that rewrite repo files: `setup-matt-pocock-skills` (rewrites `CLAUDE.md`/`AGENTS.md`, adds `docs/agents/`) and pstack's `setup-pstack` with a project-level sheet. Personal settings only.
+
+### Which skill at which step
+
+| Step (`AGENTS.md`) | Our skill | Pack skills that help |
+|---|---|---|
+| Think before planning | | `grill-with-docs` (Matt: interview that also updates glossary and ADRs), `office-hours` (gstack: is this worth building) |
+| Plan | `make-plan` | `architect` (pstack: types, signatures and module layout first), `plan-eng-review` (gstack: data flow, edge cases, tests), `domain-modeling` (Matt) |
+| Build | `implement-plan`, `tdd` | `karpathy-guidelines` (always on: think first, simplest code, surgical changes), `prototype` (Matt: throwaway spike for a design question) |
+| Debug | `fix-build` | `diagnosing-bugs` (Matt), `fix-ci` (pstack) |
+| Verify and review | `verify`, `self-review`, `code-reviewer` | `blast-radius` (pstack: what else this can break), `interrogate` (pstack: adversarial review), `review` (gstack), `qa` (gstack, for `web/`), `deslop` (pstack) |
+| PR | `open-pr` | `make-pr-easy-to-review` (pstack: PR description and reviewer guide) |
+| Hand off | `handoff` | |
+
+Not used here: gstack `ship`, `land-and-deploy`, `canary`, `setup-deploy` (they merge, deploy or bump versions); Matt's `to-tickets`/`triage` (we use GitHub Issues as they are).
+
 ## Using Codex
 - Codex reads `AGENTS.md` and `.agents/skills/` on its own. Trust the project when Codex asks, or it ignores project config.
 - Start a skill by name (for example "use the make-plan skill for #12"), or let Codex pick it from the description.
@@ -55,13 +93,13 @@ Hooks need Node.js (already required for `web/`). On Windows, Claude Code runs t
 
 ## Recommended add-ons (personal, not committed)
 
-Researched December 2026. Install them on your own machine if you want them. Keep them out of the repo so the team setup stays the same for everyone.
+Researched December 2026. Install them on your own machine if you want them. Keep them out of the repo so the team setup stays the same for everyone. The four team packs above are the exception, added through a whole-team PR.
 
 | Add-on | Verdict | Why |
 |---|---|---|
 | **Context7** (MCP) | **Use** (already in `.mcp.json`) | Current docs for FastAPI, Pydantic, SQLAlchemy, Next.js and others, so agents don't code against old APIs. Free tier works without a key |
 | **GitHub CLI `gh`** | **Use** | Issues, PRs and CI logs from the terminal. Cheaper on context than a GitHub MCP server, and both Claude and Codex can use it |
-| **Matt Pocock's skills** ([mattpocock/skills](https://github.com/mattpocock/skills)) | **Optional, pick a few** | Strong, language-agnostic engineering skills. Most worth adding: `grill-me` (deep design interview), `diagnosing-bugs` (phased debugging loop), `prototype` (throwaway spike to answer a design question). Claude: `/plugin install mattpocock-skills@claude-plugins-official`. **Don't run `/setup-matt-pocock-skills` in this repo**: it rewrites `CLAUDE.md`/`AGENTS.md` and adds `docs/agents/`, which duplicates our plans and context. Our `make-plan`, `tdd`, `handoff` and `self-review` already cover its spec, ticket, TDD and handoff flows |
+| **Matt Pocock's skills** ([mattpocock/skills](https://github.com/mattpocock/skills)) | **Team pack now** | Switched on for everyone; see "Team skill packs" above |
 | **Ponytail** ([DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)) | **Optional, try it** | Always-on "write only what the task needs" mode, plus `/ponytail-review`. Its core idea, the "ladder", is already in `AGENTS.md` under "Writing code". The big gains in its README are the author's own benchmark; an independent JetBrains test reported smaller ones (about 15% less code, 10% lower cost). It writes `shortcut:` comments into code, so check them in review. Claude: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail` |
 | **Superpowers** (obra/superpowers) | **Skip** | A complete brainstorm → plan → execute process of its own. It would compete with `docs/plans/` and confuse which plan is the record |
 | **Playwright** | **Use once `web/` exists** | Playwright Test for demo-flow tests (ADR-0003). For an agent clicking through the app, Playwright's agent CLI generally costs fewer tokens than the Playwright MCP server. Claude Code's built-in `webapp-testing` skill also works |
