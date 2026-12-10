@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     # Generate (M7): sections written at the same time, and passages given to each writer.
     generation_parallel_sections: PositiveInt = 4
     generation_evidence_per_section: PositiveInt = 8
+    # M10: the most sections one "whole document" suggestion may rewrite (cost cap).
+    suggestion_max_sections: PositiveInt = 20
 
 
 @lru_cache
