@@ -116,6 +116,25 @@ When it finishes, it should run `gstack-doctor` and report no problems.
 ### B3. Restart
 - [ ] `/exit`, then `claude --continue`. Type `/` and start typing `qa`. You should see gstack's `qa`.
 
+### B4. Keep only the gstack skills we use
+gstack's setup also installs planning, review and `gstack-ship` skills that our workflow doesn't use (`skill-workflow.md`), and a hook that repeats our own force-push and `rm -rf` guard.
+- [ ] In a **Git Bash** terminal:
+  ```bash
+  ~/.claude/skills/gstack/bin/gstack-config set destructive_guard off
+  mkdir -p ~/.gstack/unlinked-skills
+  cd ~/.claude/skills && mv autoplan gstack-ship office-hours plan-ceo-review plan-eng-review review ~/.gstack/unlinked-skills/
+  ```
+Left: `qa`, `careful`, `freeze`, `unfreeze`. Re-running gstack's `./setup` or `/gstack-upgrade` puts the others back; repeat this step after it.
+
+### B5. Remove duplicate plugins
+If `/plugin` shows any of these as installed, remove them (they repeat skills we already have):
+```
+/plugin uninstall mattpocock-skills@claude-plugins-official
+/plugin uninstall code-review@anthropic-plugin-directory
+/plugin uninstall code-simplifier@anthropic-plugin-directory
+```
+Then make sure the pinned Matt copy is installed: `/plugin install mattpocock-skills@mattpocock`.
+
 ---
 
 ## Part C: Get PR #25 merged (on GitHub)

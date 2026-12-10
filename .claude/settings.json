@@ -84,7 +84,9 @@
     "mattpocock-skills@mattpocock": true,
     "gstack@gstack": true,
     "pstack@pstack-claude": true,
-    "andrej-karpathy-skills@karpathy-skills": true
+    "andrej-karpathy-skills@karpathy-skills": true,
+    "supabase@anthropic-plugin-directory": true,
+    "frontend-design@anthropic-plugin-directory": true
   },
   "hooks": {
     "SessionStart": [

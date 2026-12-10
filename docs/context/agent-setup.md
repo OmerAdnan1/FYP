@@ -67,7 +67,7 @@ Four outside skill packs are switched on for everyone in `.claude/settings.json`
 
 Setup already done in the repo (by hand, following each pack's setup skill, so don't re-run them):
 - Matt's `setup-matt-pocock-skills`: `docs/agents/` (issue tracker, triage labels, domain docs pointed at `docs/context/glossary.md` and `docs/adr/`) and the "Agent skills" block in `CLAUDE.md`.
-- pstack's `setup-pstack`: project sheet `.claude/pstack-models.md` (panels cut to two models to save tokens; startup hook on), loaded from `CLAUDE.md`.
+- pstack's `setup-pstack`: project sheet `.claude/pstack-models.md` (panels cut to two models to save tokens; startup hook off so it does not start its own workflow), loaded from `CLAUDE.md`.
 
 ## Using Codex
 - Codex reads `AGENTS.md` and `.agents/skills/` on its own. Trust the project when Codex asks, or it ignores project config.
