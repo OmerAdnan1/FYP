@@ -54,15 +54,15 @@ def get_memory() -> Memory:
 
 
 def build_qdrant_memory(dense_model: str, reranker: str, *, url: str):
-    """Real Memory. Model names are FastEmbed names; reranker "none" turns reranking off."""
+    """Real Memory. dense_model is a FastEmbed name or "openai/<model>"; reranker "none" = off."""
     from qdrant_client import QdrantClient
 
-    from app.memory.models import FastEmbedBm25, FastEmbedDense, FastEmbedReranker
+    from app.memory.models import FastEmbedBm25, FastEmbedReranker, make_dense
     from app.memory.store import QdrantMemory
 
     return QdrantMemory(
         QdrantClient(url=url),
-        FastEmbedDense(dense_model),
+        make_dense(dense_model),
         FastEmbedBm25(),
         None if reranker == "none" else FastEmbedReranker(reranker),
     )

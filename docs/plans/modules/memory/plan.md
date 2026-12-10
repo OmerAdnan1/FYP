@@ -72,25 +72,28 @@ Everything else in the 7 Dec plan stands: data model, ingest flow, search flow, 
 ## 5. Contract (one team PR, before any code)
 
 ```python
-class Evidence(BaseModel):                      # contracts/evidence.py
-    passage_id: str                              # = Qdrant point id
+class Evidence(BaseModel):  # contracts/evidence.py
+    passage_id: str  # = Qdrant point id
     kind: Literal["document", "fact"]
     source_id: str
     source_title: str
-    version_id: str | None                       # None for a fact
+    version_id: str | None  # None for a fact
     version_number: int | None
     version_state: Literal["ready", "superseded"]
     page_start: int | None
     page_end: int | None
-    bbox: list[float] | None                     # [x0, y0, x1, y1] on page_start
-    quote: str                                   # empty when deleted
+    bbox: list[float] | None  # [x0, y0, x1, y1] on page_start
+    quote: str  # empty when deleted
     heading_path: list[str]
     doc_date: date | None
-    temporal: Literal["historical", "current"]   # report §4.1.3: document values are historical; facts are current
-    valid_from: date | None = None               # facts only
+    temporal: Literal[
+        "historical", "current"
+    ]  # report §4.1.3: document values are historical; facts are current
+    valid_from: date | None = None  # facts only
     valid_to: date | None = None
-    score: float | None = None                   # search only
+    score: float | None = None  # search only
     deleted: bool = False
+
 
 class Filters(BaseModel):
     source_ids: list[str] = []
@@ -98,11 +101,12 @@ class Filters(BaseModel):
     include_superseded: bool = False
     kinds: list[Literal["document", "fact"]] = ["document", "fact"]
 
+
 class PromotedFact(BaseModel):
-    statement: str                               # 1–1,000 chars
+    statement: str  # 1–1,000 chars
     origin: Literal["document_version", "meeting_outcome"]
     origin_id: str
-    origin_anchor: str | None                    # section key + span, or transcript line
+    origin_anchor: str | None  # section key + span, or transcript line
     valid_from: date
     valid_to: date | None = None
 ```
@@ -306,3 +310,5 @@ In CI, use a hash-based fake `Embedder` and run Qdrant as a service container. R
 - **State:** plan drafted; not approved; no GitHub Issue yet.
 - **Next:** answer section 11, open an Issue for phases 0 and 1, open the contract PR (shared with M6), then build the fake.
 - **Watch out:** merge PR #16 before #24, because they conflict in `api/app/export/quarto.py`. ADRs 0004–0009 are taken or reserved, so M4 uses 0010 and M6 uses 0011.
+
+- 2026-12-10: Optional OpenAI embeddings (`--dense openai/text-embedding-3-small`, or `MEMORY_DENSE_MODEL`), because the team has a key and the original KB used OpenAI. Free local bge stays the default; tests use hash models. Libraries: `openai` SDK (ADR-0003: official provider SDK with its own timeout/retries; considered raw httpx, rejected as more code). Qdrant now refuses to mix vector sizes in one collection and says to re-index.

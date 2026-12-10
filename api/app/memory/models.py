@@ -1,4 +1,4 @@
-"""Free local models for Memory, behind small interfaces so tests can swap them.
+"""Models for Memory (free local ones by default), behind small interfaces so tests can swap them.
 
 FastEmbed runs ONNX models on the CPU (no PyTorch, no GPU, no paid API). The first use
 downloads the model to the FastEmbed cache. Tests use the hash models below instead,
@@ -51,6 +51,37 @@ class FastEmbedDense:
     def query(self, text: str) -> list[float]:
         prefix = BGE_QUERY_PREFIX if "bge" in self.name.lower() else ""
         return next(iter(self._model.embed([prefix + text]))).tolist()
+
+
+class OpenAIDense:
+    """OpenAI embeddings (paid). The SDK reads OPENAI_API_KEY from the environment."""
+
+    def __init__(self, name: str) -> None:
+        from openai import OpenAI
+
+        self.name = name
+        self._model = name.removeprefix("openai/")
+        # Report rule 7: 60 s timeout, at most 2 retries.
+        self._client = OpenAI(timeout=60, max_retries=2)
+        self.size = len(self.query("size probe"))
+
+    def passages(self, texts: list[str]) -> list[list[float]]:
+        vectors: list[list[float]] = []
+        for start in range(0, len(texts), 100):  # keep each request small
+            batch = texts[start : start + 100]
+            response = self._client.embeddings.create(model=self._model, input=batch)
+            vectors.extend(item.embedding for item in response.data)
+        return vectors
+
+    def query(self, text: str) -> list[float]:
+        return self.passages([text])[0]
+
+
+def make_dense(name: str) -> DenseModel:
+    """ "openai/<model>" uses the OpenAI API; any other name is a free local FastEmbed model."""
+    if name.startswith("openai/"):
+        return OpenAIDense(name)
+    return FastEmbedDense(name)
 
 
 class FastEmbedBm25:

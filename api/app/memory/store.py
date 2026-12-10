@@ -76,7 +76,9 @@ class QdrantMemory:
     ) -> list[Evidence]:
         filters = filters or Filters()
         collection = _collection(org_id)
-        if not self.client.collection_exists(collection):
+        if self.client.collection_exists(collection):
+            self._check_dense_size(collection)
+        else:
             return []
         query = query[:500]
         condition = _search_filter(org_id, filters)
@@ -95,7 +97,9 @@ class QdrantMemory:
 
     def get(self, org_id: uuid.UUID, passage_id: str) -> Evidence | None:
         collection = _collection(org_id)
-        if not self.client.collection_exists(collection):
+        if self.client.collection_exists(collection):
+            self._check_dense_size(collection)
+        else:
             return None
         try:
             found = self.client.retrieve(collection, ids=[passage_id], with_payload=True)
@@ -125,7 +129,9 @@ class QdrantMemory:
 
     def _ensure_collection(self, org_id: uuid.UUID) -> str:
         collection = _collection(org_id)
-        if not self.client.collection_exists(collection):
+        if self.client.collection_exists(collection):
+            self._check_dense_size(collection)
+        else:
             self.client.create_collection(
                 collection,
                 vectors_config={
@@ -147,6 +153,15 @@ class QdrantMemory:
                     collection, field, models.PayloadSchemaType.KEYWORD
                 )
         return collection
+
+    def _check_dense_size(self, collection: str) -> None:
+        # Switching embedding models changes the vector size; Qdrant would reject every write.
+        stored = self.client.get_collection(collection).config.params.vectors[DENSE].size
+        if stored != self.dense.size:
+            raise ValueError(
+                f"{collection} holds {stored}-d vectors but {self.dense.name} makes "
+                f"{self.dense.size}-d ones. Delete the collection and index again."
+            )
 
     def _has_newer(self, org_id: uuid.UUID, source: SourceInfo) -> bool:
         newer = models.Filter(

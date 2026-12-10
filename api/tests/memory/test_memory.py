@@ -133,3 +133,14 @@ def test_only_memory_talks_to_qdrant() -> None:
             if any(name.startswith(("qdrant_client", "kb")) for name in names):
                 offenders.append(str(path))
     assert offenders == []
+
+
+def test_switching_embedding_size_on_an_existing_collection_fails_clearly(
+    tmp_path: Path,
+) -> None:
+    client = QdrantClient(":memory:")
+    _index(QdrantMemory(client, HashDense(), HashSparse()), _source("support-sla"), tmp_path)
+    smaller = HashDense()
+    smaller.size = 128
+    with pytest.raises(ValueError, match="Delete the collection"):
+        _index(QdrantMemory(client, smaller, HashSparse()), _source("support-sla"), tmp_path)

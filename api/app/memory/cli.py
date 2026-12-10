@@ -6,6 +6,7 @@ Run from `api/` (Qdrant server from `docker compose up -d`, or `--in-memory` for
     uv run python -m app.memory.cli search "What is our standard onboarding time?"
     uv run python -m app.memory.cli eval --in-memory --dense BAAI/bge-small-en-v1.5
     uv run python -m app.memory.cli eval --in-memory --dense hash   # offline pipeline check
+    uv run python -m app.memory.cli eval --in-memory --dense openai/text-embedding-3-small
 
 The first run downloads the models (bge-large is about 1.3 GB) to the FastEmbed cache.
 """
@@ -21,10 +22,10 @@ from qdrant_client import QdrantClient
 from app.config import get_settings
 from app.memory.models import (
     FastEmbedBm25,
-    FastEmbedDense,
     FastEmbedReranker,
     HashDense,
     HashSparse,
+    make_dense,
 )
 from app.memory.parse import parse_pdf
 from app.memory.seed import EVIDENCE_DIR, ORG_FOLDERS, load_sources, render_pdf
@@ -62,7 +63,7 @@ def build(args: argparse.Namespace) -> QdrantMemory:
     if args.dense == "hash":  # no model download: checks the pipeline, not search quality
         return QdrantMemory(client, HashDense(), HashSparse(), None, args.mode)
     reranker = None if args.reranker == "none" else FastEmbedReranker(args.reranker)
-    return QdrantMemory(client, FastEmbedDense(args.dense), FastEmbedBm25(), reranker, args.mode)
+    return QdrantMemory(client, make_dense(args.dense), FastEmbedBm25(), reranker, args.mode)
 
 
 def index_seed(memory: QdrantMemory) -> None:
