@@ -683,6 +683,10 @@ export const DEMO_CHECKLIST: ChecklistItem[] = [
     text: "Monthly uptime figure",
     note: "Two sources disagree (99.9% and 99.5%). Pick one or leave it for the draft",
     status: "Conflict",
+    choices: [
+      "99.9% (Case study: Gamma Logistics, page 2)",
+      "99.5% (Alpha support SLA, page 2)",
+    ],
   },
   {
     requirementId: "r-demo-iso",

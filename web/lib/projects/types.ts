@@ -162,6 +162,8 @@ export type ChecklistItem = {
   /** Where the evidence came from, or what to decide. */
   note: string;
   status: EvidenceStatus;
+  /** For a Conflict: the values the sources give. Only a person picks one (rule 9). */
+  choices?: string[];
 };
 
 /** A value only a person can give (rule 4). Always starts empty. */

@@ -70,7 +70,7 @@ Done when:
 | `web/app/projects/[projectId]/template/{page,template-step,type-picker,look-picker,outline-panel}.tsx` | new | p4 |
 | `web/app/projects/[projectId]/requirements/{page,requirements-step,requirement-group,requirement-row,requirement-actions,rfp-clause-panel,add-requirement-form,original-list,requirement-notices}.tsx` | new | p5 |
 | `web/app/projects/[projectId]/evidence/{page,evidence-step,evidence-summary,evidence-table,sources-card}.tsx`, `web/lib/projects/evidence.ts` + test | new | p6 |
-| `web/app/projects/[projectId]/checklist/{page,must-include-list,inputs-card}.tsx` | new | p7 |
+| `web/app/projects/[projectId]/checklist/{page,checklist-step,must-include-list,inputs-card}.tsx`, `web/lib/projects/checklist.ts` + test | new | p7 |
 | `web/app/documents/versions/[versionId]/{version-editor,editor-layout,right-tabs,section-list,…}.tsx` | changed / new | p8 relayout, no logic change |
 | `web/app/page.tsx`, `web/app/documents/page.tsx` | changed | redirect to `/projects` (keep the create form reachable from "New project" until the Brief has a backend) |
 | `web/e2e/guided-flow.e2e.ts` | new | demo walk-through |
@@ -105,7 +105,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - [x] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields and file checks (`brief.test.ts`); the next step after the template, look labels and allowed looks (`templates.test.ts`))
 - [x] 7. `requirements.ts` (edit, split, merge, not applicable, move, keep-original) and Requirements p5 (test: Vitest for each action, plus add, rename group, keep as is, grouping, summary and the footer hint)
 - [x] 8. Evidence p6 (test: Vitest for the summary counts from rows; state labels are the exact names; source counts; `demo-data.test.ts` checks every drafted requirement has a row and the counts match the overview)
-- [ ] 9. Checklist p7 (test: Vitest for "N open items will show in the draft"; inputs start empty)
+- [x] 9. Checklist p7 (test: Vitest for "N open items will show in the draft"; inputs start empty; a Gap is never resolved; a Conflict needs one of the sources' values; given values need a source note)
 - [ ] 10. Draft editor relayout p8: three columns, right tabs, top bar, stepper (test: existing `generate-flow`, `review-flow`, `suggest-flow` e2e still pass)
 - [ ] 11. Redirects from `/` and `/documents`, `guided-flow.e2e.ts`, codemap and glossary (test: the new e2e)
 
@@ -137,9 +137,10 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · Brief: the RFP file is optional (a proposal has none) and only its name and size are read; Continue goes to the demo Beta tender's Template step, since nothing is saved. With demo data off, the Brief page points to the documents form instead. Why: no projects backend; rule 6.
 - 2026-12-10 · Requirements: a person can also add a requirement ("Added N", no RFP source, so `Requirement.source` is nullable), undo "Not applicable" ("It applies after all"), and merge only within the same group. Merged clauses read "4.2(a) + 4.2(b)". "Show original" lists the first extraction read-only. Why: each correction needs a way back, and a merge across groups would silently move one requirement.
 - 2026-12-10 · Evidence: the demo has a row for all 15 drafted requirements (it had 7), so its counts match the overview's coverage; a test keeps them in step. Each source's use count is computed from the rows instead of stored. The summary has five figures (Supported, Partial, Conflict, Gap, Missing input), not the mockup's four, since rule 4's inputs are their own state. Rows needing a person come first; "Show all" shows the rest. Why: one set of numbers across screens; exact state names.
+- 2026-12-10 · Checklist: a Gap has no tick box (it can't be confirmed away, rule 3); a Conflict is a choice between the sources' values or "Leave it for the draft" (`ChecklistItem.choices`), never decided by Quorum (rule 9); one source note covers all given values and is required once any is given (rule 4). Open items = unconfirmed items + empty inputs. "Build the draft" goes to the project's overview, since nothing is generated on demo data. No "Show the other 21": the demo checklist has 6 items.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** tasks 1–8 done; 1–7 committed, 8 (Evidence at `/projects/[id]/evidence`) not yet. `projects-list.e2e.ts` and `project-overview.e2e.ts` have never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list project-overview`.
-- **Next steps:** run the two new e2e tests; then task 9, the Checklist step (p7). The checklist link 404s until then.
+- **State:** tasks 1–9 done; 1–8 committed, 9 (Checklist at `/projects/[id]/checklist`) not yet. Every guided step before the draft now has a screen. `projects-list.e2e.ts` and `project-overview.e2e.ts` have never run: start PostgreSQL (`docker compose up -d`), seed users, then `cd web && npx playwright test projects-list project-overview`.
+- **Next steps:** run the two new e2e tests; then task 10, the Draft editor relayout (p8). Its existing e2e tests (`generate-flow`, `review-flow`, `suggest-flow`) must keep passing, so it needs the database to verify.
 - **Watch out for:** `listProjects` makes 2–3 API calls per document (version, coverage, comments when returned); fine for the demo, a list route with these fields is the later fix. Rule 3 labels and rule 4 values differ from the mockups on purpose.
