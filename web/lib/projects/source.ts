@@ -178,7 +178,7 @@ async function loadProject(
     documentType,
     counterpart: "",
     deadline: null,
-    look: document.template_ref.replace("@", " "),
+    templateRef: document.template_ref,
     stage: stageFromVersionState(state),
     // The API doesn't record exports yet, so a real project is never shown as finished.
     finished: false,

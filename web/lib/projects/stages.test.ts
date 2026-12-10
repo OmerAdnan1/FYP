@@ -22,7 +22,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
     documentType: "tender_response",
     counterpart: "Beta",
     deadline: null,
-    look: "Alpha v1",
+    templateRef: "alpha-tender@v1",
     stage: "Draft",
     finished: false,
     version: { number: 2, state: "draft" },

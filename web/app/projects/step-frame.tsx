@@ -24,6 +24,7 @@ export function StepFrame({
   project,
   stage,
   backHref,
+  backLabel = "Back",
   hint,
   action,
   children,
@@ -32,6 +33,8 @@ export function StepFrame({
   project: Project | null;
   stage: Stage;
   backHref: string;
+  /** "Back" by default; the first step says "Cancel". */
+  backLabel?: string;
   /** Short text next to the main action, e.g. "Reading the RFP takes about a minute." */
   hint?: string;
   /** The step's main button or link. */
@@ -67,7 +70,7 @@ export function StepFrame({
       <footer className="sticky bottom-0 border-t border-gray-200 bg-white px-6 py-4">
         <div className="mx-auto flex max-w-5xl items-center gap-4">
           <Link href={backHref} className={buttonClassName("secondary")}>
-            Back
+            {backLabel}
           </Link>
           <div className="ml-auto flex items-center gap-4">
             {hint && <p className="text-sm text-gray-600">{hint}</p>}

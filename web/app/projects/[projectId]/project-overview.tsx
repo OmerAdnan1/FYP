@@ -9,6 +9,7 @@ import { DemoNotice } from "@/components/ui/demo-notice";
 import { Stepper } from "@/components/ui/stepper";
 import { formatDeadline, overviewStats } from "@/lib/projects/format";
 import { progressIndex, stageLabel } from "@/lib/projects/stages";
+import { lookLabel } from "@/lib/projects/templates";
 import { DOCUMENT_TYPE_LABELS, type Project } from "@/lib/projects/types";
 
 import { LoadMessage } from "../load-message";
@@ -49,7 +50,7 @@ export function ProjectOverview({
 function Overview({ project, demo }: { project: Project; demo: boolean }) {
   const details = [
     DOCUMENT_TYPE_LABELS[project.documentType],
-    `${project.look} look`,
+    `${lookLabel(project.templateRef)} look`,
     project.deadline &&
       `${project.counterpart}'s deadline ${formatDeadline(project.deadline)}`,
   ].filter(Boolean);

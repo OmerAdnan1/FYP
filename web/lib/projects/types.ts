@@ -63,8 +63,8 @@ export type Project = {
   counterpart: string;
   /** ISO date-time of the counterpart's deadline, if known. */
   deadline: string | null;
-  /** Template look, e.g. "Alpha v1". */
-  look: string;
+  /** The template (the look), e.g. "alpha-tender@v1". */
+  templateRef: string;
   stage: Stage;
   /** True once the approved version is exported: every stage is done. */
   finished: boolean;
