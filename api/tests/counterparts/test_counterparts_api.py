@@ -63,13 +63,17 @@ def test_seed_is_safe_to_run_twice(db: Session) -> None:
     counterpart_seed.seed(db)
     counterpart_seed.seed(db)
 
-    names = db.scalars(
-        select(Counterpart.name).where(Counterpart.org_id == auth_seed.ALPHA_ID)
+    # Only the seeded rows are checked: the database may also hold counterparts people added.
+    seeded_ids = [counterpart_id for counterpart_id, _, _ in counterpart_seed.COUNTERPARTS]
+    seeded = db.execute(
+        select(Counterpart.org_id, Counterpart.name).where(Counterpart.id.in_(seeded_ids))
     ).all()
-    assert names == ["Beta Manufacturing"]
-    total = db.scalar(
+    assert sorted(seeded) == sorted(
+        [(auth_seed.ALPHA_ID, "Beta Manufacturing"), (auth_seed.BETA_ID, "Alpha Systems")]
+    )
+    same_name = db.scalar(
         select(func.count())
         .select_from(Counterpart)
-        .where(Counterpart.org_id.in_([auth_seed.ALPHA_ID, auth_seed.BETA_ID]))
+        .where(Counterpart.org_id == auth_seed.ALPHA_ID, Counterpart.name == "Beta Manufacturing")
     )
-    assert total == 2
+    assert same_name == 1

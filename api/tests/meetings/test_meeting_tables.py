@@ -115,8 +115,23 @@ def test_deleting_a_meeting_deletes_its_transcript(
     _version_with_segment(db, meeting, alpha_author)
     db.flush()
 
+    version_ids = db.scalars(
+        select(TranscriptVersion.id).where(TranscriptVersion.meeting_id == meeting.id)
+    ).all()
+    assert len(version_ids) == 1
+
     db.delete(meeting)
     db.flush()
 
-    assert db.scalar(select(func.count()).select_from(TranscriptVersion)) == 0
-    assert db.scalar(select(func.count()).select_from(TranscriptSegment)) == 0
+    # Only this meeting's rows: the database may also hold other meetings.
+    versions_left = db.scalar(
+        select(func.count())
+        .select_from(TranscriptVersion)
+        .where(TranscriptVersion.id.in_(version_ids))
+    )
+    segments_left = db.scalar(
+        select(func.count())
+        .select_from(TranscriptSegment)
+        .where(TranscriptSegment.transcript_version_id.in_(version_ids))
+    )
+    assert (versions_left, segments_left) == (0, 0)

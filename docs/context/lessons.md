@@ -8,6 +8,8 @@ When the same lesson shows up twice, move it into `AGENTS.md` in a PR and delete
 - YYYY-MM-DD · <rule to follow>. Why: <what went wrong or what is non-obvious>.
 -->
 
+- 2026-12-11 · Give made-up keys in tests an obviously fake, low-randomness value such as `"test-key-not-real"`. Why: gitleaks in pre-commit flagged `"ff-key-must-never-be-logged-7f3a"` as a real secret and blocked the commit; don't silence it with `gitleaks:allow`.
+- 2026-12-11 · Regenerate `web/lib/api-types.ts` without a running API: dump `app.openapi()` to a JSON file (with `DEV_LOGIN=true` set for that command), run `npx openapi-typescript <file> -o lib/api-types.ts`, then `npx prettier --write lib/api-types.ts`. Why: the API needs `.env` and a database to start, and the committed file is prettier-formatted, so skipping prettier gives a 3,000-line diff.
 - 2026-12-10 · After writing a test first, run `uv run ruff check --fix <test file>` once the module it imports exists. Why: the format hook sorts the test's imports while the module is still missing, files it with the third-party imports, and `ruff check` then fails on the import order.
 - 2026-12-09 · Use Quarto's bundled Pandoc, never a system one (`find_pandoc` order: configured, Quarto's, PATH). Why: a system Pandoc 3.1.3 on PATH made the format check reject valid documents that Quarto renders (ADR-0006).
 - 2026-12-07 · Add an import in the same edit as its first use (or after it). Why: the format hook runs `ruff --fix` after every edit and deletes an import that isn't used yet.

@@ -140,8 +140,8 @@ None new.
 - [x] 11. `GET /meetings` and `GET /meetings/{id}` (tests: `test_list_shows_counterpart_and_state`, `test_get_meeting_cross_org_returns_404`, `test_beta_cannot_see_alpha_meeting`).
 - [x] 12. Logs and Job results carry no transcript text, titles or key (test: `test_import_logs_and_result_contain_no_transcript_text`).
 - [x] 13. Web: `/meetings` page with Sync now and import (polling the Job), upload, add counterpart, and their states (test: Vitest for the list's loading/empty/error states and the import flow).
-- [ ] 14. Real check: record one scripted Alpha/Beta test call, sync and import it, compare speakers and times by hand, and save its transcript as a test fixture (after checking it holds only synthetic content).
-- [ ] 15. Docs: codemap, glossary, `.env.example` (by hand), module plan.
+- [ ] 14. *(Deferred, see Changes during build.)* Real check: record one scripted Alpha/Beta test call, sync and import it, compare speakers and times by hand, and save its transcript as a test fixture (after checking it holds only synthetic content).
+- [x] 15. Docs: codemap, glossary, `.env.example` (by hand), module plan.
 
 ## Test plan
 - **Automated:**
@@ -185,11 +185,12 @@ None new.
 - 2026-12-10 · Task 13 adds a page for one meeting (`/meetings/[id]`: header, participants, transcript, Fireflies notes labelled "reference only"), agreed with the owner: the manual check in task 14 compares speakers and times on screen, and later phases build on this page. It uses `GET /meetings/{id}` from task 11.
 - 2026-12-10 · Task 13 tests with Vitest on functions in `web/lib/meetings.ts` (import flow, upload answer, labels, times), as `lib/jobs.test.ts` does, not component tests: Testing Library isn't installed, and setting it up changes shared web tooling, so it is suggested to the team as its own PR. The pages are checked with `npm run build` and by hand in the browser.
 - 2026-12-10 · The Meetings pages are styled in this PR (the team asked for it): a clean B2B look (light grey page, white cards, indigo accent, state badges that always show their name in text). Meetings pages only: the app-wide layout and the Documents screens are unchanged, so the small styling pieces live in `web/app/meetings/ui.tsx`, not `components/ui`. Moving them to shared components is for whoever styles the rest of the app.
+- 2026-12-11 · Task 14 (live check with a real scripted Fireflies call) is deferred, agreed with the owner: no test call has been recorded yet. Phase 1 was checked by hand on all screens with the fake Fireflies client (task 13); the real client is covered by tests against a fake server. Run task 14 once a test call exists.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–13 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`, upload parser and `POST /meetings/upload` with same-call detection `0009`, `GET /meetings` and `GET /meetings/{id}`, no-private-data-in-logs tests, web `/meetings` and `/meetings/[meetingId]` pages).
-- **Next steps:** check the pages by hand in the browser (API, worker and web running), then task 14 (real scripted Fireflies call, compare speakers and times on `/meetings/[meetingId]`).
+- **State:** tasks 1–13 and 15 done; task 14 deferred (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`, upload parser and `POST /meetings/upload` with same-call detection `0009`, `GET /meetings` and `GET /meetings/{id}`, no-private-data-in-logs tests, web `/meetings` and `/meetings/[meetingId]` pages).
+- **Next steps:** run `verify` and `self-review`, then `open-pr`. Task 14 (real scripted Fireflies call, compare speakers and times on `/meetings/[meetingId]`) once a test call is recorded.
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.

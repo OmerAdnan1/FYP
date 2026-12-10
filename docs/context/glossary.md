@@ -19,4 +19,11 @@ Domain terms, as the report and the code use them. Add a term when an Issue, the
 | Suggestion | A proposed change the system offers. Only a person accepts it. |
 | Job | A row in the PostgreSQL Job table for long work, polled by a worker. Max 3 attempts. |
 | Alpha / Beta | The synthetic demo organizations in `seed/`. The only data allowed. |
+| Counterpart | The other company a meeting is with (e.g. Alpha's counterpart "Beta Manufacturing"). Every meeting has one (FR-11); the user picks it on Import or Upload. Shared table `counterparts`, unique name per organization. |
+| Common transcript | `CommonTranscript` in `contracts`: title, date, participants and segments. Fireflies and uploads are both converted into it, and only it is saved. |
+| Segment | One speaker turn of a transcript: speaker label, start and end in milliseconds, text. |
+| Transcript version | One saved version of a meeting's transcript. Never changed: a correction (Phase 2) adds a new version. Imports create version 1. |
+| Reference notes | Fireflies' own overview and action items. Shown as "Fireflies notes (reference only)"; never outcomes or evidence. |
+| Sync now | Lists the recent Fireflies meetings (up to 50) the organization hasn't imported yet. Saves nothing; each meeting is then imported with "Import". |
+| Same-call detection | A meeting's `content_hash` is a SHA-256 of its spoken words only. A new meeting with the same words as one the organization already has is "already in Quorum", whichever source it came from. |
 | `USE_FAKES` | Setting that replaces Memory and the checker with stubs, so no paid model calls are made. |
