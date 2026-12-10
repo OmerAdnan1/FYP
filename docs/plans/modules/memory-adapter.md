@@ -331,7 +331,7 @@ Route: `GET /memory/documents?q=`. The backend gets the matching protocol method
 
 _Updated 2026-12-11 by Claude Code._
 
-- **State:** phases 1 to 4 done and committed on `feat/m4-memory-lite` (`8d02750` plus the review-fix commit). `verify` was READY before the review fixes: 451 pytest, web lint/format/typecheck/build and 28 Vitest tests. After the fixes, 37 memory tests pass. Phase 0's contract PR #29 is open as a draft, waiting on team review.
-- **Next steps:** 1) The team reviews and merges #29. Then switch `app/memory_adapter/schemas.py` to import `Evidence`, `EvidenceQuery` and `NewFact` from `quorum_contracts.evidence` (keep `Capabilities` local). 2) Open this branch's PR (draft into `dev`). 3) Phases 5 to 8 are out of this slice's scope: they need a new plan session.
-- **Watch out for:** `MEMORY_BACKEND=lite` works only with `USE_FAKES=false`. A timed-out backend call keeps its worker thread until the client's own timeout fires (4 workers). Keep the plan copy in #29 the same as this one. Run pre-commit's branch-ref check separately from pytest, because it stashes uncommitted changes.
+- **State:** phases 0 to 4 built, reviewed and pushed. PR #29 (contract, phase 0) and PR #30 (adapter, phases 1 to 4) are drafts. CI passes on both, and both wait on team review. `dev` was merged into this branch on 2026-12-11 (`422d4e1`): `config.py` kept both sides and `uv.lock` was regenerated.
+- **Next steps:** 1) The team reviews and merges #29. 2) Then swap `app/memory_adapter/schemas.py` to import `Evidence`, `EvidenceQuery` and `NewFact` from `quorum_contracts.evidence` (keep `Capabilities` local). 3) When both merge: Status Done, and tick #27's "Done when" boxes. 4) Phases 5 to 8 need their own planning session.
+- **Watch out for:** a local database at migration `0006` makes 38 M10 tests fail (`UndefinedTable: suggestions`). Run `alembic upgrade head` only with the owner's yes, since it may be the shared Supabase database; CI is unaffected. Keep this plan identical on `feat/27-evidence-contract` until #29 merges. `MEMORY_BACKEND=lite` needs `USE_FAKES=false`. A PR that conflicts with `dev` gets no CI.
 - **Uncommitted:** nothing.
