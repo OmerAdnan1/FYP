@@ -46,3 +46,27 @@ def test_real_calls_without_a_key_are_refused():
 
 def test_the_key_is_not_shown_in_the_settings_repr():
     assert "puter-token" not in repr(settings(llm_api_key="puter-token"))
+
+
+# --- local testing before M4/M5: the real model with fake Memory and checker ------------
+
+
+def test_use_real_model_calls_puter_even_with_fakes_on():
+    llm = build_llm(settings(use_fakes=True, use_real_model=True, llm_api_key="puter-token"))
+
+    assert isinstance(llm, OpenAICompatibleLLM)
+
+
+def test_use_real_model_still_needs_a_key():
+    with pytest.raises(LlmNotConfigured):
+        build_llm(settings(use_fakes=True, use_real_model=True))
+
+
+def test_the_real_model_is_off_by_default():
+    assert settings().use_real_model is False
+
+
+def test_tests_never_use_the_real_model_whatever_the_env_says():
+    from app.config import get_settings
+
+    assert get_settings().use_real_model is False

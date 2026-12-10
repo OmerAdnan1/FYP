@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://quorum:quorum@localhost:5432/quorum"
     qdrant_url: str = "http://localhost:6333"
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
+    # Local testing only, while Memory (M4) and the claim checker (M5) are not built: with
+    # use_fakes on, still send model calls to the real model (llm_*). Each call is billed.
+    use_real_model: bool = False
     web_origin: str = "http://localhost:3000"  # the only origin allowed by CORS
     # Dev login: pick a seeded user with no password. Local development and the demo only.
     dev_login: bool = False
