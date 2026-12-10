@@ -6,7 +6,7 @@ Optional fields stay `None` when a Memory backend can't fill them (for example n
 """
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -37,7 +37,10 @@ class Evidence(BaseModel):
 class EvidenceQuery(BaseModel):
     text: str = Field(min_length=1)
     top_k: int = Field(default=8, ge=1, le=20)
-    source_ids: list[str] = []
+    # Bounded like the evidence lookup: at most 100 ids of 1 to 256 characters.
+    source_ids: list[Annotated[str, Field(min_length=1, max_length=256)]] = Field(
+        default_factory=list, max_length=100
+    )
     include_superseded: bool = False
     kinds: list[Literal["document", "fact"]] = ["document", "fact"]
 

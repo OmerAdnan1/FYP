@@ -55,3 +55,9 @@ def test_a_document_passage_without_page_has_no_bbox_or_dates() -> None:
         None,
         None,
     )
+
+
+@pytest.mark.parametrize("source_ids", [["x"] * 101, [""], ["x" * 257]])
+def test_source_filters_are_bounded(source_ids: list[str]) -> None:
+    with pytest.raises(ValidationError):
+        EvidenceQuery(text="onboarding", source_ids=source_ids)

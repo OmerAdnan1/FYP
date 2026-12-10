@@ -1,6 +1,6 @@
 # M4 Memory adapter: plan (adapter only)
 
-- **Status:** Approved
+- **Status:** In progress
 - **Written:** 2026-12-10 (second version, adapter only; Omer's decisions in section 9 folded in). A person sets Approved; the team approves the contract part.
 - **Issue:** #27
 - **Module:** M4 Memory adapter (contract.md §8 M4; build guide card M4). **Jira:** KAN-5 (subtasks KAN-27 to KAN-31, KAN-37 to KAN-40).
@@ -323,9 +323,15 @@ Route: `GET /memory/documents?q=`. The backend gets the matching protocol method
 
 ## Changes during build
 
-- (none yet)
+- 2026-12-11 · Review of phases 1 to 4 (Matt's `code-review`, standards and spec). Fixed: a changed PDF for an existing version raises `Conflict` (409), not `ValueError`; the `page.png` id is limited to 256 characters; lite's internal `Evidence` renamed `PassageHit`; the conformance suite now runs isolation (including page images), empty org, newest-version-only and truthful `bbox` on both backends, and lite re-indexing keeps ids; the import check also scans `engine/`. The `source_ids` limits (at most 100 ids of 1 to 256 characters) were added to the contract in #29 so the local copy matches it. Left as they are on purpose: the adapter filters kind, state and source again after the backend (A6); `USE_FAKES=true` wins over `MEMORY_BACKEND` (commented in `config.py`).
+- 2026-12-11 · Codex review fixes. Lite reserves an immutable citation PDF before publishing its passages. Identical retries insert missing passage ids and keep already searchable ones. Changed bytes need a new source version.
+- 2026-12-10 · Phase 0: the contract PR (#29, `feat/27-evidence-contract`) carries a copy of this plan, because the Plan check needs the plan file on the PR's own branch. Keep the two copies the same until #29 merges.
 
 ## Handoff
 
-- **State:** plan written, not approved. Branch `feat/m4-memory-lite` has Memory Lite (to become `backends/lite/`) and `FakeMemory` (to become `backends/fake.py`); `dev` merged in on 2026-12-10.
-- **Next:** a person sets `Status: Approved`, then build phases 0 to 4 and stop.
+_Updated 2026-12-11 by Claude Code._
+
+- **State:** phases 1 to 4 done and committed on `feat/m4-memory-lite` (`8d02750` plus the review-fix commit). `verify` was READY before the review fixes: 451 pytest, web lint/format/typecheck/build and 28 Vitest tests. After the fixes, 37 memory tests pass. Phase 0's contract PR #29 is open as a draft, waiting on team review.
+- **Next steps:** 1) The team reviews and merges #29. Then switch `app/memory_adapter/schemas.py` to import `Evidence`, `EvidenceQuery` and `NewFact` from `quorum_contracts.evidence` (keep `Capabilities` local). 2) Open this branch's PR (draft into `dev`). 3) Phases 5 to 8 are out of this slice's scope: they need a new plan session.
+- **Watch out for:** `MEMORY_BACKEND=lite` works only with `USE_FAKES=false`. A timed-out backend call keeps its worker thread until the client's own timeout fires (4 workers). Keep the plan copy in #29 the same as this one. Run pre-commit's branch-ref check separately from pytest, because it stashes uncommitted changes.
+- **Uncommitted:** nothing.
