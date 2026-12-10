@@ -235,6 +235,13 @@ describe("resumeProject", () => {
     );
   });
 
+  it("treats an unknown time as the oldest", () => {
+    const unknown = makeProject({ id: "unknown", updatedAt: null });
+    const known = makeProject({ id: "known" });
+    expect(resumeProject([unknown, known])?.id).toBe("known");
+    expect(resumeProject([unknown])?.id).toBe("unknown");
+  });
+
   it("is null when nothing waits on me", () => {
     expect(resumeProject([makeProject({ ownedByMe: false })])).toBeNull();
   });

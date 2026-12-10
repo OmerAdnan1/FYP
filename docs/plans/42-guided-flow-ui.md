@@ -95,7 +95,7 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 ## Tasks
 - [x] 1. Tokens, font and `components/ui` (Button, Badge, Card, Stepper, StageBar, AppHeader) (test: Vitest for step statuses, claim badge labels, initials; build passes)
 - [x] 2. `lib/projects` types, demo fixtures and `stages.ts` (test: stage from version state, stage-bar segments, filters, next-step sentence; `demo-data.test.ts` checks the fixtures' references)
-- [ ] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
+- [x] 3. `source.ts`: real documents + coverage mapped to projects, demo merge behind the flag (test: mapping with fake `api`; demo off shows no fixtures)
 - [ ] 4. Projects list page p1 (test: Playwright opens `/projects` and sees a real document and the resume card)
 - [ ] 5. Project overview p2 and shared step layout with stepper and footer (test: Playwright opens a real project and sees the versions timeline)
 - [ ] 6. Brief p3 and Template p4 on demo data (test: Vitest for the form's required fields; continue goes to the next step)
@@ -122,9 +122,11 @@ None new. `next/font/google` is part of Next.js. Considered shadcn/ui (ADR-0003 
 - 2026-12-10 · Task 1 tests cover the components' logic as pure functions (`steps.ts`, `badge-tones.ts`, `initials.ts`), not rendered components. Why: `web/` has no Testing Library or jsdom, and adding them is a new dependency the plan doesn't list.
 - 2026-12-10 · A returned version maps to stage Draft, not Review. Why: the mockup's stage bar for "Returned · v1" stops at Draft, and the author edits it into a new version there.
 - 2026-12-10 · The demo Beta tender follows `seed/requirements/beta-rfp-2026-21.json` (managed IT support) and the fake sources' titles, not the mockup's "customer support platform". Why: the demo screens and real generation then tell one story. Clause numbers, the split, the unclear item and the not-drafted rows are added in the mockup's pattern.
+- 2026-12-10 · A real project's open items: inputs come from the latest version (shortcodes with no supplied value); conflicts and gaps come from coverage **only when it was generated for that same version**; a returned version's reviewer and comment count come from its open comments. `updatedAt` and history dates are null, because the API doesn't return them; real projects are never shown as finished, because exports aren't recorded. Why: show only what the API actually knows.
+- 2026-12-10 · `lib/projects` uses relative imports, not `@/`. Why: Vitest has no alias config, and the other `lib` files are already relative.
 - 2026-12-10 · `web/.env.example` can't be edited by the agent (the `.env.*` deny rule). A person adds `NEXT_PUBLIC_DEMO_DATA=true` there.
 
 ## Handoff
-- **State:** tasks 1–2 done. Task 1 committed; task 2 (`web/lib/projects`: types, demo fixtures, `stages.ts`) not yet committed. No screen uses them yet.
-- **Next steps:** task 3, `source.ts`: map real documents and coverage to projects, merge demo projects behind `NEXT_PUBLIC_DEMO_DATA`.
-- **Watch out for:** rule 3 labels and rule 4 values differ from the mockups on purpose.
+- **State:** tasks 1–3 done; 1 and 2 committed, 3 (`lib/projects/source.ts`) not yet. No screen uses them yet.
+- **Next steps:** task 4, the Projects list page (p1) on `listProjects`.
+- **Watch out for:** `listProjects` makes 2–3 API calls per document (version, coverage, comments when returned); fine for the demo, a list route with these fields is the later fix. Rule 3 labels and rule 4 values differ from the mockups on purpose.

@@ -3,7 +3,7 @@
  * Pure functions, so the projects list, the resume card and the overview agree.
  */
 
-import type { BadgeTone } from "@/components/ui/badge-tones";
+import type { BadgeTone } from "../../components/ui/badge-tones";
 
 import { STAGES, type Project, type Stage, type VersionState } from "./types";
 
@@ -135,10 +135,13 @@ export function resumeProject(projects: Project[]): Project | null {
     return null;
   }
   return waitingOnMe.reduce((latest, project) =>
-    Date.parse(project.updatedAt) > Date.parse(latest.updatedAt)
-      ? project
-      : latest,
+    timeOf(project) > timeOf(latest) ? project : latest,
   );
+}
+
+/** A project's last change in milliseconds; 0 (oldest) when unknown. */
+function timeOf(project: Project): number {
+  return project.updatedAt ? Date.parse(project.updatedAt) : 0;
 }
 
 /** The resume card's sentence, e.g. "Draft v2 is ready. Next: fill the price, …". */

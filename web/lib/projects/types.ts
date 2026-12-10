@@ -4,7 +4,7 @@
  * the later backend plans should return.
  */
 
-import type { ClaimState } from "@/components/ui/badge-tones";
+import type { ClaimState } from "../../components/ui/badge-tones";
 
 /** The eight steps of the guided flow, in order. */
 export const STAGES = [
@@ -45,8 +45,8 @@ export type OpenItem = {
 export type VersionEvent = {
   number: number;
   state: VersionState | "generated";
-  /** ISO date-time. */
-  at: string;
+  /** ISO date-time; null while the API doesn't return it. */
+  at: string | null;
   summary: string;
   /** Who did it, e.g. the reviewer who returned it. */
   by?: string;
@@ -68,8 +68,8 @@ export type Project = {
   finished: boolean;
   /** The latest version, once a draft exists. `id` is set only for real versions. */
   version: { id?: string; number: number; state: VersionState } | null;
-  /** ISO date-time of the last change. */
-  updatedAt: string;
+  /** ISO date-time of the last change; null while the API doesn't return it. */
+  updatedAt: string | null;
   ownedByMe: boolean;
   hasRfp: boolean;
   openItems: OpenItem[];
