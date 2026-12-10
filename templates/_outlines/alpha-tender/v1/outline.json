@@ -1,0 +1,27 @@
+{
+  "name": "Alpha tender response",
+  "organization_id": "00000000-0000-4000-8000-00000000a001",
+  "document_types": ["tender_response"],
+  "sections": [
+    {
+      "title": "Cover letter",
+      "guidance": "A short letter to the buyer: thank them for the invitation, name the tender, and summarise in two or three sentences why Alpha fits. No prices, dates or quantities."
+    },
+    {
+      "title": "Company profile",
+      "guidance": "Who Alpha is: what the company does, where it works, and the experience most relevant to this tender, using only company evidence."
+    },
+    {
+      "from_requirements": true,
+      "guidance": "Answer every requirement listed for this section, in order. Say how Alpha meets each one, citing company evidence. Where the evidence does not cover a requirement, write a gap."
+    },
+    {
+      "title": "Team",
+      "guidance": "Who will deliver the service and their roles, using only company evidence. Leave head-counts as inputs."
+    },
+    {
+      "title": "Compliance summary",
+      "guidance": "A short summary of how the response meets the buyer's requirements and the policies Alpha follows (security, service levels), citing company evidence."
+    }
+  ]
+}

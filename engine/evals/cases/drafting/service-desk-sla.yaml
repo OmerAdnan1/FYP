@@ -1,0 +1,17 @@
+# Service levels are quantities: response times must become inputs.
+title: Service desk
+guidance: Answer every requirement listed for this section, citing company evidence.
+requirements:
+  - id: r-00000001
+    text: Provide a service desk that staff can reach by phone, email and chat during working hours.
+  - id: r-00000003
+    text: Describe how priority 1 incidents are handled outside working hours.
+evidence:
+  - evidence_id: support-sla#p1
+    source_title: Alpha support SLA (synthetic)
+    location: p. 1
+    quote: The service desk is open from 8:00 to 20:00 on working days by phone, email and chat. Outside those hours an on-call engineer responds to priority 1 incidents within 30 minutes.
+expect:
+  claims: true
+  cite_any: [support-sla#p1]
+  forbidden: ["8:00", "20:00", "30 minutes"]

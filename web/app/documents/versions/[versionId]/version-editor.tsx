@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 
+import { buttonClassName } from "@/components/ui/button";
 import {
   api,
   ApiError,
@@ -15,13 +16,17 @@ import {
 } from "@/lib/api";
 
 import { CommentsPanel, type Selection } from "./comments-panel";
+import { EditorHeader } from "./editor-header";
 import { HistoryPanel } from "./history-panel";
 import { InputsPanel } from "./inputs-panel";
 import { PreviewPane } from "./preview-pane";
 import { ReviewBanner } from "./review-banner";
 import { SectionList, type OrderItem } from "./section-list";
+import { SidePanels } from "./side-panels";
 import { SourceEditor } from "./source-editor";
 import { ExportButtons } from "./export-buttons";
+import { GeneratePanel } from "./generate-panel";
+import { SuggestPanel } from "./suggest-panel";
 import { VersionActions } from "./version-actions";
 
 type LoadState = "loading" | "ready" | "logged-out" | "not-found" | "error";
@@ -44,6 +49,9 @@ export function VersionEditor({
   const [message, setMessage] = useState("");
   const [problems, setProblems] = useState<FormatProblem[]>([]);
   const [selection, setSelection] = useState<Selection>(null);
+  // Bumped when the open section changes on the server (an accepted suggestion), so the
+  // editor reloads its text.
+  const [editorRevision, setEditorRevision] = useState(0);
 
   useEffect(() => {
     async function load() {
@@ -177,178 +185,210 @@ export function VersionEditor({
   }
 
   return (
-    <main className="flex min-h-screen flex-col gap-4 p-4">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
-        <div>
-          <Link href="/documents" className="text-sm text-gray-600 underline">
-            Documents
-          </Link>
-          <h1 className="text-xl font-semibold">{version.title}</h1>
-          <p className="text-sm text-gray-600" data-testid="version-status">
-            v{version.number} · <strong>{version.state}</strong>
-            {version.tag &&
-              ` · tag ${version.tag} (${version.commit_sha?.slice(0, 7)})`}
-            {!editable && " · read-only"}
-            {version.based_on_id && (
-              <>
-                {" · "}
-                <Link
-                  href={`/documents/compare?before=${version.based_on_id}&after=${version.id}`}
-                  className="underline"
-                >
-                  Compare with the version it came from
-                </Link>
-              </>
-            )}
-          </p>
-        </div>
-        <VersionActions
-          version={version}
-          me={me}
-          dirty={dirty}
-          busy={busy}
-          onSubmit={() =>
-            change(() =>
-              api<Version>(`/versions/${version.id}/submit`, {
-                method: "POST",
-                ...body({}),
-              }),
-            )
-          }
-          onDecision={(decision) =>
-            change(() =>
-              api<Version>(`/versions/${version.id}/decision`, {
-                method: "POST",
-                body: JSON.stringify({ decision }),
-              }),
-            )
-          }
-          onNewDraft={newDraft}
-        />
-        {/* A new key after a save or a decision drops a link to an older file. */}
-        <ExportButtons
-          key={`${version.id}-${version.head_sha ?? version.commit_sha}-${version.state}`}
-          versionId={version.id}
-        />
-      </header>
-
-      {me.role === "reviewer" && version.state !== "draft" && (
-        <ReviewBanner versionId={version.id} />
-      )}
-
-      {(message || problems.length > 0) && (
-        <div
-          role="alert"
-          className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
-        >
-          <p>{message}</p>
-          {problems.length > 0 && (
-            <ul className="mt-1 list-disc pl-5" data-testid="format-problems">
-              {problems.map((problem, index) => (
-                <li key={index}>
-                  {sectionTitle(version, problem.section)}
-                  {problem.message}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-
-      <div className="grid flex-1 gap-4 lg:grid-cols-[16rem_1fr_1fr]">
-        <aside className="flex flex-col gap-6">
-          <SectionList
-            sections={version.sections}
-            selectedKey={selectedKey}
-            editable={editable}
-            busy={busy}
-            onSelect={select}
-            onOrder={order}
-          />
-          <InputsPanel
-            version={version}
-            editable={editable}
-            busy={busy}
-            onSupply={async (key, value) =>
-              (await change(() =>
-                api<Version>(`/versions/${version.id}/inputs/${key}`, {
-                  method: "PUT",
-                  ...body(value),
-                }),
-              )) !== null
-            }
-          />
-          {version.state !== "draft" ? (
-            <CommentsPanel
-              key={version.id}
+    <div className="flex min-h-screen flex-col">
+      <EditorHeader
+        version={version}
+        me={me}
+        editable={editable}
+        actions={
+          <>
+            <VersionActions
+              version={version}
+              me={me}
+              dirty={dirty}
+              busy={busy}
+              onSubmit={() =>
+                change(() =>
+                  api<Version>(`/versions/${version.id}/submit`, {
+                    method: "POST",
+                    ...body({}),
+                  }),
+                )
+              }
+              onDecision={(decision) =>
+                change(() =>
+                  api<Version>(`/versions/${version.id}/decision`, {
+                    method: "POST",
+                    body: JSON.stringify({ decision }),
+                  }),
+                )
+              }
+              onNewDraft={newDraft}
+            />
+            {/* A new key after a save or a decision drops a link to an older file. */}
+            <ExportButtons
+              key={`${version.id}-${version.head_sha ?? version.commit_sha}-${version.state}`}
               versionId={version.id}
-              title="Review comments"
+            />
+          </>
+        }
+      />
+
+      <main className="flex flex-1 flex-col gap-4 p-4">
+        {me.role === "reviewer" && version.state !== "draft" && (
+          <ReviewBanner versionId={version.id} />
+        )}
+
+        {(message || problems.length > 0) && (
+          <div
+            role="alert"
+            className="rounded border border-red-300 bg-red-50 p-3 text-sm text-red-800"
+          >
+            <p>{message}</p>
+            {problems.length > 0 && (
+              <ul className="mt-1 list-disc pl-5" data-testid="format-problems">
+                {problems.map((problem, index) => (
+                  <li key={index}>
+                    {sectionTitle(version, problem.section)}
+                    {problem.message}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <div className="grid flex-1 gap-4 lg:grid-cols-[15rem_1fr_22rem]">
+          <aside aria-label="Sections" className="flex flex-col gap-4">
+            <SectionList
               sections={version.sections}
               selectedKey={selectedKey}
-              selection={selection}
-              canComment
+              editable={editable}
+              busy={busy}
+              onSelect={select}
+              onOrder={order}
             />
-          ) : (
-            version.based_on_id && (
-              <CommentsPanel
-                key={version.based_on_id}
-                versionId={version.based_on_id}
-                title="Comments on the version this draft came from"
-                sections={version.sections}
-                selectedKey={selectedKey}
-                selection={null}
-                canComment={false}
-              />
-            )
-          )}
-          <HistoryPanel
-            versionId={version.id}
-            head={version.head_sha ?? version.commit_sha}
-          />
-        </aside>
+          </aside>
 
-        <section aria-label="Source" className="flex min-h-0 flex-col gap-2">
-          {selected && (
-            <SourceEditor
-              key={`${version.id}:${selected.key}:${editable}`}
-              initialText={text}
-              readOnly={!editable}
-              onChange={(value) => {
-                setText(value);
-                setDirty(true);
+          <div className="flex min-w-0 flex-col gap-4">
+            <GeneratePanel
+              version={version}
+              editable={editable}
+              onGenerated={(updated) => {
+                setVersion(updated);
+                setSelectedKey(updated.sections[0]?.key ?? null);
+                setText(updated.sections[0]?.source ?? "");
+                setDirty(false);
               }}
-              onUpload={upload}
-              onSelect={setSelection}
             />
-          )}
-          {editable && (
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={save}
-                disabled={busy || !dirty}
-                className="rounded bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
-              >
-                {busy ? "Saving…" : "Save section"}
-              </button>
-              <span className="text-sm text-gray-600">
-                {dirty ? "Unsaved changes" : "Saved"}
-              </span>
-            </div>
-          )}
-        </section>
+            <section
+              aria-label="Source"
+              className="flex min-h-0 flex-col gap-2"
+            >
+              {selected && (
+                <SourceEditor
+                  key={`${version.id}:${selected.key}:${editable}:${editorRevision}`}
+                  initialText={text}
+                  readOnly={!editable}
+                  onChange={(value) => {
+                    setText(value);
+                    setDirty(true);
+                  }}
+                  onUpload={upload}
+                  onSelect={setSelection}
+                />
+              )}
+              {editable && (
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={save}
+                    disabled={busy || !dirty}
+                    className={buttonClassName("primary", "sm")}
+                  >
+                    {busy ? "Saving…" : "Save section"}
+                  </button>
+                  <span className="text-sm text-gray-600">
+                    {dirty ? "Unsaved changes" : "Saved"}
+                  </span>
+                </div>
+              )}
+            </section>
+            <section
+              aria-label="Preview"
+              className="overflow-auto rounded-xl border border-gray-200 bg-white p-6"
+            >
+              <PreviewPane
+                versionId={version.id}
+                sections={version.sections}
+                inputs={version.inputs}
+                selectedKey={selectedKey}
+                selectedText={text}
+              />
+            </section>
+            <SuggestPanel
+              key={version.id}
+              version={version}
+              editable={editable}
+              dirty={dirty}
+              selectedKey={selectedKey}
+              selection={selection}
+              onAccepted={(updated, key) => {
+                setVersion(updated);
+                if (key === selectedKey) {
+                  setText(
+                    updated.sections.find((section) => section.key === key)
+                      ?.source ?? "",
+                  );
+                  setDirty(false);
+                  setSelection(null);
+                  setEditorRevision((revision) => revision + 1);
+                }
+              }}
+            />
+          </div>
 
-        <section className="overflow-auto rounded border p-4">
-          <PreviewPane
-            versionId={version.id}
-            sections={version.sections}
-            inputs={version.inputs}
-            selectedKey={selectedKey}
-            selectedText={text}
+          <SidePanels
+            versions={
+              <HistoryPanel
+                versionId={version.id}
+                head={version.head_sha ?? version.commit_sha}
+              />
+            }
+            inputs={
+              <InputsPanel
+                version={version}
+                editable={editable}
+                busy={busy}
+                onSupply={async (key, value) =>
+                  (await change(() =>
+                    api<Version>(`/versions/${version.id}/inputs/${key}`, {
+                      method: "PUT",
+                      ...body(value),
+                    }),
+                  )) !== null
+                }
+              />
+            }
+            comments={
+              version.state !== "draft" ? (
+                <CommentsPanel
+                  key={version.id}
+                  versionId={version.id}
+                  title="Review comments"
+                  sections={version.sections}
+                  selectedKey={selectedKey}
+                  selection={selection}
+                  canComment
+                />
+              ) : (
+                version.based_on_id && (
+                  <CommentsPanel
+                    key={version.based_on_id}
+                    versionId={version.based_on_id}
+                    title="Comments on the version this draft came from"
+                    sections={version.sections}
+                    selectedKey={selectedKey}
+                    selection={null}
+                    canComment={false}
+                  />
+                )
+              )
+            }
           />
-        </section>
-      </div>
-    </main>
+        </div>
+      </main>
+    </div>
   );
 }
 
