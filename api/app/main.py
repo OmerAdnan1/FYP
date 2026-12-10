@@ -17,6 +17,7 @@ from app.health.routes import router as health_router
 from app.jobs.routes import router as jobs_router
 from app.meetings.routes import router as meetings_router
 from app.memory_adapter.routes import router as memory_router
+from app.requirements.routes import router as requirements_router
 from app.review.routes import router as review_router
 from app.suggestions.routes import router as suggestions_router
 from app.versions.routes import router as versions_router
@@ -51,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(generation_router)
     app.include_router(suggestions_router)
     app.include_router(compare_router)
+    app.include_router(requirements_router)
     app.include_router(review_router)
     app.include_router(counterparts_router)
     app.include_router(meetings_router)

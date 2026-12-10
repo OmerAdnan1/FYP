@@ -191,7 +191,9 @@ describe("getProject", () => {
 
 describe("step data with no API yet", () => {
   it("comes from the demo fixtures, marked demo, when demo data is on", async () => {
-    expect((await getRequirements({ demo: true }))?.demo).toBe(true);
+    expect(
+      (await getRequirements(DEMO_PROJECTS[0].id, { demo: true }))?.demo,
+    ).toBe(true);
     expect(
       (await getEvidence({ demo: true }))?.data.rows.length,
     ).toBeGreaterThan(0);
@@ -201,8 +203,26 @@ describe("step data with no API yet", () => {
   });
 
   it("is null when demo data is off", async () => {
-    expect(await getRequirements({ demo: false })).toBeNull();
+    expect(
+      await getRequirements(DEMO_PROJECTS[0].id, { demo: false }),
+    ).toBeNull();
     expect(await getEvidence({ demo: false })).toBeNull();
     expect(await getChecklist({ demo: false })).toBeNull();
   });
+});
+
+it("loads a real document's extracted requirements even when demo data is enabled", async () => {
+  const api: Fetcher = async <T>(path: string) => {
+    expect(path).toBe("/documents/doc-1/requirements");
+    return {
+      groups: [],
+      requirements: [],
+      excerpts: [],
+      notes: { ignored_instruction_lines: 1 },
+      set: { status: "ready" },
+    } as T;
+  };
+  const result = await getRequirements("doc-1", { api, demo: true });
+  expect(result?.demo).toBe(false);
+  expect(result?.data.notes.ignoredInstructionLines).toBe(1);
 });

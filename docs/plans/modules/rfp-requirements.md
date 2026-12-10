@@ -429,7 +429,7 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 ## Changes during build
 
-- 2026-12-11, migration numbering (decision pending). The #34 handoff names `0009_requirements` after `0008`. Remote `dev` at `3c95049` already contains `0009_counterparts`, `0010_meetings` and `0011_meetings_content_hash`. Proposed: merge `dev` into the feature branch and attach the requirements migration to the resulting single head (currently `0011`). No migration has been created or applied for M6.
+- 2026-12-11, migration numbering. Integrated dev at 3c95049. Requirements migration 0012 follows 0011 and was exercised only against a dedicated local PostgreSQL database. Development and tests use FakeLLM; paid checks remain separate under the existing $1.50 total cap.
 
 - **2026-12-11, tickets.** The phases above are split into vertical slices (`to-tickets`), sub-issues of #31 with native blocking links. The phase table stays as the scope; the tickets set the build order.
 
@@ -459,7 +459,7 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 ## Handoff
 
-Codex continuation, 2026-12-11: added PyMuPDF to the engine and lockfile. Two segmentation tests now cover shared list lead-ins across pages and wrapped text under numbered headings. Both passed alongside the 11 contract tests. The extraction pipeline, API and web path are still pending. Resolve the migration-number change above before building the storage slice.
+Codex continuation, 2026-12-11: #34 now runs from PDF upload through the job worker, verified quotes, cached GET and the project requirements loader. Alpha/Beta isolation and the synthetic PDF path passed offline. Migration 0012 was applied to local quorum_m6_31_local. No paid calls. Outstanding: complete remaining extraction stages, review UI and corrections, held-out evaluation, DOCX and OCR.
 
 _Updated 2026-12-11 by Claude Code (Omer away; Codex may continue)._
 - **State:** branch `feat/31-rfp-requirements`. Done and committed: #32 contracts (`contracts/src/quorum_contracts/requirements.py`, tests green; team review + Syed Saad's OK on the outline proposal still pending), #33 synthetic RFPs (`seed/rfp/`). #34 tracer bullet in progress: `engine/src/quorum_engine/requirements/` has `document.py` (Line/Block/Section), `read_pdf.py`, `quotes.py` (MIT copy from ai-document-assistant, credited) — not committed, no tests yet.

@@ -37,9 +37,28 @@ export function RequirementsStep({
   const { state, project } = useProject(projectId);
   const [data, setData] = useState<RequirementsData | null | undefined>();
 
+  const [demo, setDemo] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
-    getRequirements().then((result) => setData(result?.data ?? null));
-  }, []);
+    let active = true;
+    getRequirements(projectId)
+      .then((result) => {
+        if (active) {
+          setDemo(result?.demo ?? false);
+          setData(result?.data ?? null);
+          setFailed(false);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setFailed(true);
+          setData(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
   if (state !== "ready" || !project || data === undefined) {
     return (
@@ -62,22 +81,32 @@ export function RequirementsStep({
         backHref={`/projects/${project.id}`}
       >
         <p>
-          Reading an RFP needs the requirements backend, which isn&apos;t built
-          yet.
+          {failed
+            ? "Could not load the requirements."
+            : "No extracted requirements are ready for this project."}
         </p>
       </StepFrame>
     );
   }
   // Keyed by project, so the corrections start again from the first extraction.
-  return <RequirementsCheck key={project.id} project={project} data={data} />;
+  return (
+    <RequirementsCheck
+      key={project.id}
+      project={project}
+      data={data}
+      demo={demo}
+    />
+  );
 }
 
 function RequirementsCheck({
+  demo,
   project,
   data,
 }: {
   project: Project;
   data: RequirementsData;
+  demo: boolean;
 }) {
   const [list, setList] = useState<Requirement[]>(data.requirements);
   const [groups, setGroups] = useState(data.groups);
@@ -163,10 +192,12 @@ function RequirementsCheck({
       </div>
 
       <div className="mt-4 space-y-3">
-        <DemoNotice>
-          The requirements come from the demo Beta RFP. Your corrections
-          aren&apos;t saved yet.
-        </DemoNotice>
+        {demo && (
+          <DemoNotice>
+            The requirements come from the demo Beta RFP. Your corrections
+            aren&apos;t saved yet.
+          </DemoNotice>
+        )}
         <RequirementNotices
           unclearToCheck={summary.unclearToCheck}
           notDrafted={summary.notDrafted}

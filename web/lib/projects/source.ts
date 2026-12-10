@@ -103,9 +103,51 @@ export type RequirementsData = {
   notes: ExtractionNotes;
 };
 
-export async function getRequirements({
-  demo = demoDataEnabled(),
-}: Options = {}): Promise<Sourced<RequirementsData> | null> {
+export async function getRequirements(
+  projectId: string,
+  { api = defaultApi, demo = demoDataEnabled() }: Options = {},
+): Promise<Sourced<RequirementsData> | null> {
+  if (!DEMO_PROJECTS.some((project) => project.id === projectId)) {
+    type ApiRequirement = Omit<Requirement, "groupId"> & {
+      group_id: string | null;
+    };
+    type Result = {
+      requirements: ApiRequirement[];
+      groups: RequirementGroup[];
+      excerpts: RfpExcerpt[];
+      notes: { ignored_instruction_lines?: number };
+      set: { status: string };
+    };
+    try {
+      const result = await api<Result>(
+        `/documents/${encodeURIComponent(projectId)}/requirements`,
+      );
+      if (result.set.status !== "ready") return null;
+      const groups = [...result.groups];
+      const requirements = result.requirements.map(({ group_id, ...item }) => ({
+        ...item,
+        groupId: group_id ?? (item.kind === "content" ? "ungrouped" : null),
+      }));
+      if (requirements.some((item) => item.groupId === "ungrouped")) {
+        groups.push({ id: "ungrouped", name: "Ungrouped requirements" });
+      }
+      return {
+        demo: false,
+        data: {
+          groups,
+          requirements,
+          excerpts: result.excerpts,
+          notes: {
+            ignoredInstructionLines:
+              result.notes.ignored_instruction_lines ?? 0,
+          },
+        },
+      };
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  }
   if (!demo) return null;
   return {
     data: {

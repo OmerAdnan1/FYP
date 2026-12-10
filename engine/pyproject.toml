@@ -8,8 +8,12 @@ dependencies = [
     "openai>=2",
     "pydantic>=2.9",
     "pymupdf>=1.26",
+    "quorum-contracts",
 ]
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.sources]
+quorum-contracts = { workspace = true }

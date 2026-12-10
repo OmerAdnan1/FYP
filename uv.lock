@@ -1950,6 +1950,7 @@ dependencies = [
     { name = "openai" },
     { name = "pydantic" },
     { name = "pymupdf" },
+    { name = "quorum-contracts" },
 ]
 
 [package.metadata]
@@ -1957,6 +1958,7 @@ requires-dist = [
     { name = "openai", specifier = ">=2" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pymupdf", specifier = ">=1.26" },
+    { name = "quorum-contracts", editable = "contracts" },
 ]
 
 [[package]]

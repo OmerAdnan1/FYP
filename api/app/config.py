@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     use_fakes: bool = True  # true = stub Memory, checker and model calls (no paid calls)
     # Which Memory the adapter uses. "lite" also needs USE_FAKES=false, since fakes win.
+    rfp_dir: Path = Path.home() / ".quorum" / "rfps"
     memory_backend: Literal["fake", "lite"] = "fake"
     memory_search_timeout_seconds: PositiveInt = 10
     memory_files_dir: Path = Path.home() / ".quorum" / "memory-files"

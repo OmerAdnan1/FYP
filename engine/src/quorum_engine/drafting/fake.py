@@ -13,6 +13,8 @@ from pydantic import BaseModel
 
 from quorum_engine.drafting.rewrite import RewriteDraft
 from quorum_engine.drafting.types import DraftClaim, SectionDraft
+from quorum_engine.requirements.extract import Candidates
+from quorum_engine.requirements.fake import fake_candidates
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
 _FIRST_EVIDENCE = re.compile(r"^\[E1\] ", re.MULTILINE)
@@ -23,6 +25,8 @@ NO_EVIDENCE_GAP = "Company evidence for this section was not found"
 
 class FakeLLM:
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
+        if schema is Candidates:
+            return schema.model_validate(fake_candidates(user).model_dump())
         if schema is RewriteDraft:
             return schema.model_validate(_rewrite(user).model_dump())
         if schema is not SectionDraft:
