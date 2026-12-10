@@ -138,7 +138,7 @@ None new.
 - [x] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
 - [x] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
 - [x] 11. `GET /meetings` and `GET /meetings/{id}` (tests: `test_list_shows_counterpart_and_state`, `test_get_meeting_cross_org_returns_404`, `test_beta_cannot_see_alpha_meeting`).
-- [ ] 12. Logs and Job results carry no transcript text, titles or key (test: `test_import_logs_and_result_contain_no_transcript_text`).
+- [x] 12. Logs and Job results carry no transcript text, titles or key (test: `test_import_logs_and_result_contain_no_transcript_text`).
 - [ ] 13. Web: `/meetings` page with Sync now and import (polling the Job), upload, add counterpart, and their states (test: Vitest for the list's loading/empty/error states and the import flow).
 - [ ] 14. Real check: record one scripted Alpha/Beta test call, sync and import it, compare speakers and times by hand, and save its transcript as a test fixture (after checking it holds only synthetic content).
 - [ ] 15. Docs: codemap, glossary, `.env.example` (by hand), module plan.
@@ -185,8 +185,8 @@ None new.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–11 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`, upload parser and `POST /meetings/upload` with same-call detection `0009`, `GET /meetings` and `GET /meetings/{id}`).
-- **Next steps:** task 12 (logs and Job results carry no transcript text, titles or key: `test_import_logs_and_result_contain_no_transcript_text`).
+- **State:** tasks 1–12 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`, upload parser and `POST /meetings/upload` with same-call detection `0009`, `GET /meetings` and `GET /meetings/{id}`, no-private-data-in-logs tests).
+- **Next steps:** task 13 (web `/meetings` page: Sync now and import with Job polling, upload, add counterpart; Vitest for its states). Read `docs/context/web.md` first.
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.
