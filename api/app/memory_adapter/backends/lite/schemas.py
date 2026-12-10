@@ -7,7 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 
-class Evidence(BaseModel):
+class PassageHit(BaseModel):
     """One passage of an organization's approved knowledge, with enough to cite it."""
 
     org_id: UUID

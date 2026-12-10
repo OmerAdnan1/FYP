@@ -13,12 +13,15 @@ from app.memory_adapter.errors import MemoryUnavailable, Unsupported
 from app.memory_adapter.schemas import Capabilities, Evidence, EvidenceQuery
 
 log = logging.getLogger(__name__)
+# A timed-out call keeps its worker until the backend's own client timeout ends it
+# (lite: the Qdrant client timeout). cancel() only stops calls that haven't started.
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="memory")
 
 
 @lru_cache
 def get_backend() -> Backend:
     settings = get_settings()
+    # USE_FAKES=true (the default, and always in tests) wins: no Qdrant or model downloads.
     if settings.use_fakes or settings.memory_backend == "fake":
         from app.memory_adapter.backends.fake import FakeBackend
 

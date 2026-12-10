@@ -323,17 +323,15 @@ Route: `GET /memory/documents?q=`. The backend gets the matching protocol method
 
 ## Changes during build
 
-- 2026-12-11 review fixes. Lite reserves an immutable citation PDF before publishing its passages. Identical retries insert missing passage IDs and preserve already searchable ones. Changed bytes require a new source version. The local search schema accepts at most 100 source IDs of 1 to 256 characters, matching the batch evidence lookup limits.
-
+- 2026-12-11 · Review of phases 1 to 4 (Matt's `code-review`, standards and spec). Fixed: a changed PDF for an existing version raises `Conflict` (409), not `ValueError`; the `page.png` id is limited to 256 characters; lite's internal `Evidence` renamed `PassageHit`; the conformance suite now runs isolation (including page images), empty org, newest-version-only and truthful `bbox` on both backends, and lite re-indexing keeps ids; the import check also scans `engine/`. The `source_ids` limits (at most 100 ids of 1 to 256 characters) were added to the contract in #29 so the local copy matches it. Left as they are on purpose: the adapter filters kind, state and source again after the backend (A6); `USE_FAKES=true` wins over `MEMORY_BACKEND` (commented in `config.py`).
+- 2026-12-11 · Codex review fixes. Lite reserves an immutable citation PDF before publishing its passages. Identical retries insert missing passage ids and keep already searchable ones. Changed bytes need a new source version.
 - 2026-12-10 · Phase 0: the contract PR (#29, `feat/27-evidence-contract`) carries a copy of this plan, because the Plan check needs the plan file on the PR's own branch. Keep the two copies the same until #29 merges.
 
 ## Handoff
 
-_Updated 2026-12-11 by Codex._
+_Updated 2026-12-11 by Claude Code._
 
-- **Scope:** Phases 1 through 4 on `feat/m4-memory-lite`, Issue #27. Stop before Phase 5.
-- **Contract:** PR #29 is still open. Phase 0's merge criterion is pending team review. Phases 1 through 4 use local schemas until the shared contract lands.
-- **Working tree:** Adapter service and protocol, fake and lite backends, read routes, tests, web API types, architecture and code map are present and uncommitted. The old `api/app/memory/` package has been moved.
-- **Review:** Code and security reviewers rechecked the indexing and search-filter fixes. All 30 focused Memory tests passed with in-memory Qdrant, including publication, immutable retries and oversized HTTP filter regressions. The Docker CLI was unavailable for a live Qdrant run.
-- **Web and tooling:** Regenerated API types. Web lint, formatting, typecheck, build, 28 Vitest tests, Ruff checks and applicable working-tree pre-commit hooks passed.
-- **Test environment:** Run pre-commit's branch-ref check separately from pytest. The hook temporarily stashes uncommitted changes and restores them afterward.
+- **State:** phases 1 to 4 done and committed on `feat/m4-memory-lite` (`8d02750` plus the review-fix commit). `verify` was READY before the review fixes: 451 pytest, web lint/format/typecheck/build and 28 Vitest tests. After the fixes, 37 memory tests pass. Phase 0's contract PR #29 is open as a draft, waiting on team review.
+- **Next steps:** 1) The team reviews and merges #29. Then switch `app/memory_adapter/schemas.py` to import `Evidence`, `EvidenceQuery` and `NewFact` from `quorum_contracts.evidence` (keep `Capabilities` local). 2) Open this branch's PR (draft into `dev`). 3) Phases 5 to 8 are out of this slice's scope: they need a new plan session.
+- **Watch out for:** `MEMORY_BACKEND=lite` works only with `USE_FAKES=false`. A timed-out backend call keeps its worker thread until the client's own timeout fires (4 workers). Keep the plan copy in #29 the same as this one. Run pre-commit's branch-ref check separately from pytest, because it stashes uncommitted changes.
+- **Uncommitted:** nothing.

@@ -129,7 +129,12 @@ def test_get_evidence_from_another_org_is_not_found(monkeypatch: pytest.MonkeyPa
 
 def test_only_memory_talks_to_qdrant() -> None:
     offenders = []
-    for path in (REPO_ROOT / "api" / "app").rglob("*.py"):
+    # engine/ too: M5 and M7 live there and must reach Memory only through the adapter.
+    code = [
+        *(REPO_ROOT / "api" / "app").rglob("*.py"),
+        *(REPO_ROOT / "engine" / "src").rglob("*.py"),
+    ]
+    for path in code:
         if path.is_relative_to(REPO_ROOT / "api/app/memory_adapter/backends"):
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):

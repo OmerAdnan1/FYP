@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from fastapi.testclient import TestClient
 
 from app.auth.seed import ALPHA_ID, BETA_ID
@@ -6,7 +8,7 @@ from app.config import Settings
 from app.main import create_app
 
 
-def _session(user):
+def _session(user: SessionUser) -> Callable[[], SessionUser]:
     return lambda: user
 
 

@@ -6,6 +6,8 @@ import pytest
 from qdrant_client import QdrantClient
 
 from app.auth.seed import ALPHA_ID, BETA_ID
+from app.errors import Conflict, NotFound
+from app.memory_adapter.backends.base import Backend
 from app.memory_adapter.backends.fake import FakeBackend
 from app.memory_adapter.backends.lite import LiteBackend
 from app.memory_adapter.backends.lite.models import HashDense, HashSparse
@@ -13,35 +15,69 @@ from app.memory_adapter.backends.lite.store import QdrantMemory, SourceInfo
 from app.memory_adapter.backends.seed import EVIDENCE_DIR, load_sources, render_pdf
 from app.memory_adapter.schemas import EvidenceQuery
 
+ONBOARDING = EvidenceQuery(text="standard onboarding time", source_ids=["delivery-policy"])
 
-@pytest.fixture(params=["fake", "lite"])
-def backend(request, tmp_path):
-    if request.param == "fake":
-        return FakeBackend()
-    store = QdrantMemory(QdrantClient(":memory:"), HashDense(), HashSparse())
-    lite = LiteBackend(store, tmp_path / "files")
+
+def _index_seed(lite: LiteBackend, tmp_path: Path) -> None:
     for source in load_sources():
         pdf = render_pdf(source.body, tmp_path / "source.pdf")
         info = SourceInfo(source.source_id, source.title, source.version, source.doc_date)
         lite.index_pdf(source.org_id, info, pdf)
+
+
+@pytest.fixture(params=["fake", "lite"])
+def backend(request: pytest.FixtureRequest, tmp_path: Path) -> Backend:
+    if request.param == "fake":
+        return FakeBackend()
+    store = QdrantMemory(QdrantClient(":memory:"), HashDense(), HashSparse())
+    lite = LiteBackend(store, tmp_path / "files")
+    _index_seed(lite, tmp_path)
     return lite
 
 
-def test_backend_isolation_versions_and_capabilities(backend):
-    query = EvidenceQuery(text="standard onboarding time", source_ids=["delivery-policy"])
-    owner, hit = backend.search(ALPHA_ID, query)[0]
-    assert owner == ALPHA_ID and hit.version_number == 4
+def test_another_org_gets_nothing_through_search_get_or_page_image(backend: Backend) -> None:
+    owner, hit = backend.search(ALPHA_ID, ONBOARDING)[0]
+    assert owner == ALPHA_ID
+    assert backend.search(BETA_ID, ONBOARDING) == []
     assert backend.get(BETA_ID, [hit.evidence_id]) == []
-    assert backend.search(BETA_ID, query) == []
-    assert backend.search(uuid4(), query) == []
     if backend.capabilities().page_images:
-        assert hit.bbox
         assert backend.page_image(owner, hit).startswith(b"\x89PNG")
-    old = backend.search(
-        ALPHA_ID, query.model_copy(update={"include_superseded": True, "top_k": 20})
+        with pytest.raises(NotFound):
+            backend.page_image(BETA_ID, hit)
+
+
+def test_an_empty_org_gets_an_empty_list(backend: Backend) -> None:
+    assert backend.search(uuid4(), ONBOARDING) == []
+
+
+def test_only_the_newest_version_is_current(backend: Backend) -> None:
+    current = backend.search(ALPHA_ID, ONBOARDING.model_copy(update={"top_k": 20}))
+    assert {item.version_number for _, item in current} == {4}
+    everything = backend.search(
+        ALPHA_ID, ONBOARDING.model_copy(update={"include_superseded": True, "top_k": 20})
     )
-    old_id = next(item.evidence_id for _, item in old if item.version_number == 3)
+    old_id = next(item.evidence_id for _, item in everything if item.version_number == 3)
     assert backend.get(ALPHA_ID, [old_id])[0][1].state == "superseded"
+
+
+def test_capabilities_are_truthful(backend: Backend) -> None:
+    if not backend.capabilities().bbox:
+        return
+    hits = backend.search(ALPHA_ID, EvidenceQuery(text="onboarding support security", top_k=20))
+    documents = [item for _, item in hits if item.kind == "document"]
+    assert documents and all(item.bbox and item.page for item in documents)
+
+
+def test_lite_reindexing_the_same_files_keeps_ids_and_adds_no_duplicates(tmp_path: Path) -> None:
+    lite = LiteBackend(
+        QdrantMemory(QdrantClient(":memory:"), HashDense(), HashSparse()), tmp_path / "files"
+    )
+    _index_seed(lite, tmp_path)
+    query = EvidenceQuery(text="priority response resolution service desk", top_k=20)
+    first = [item.evidence_id for _, item in lite.search(ALPHA_ID, query)]
+    _index_seed(lite, tmp_path)
+    again = [item.evidence_id for _, item in lite.search(ALPHA_ID, query)]
+    assert again == first and len(set(again)) == len(again)
 
 
 def test_expected_source_in_top_three(backend):
@@ -106,7 +142,7 @@ def test_source_version_keeps_its_citation_pdf(tmp_path):
     replay = render_pdf(text, tmp_path / "retry.pdf")
     assert lite.index_pdf(ALPHA_ID, info, replay) == first_count
     shorter = render_pdf("# Policy\n\nNew policy.", tmp_path / "short.pdf")
-    with pytest.raises(ValueError, match="version"):
+    with pytest.raises(Conflict, match="version"):
         lite.index_pdf(ALPHA_ID, info, shorter)
     assert lite.get(owner, [hit.evidence_id])[0][1].quote == hit.quote
     assert lite.page_image(owner, hit) == before

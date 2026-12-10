@@ -12,7 +12,7 @@ from qdrant_client import QdrantClient, models
 
 from app.memory_adapter.backends.lite.models import DenseModel, Reranker, SparseModel
 from app.memory_adapter.backends.lite.parse import Passage
-from app.memory_adapter.backends.lite.schemas import Evidence, Filters
+from app.memory_adapter.backends.lite.schemas import Filters, PassageHit
 
 DENSE = "dense"
 SPARSE = "bm25"
@@ -76,7 +76,7 @@ class QdrantMemory:
 
     def search(
         self, org_id: uuid.UUID, query: str, k: int = 8, filters: Filters | None = None
-    ) -> list[Evidence]:
+    ) -> list[PassageHit]:
         filters = filters or Filters()
         collection = _collection(org_id)
         if self.client.collection_exists(collection):
@@ -98,7 +98,7 @@ class QdrantMemory:
             ranked = sorted(zip(scores, hits, strict=True), key=lambda pair: -pair[0])
         return [_evidence(str(hit.id), hit.payload, score) for score, hit in ranked[:k]]
 
-    def get(self, org_id: uuid.UUID, passage_id: str) -> Evidence | None:
+    def get(self, org_id: uuid.UUID, passage_id: str) -> PassageHit | None:
         collection = _collection(org_id)
         if self.client.collection_exists(collection):
             self._check_dense_size(collection)
@@ -255,8 +255,8 @@ def _payload(org_id: uuid.UUID, source: SourceInfo, passage: Passage, state: str
     }
 
 
-def _evidence(passage_id: str, payload: dict, score: float | None) -> Evidence:
-    return Evidence(
+def _evidence(passage_id: str, payload: dict, score: float | None) -> PassageHit:
+    return PassageHit(
         org_id=payload["org_id"],
         passage_id=passage_id,
         source_id=payload["source_id"],

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Path, Query, Response
 from pydantic import StringConstraints
 
 from app.auth.session import CurrentUser
@@ -30,7 +30,9 @@ def evidence(
     responses={200: {"content": {"image/png": {}}}},
     response_class=Response,
 )
-def page_image(evidence_id: str, user: CurrentUser) -> Response:
+def page_image(
+    evidence_id: Annotated[str, Path(min_length=1, max_length=256)], user: CurrentUser
+) -> Response:
     return Response(service.page_image(user, evidence_id), media_type="image/png")
 
 

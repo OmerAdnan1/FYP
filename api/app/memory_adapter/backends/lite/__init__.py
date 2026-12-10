@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from contextlib import contextmanager
 from filecmp import cmp
 from hashlib import sha256
@@ -11,26 +12,25 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from app.config import Settings
-from app.errors import NotFound
+from app.errors import Conflict, NotFound
 from app.memory_adapter.backends.base import OwnedEvidence
 from app.memory_adapter.backends.lite.models import FastEmbedBm25, FastEmbedReranker, make_dense
 from app.memory_adapter.backends.lite.parse import parse_pdf
-from app.memory_adapter.backends.lite.schemas import Evidence as PassageHit
-from app.memory_adapter.backends.lite.schemas import Filters
+from app.memory_adapter.backends.lite.schemas import Filters, PassageHit
 from app.memory_adapter.backends.lite.store import QdrantMemory, SourceInfo
 from app.memory_adapter.errors import MemoryUnavailable
 from app.memory_adapter.schemas import Capabilities, Evidence, EvidenceQuery
 
 
 @contextmanager
-def _transport():
+def _qdrant_errors_as_unavailable() -> Iterator[None]:
     try:
         yield
     except (ResponseHandlingException, UnexpectedResponse):
         raise MemoryUnavailable() from None
 
 
-def _owned(hit: PassageHit) -> OwnedEvidence:
+def _to_owned_evidence(hit: PassageHit) -> OwnedEvidence:
     return hit.org_id, Evidence(
         evidence_id=hit.passage_id,
         kind=hit.kind,
@@ -50,7 +50,7 @@ def _owned(hit: PassageHit) -> OwnedEvidence:
 
 
 class LiteBackend:
-    def __init__(self, store: QdrantMemory, files: Path):
+    def __init__(self, store: QdrantMemory, files: Path) -> None:
         self.store = store
         self.files = files
 
@@ -71,7 +71,7 @@ class LiteBackend:
                 path.hardlink_to(staged)
             except FileExistsError:
                 if not cmp(staged, path, shallow=False):
-                    raise ValueError("A changed PDF requires a new source version") from None
+                    raise Conflict("A changed PDF needs a new source version") from None
             # Keep the immutable file if indexing fails. A retry can finish publication.
             return self.store.index(org_id, info, passages)
         finally:
@@ -81,18 +81,19 @@ class LiteBackend:
         if "document" not in query.kinds:
             return []
         filters = Filters(source_ids=query.source_ids, include_superseded=query.include_superseded)
-        with _transport():
+        with _qdrant_errors_as_unavailable():
             return [
-                _owned(hit) for hit in self.store.search(org_id, query.text, query.top_k, filters)
+                _to_owned_evidence(hit)
+                for hit in self.store.search(org_id, query.text, query.top_k, filters)
             ]
 
     def get(self, org_id: UUID, ids: list[str]) -> list[OwnedEvidence]:
         found = []
         for ident in ids:
-            with _transport():
+            with _qdrant_errors_as_unavailable():
                 hit = self.store.get(org_id, ident)
             if hit:
-                found.append(_owned(hit))
+                found.append(_to_owned_evidence(hit))
         return found
 
     def capabilities(self) -> Capabilities:
