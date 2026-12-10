@@ -22,6 +22,7 @@ import { ReviewBanner } from "./review-banner";
 import { SectionList, type OrderItem } from "./section-list";
 import { SourceEditor } from "./source-editor";
 import { ExportButtons } from "./export-buttons";
+import { GeneratePanel } from "./generate-panel";
 import { VersionActions } from "./version-actions";
 
 type LoadState = "loading" | "ready" | "logged-out" | "not-found" | "error";
@@ -257,6 +258,16 @@ export function VersionEditor({
 
       <div className="grid flex-1 gap-4 lg:grid-cols-[16rem_1fr_1fr]">
         <aside className="flex flex-col gap-6">
+          <GeneratePanel
+            version={version}
+            editable={editable}
+            onGenerated={(updated) => {
+              setVersion(updated);
+              setSelectedKey(updated.sections[0]?.key ?? null);
+              setText(updated.sections[0]?.source ?? "");
+              setDirty(false);
+            }}
+          />
           <SectionList
             sections={version.sections}
             selectedKey={selectedKey}

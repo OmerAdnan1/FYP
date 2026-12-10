@@ -29,6 +29,15 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
+      // Runs Jobs (Generate). Fakes on: e2e never makes paid model calls.
+      name: "Worker",
+      command: "uv run python -m app.jobs.worker",
+      cwd: "../api",
+      env: { USE_FAKES: "true" },
+      wait: { stderr: /worker started/ },
+      timeout: 120_000,
+    },
+    {
       name: "Web",
       command: "npm run dev",
       url: "http://localhost:3000",

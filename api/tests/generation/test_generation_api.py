@@ -123,7 +123,7 @@ def test_a_proposal_uses_the_proposal_outline_and_no_requirements(
     client: TestClient, db: Session, alpha_author: User, login
 ):
     login(alpha_author)
-    proposal = create(client, "business_proposal")
+    proposal = create(client, "proposal")
 
     job = generate_and_run(client, db, proposal)
 

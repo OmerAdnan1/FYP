@@ -1,7 +1,7 @@
 {
   "name": "Starter business proposal",
   "organization_id": null,
-  "document_types": ["business_proposal"],
+  "document_types": ["proposal"],
   "sections": [
     {
       "title": "Introduction",

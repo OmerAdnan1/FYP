@@ -189,7 +189,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - [ ] Phase 4: prompts plus `writer.py` (fake, then the real wrapper). Done: prompts, `writer.py`, `OpenAICompatibleLLM` (Puter/OpenAI/Ollama), `FakeLLM`, `app/llm.py` factory and settings. Left: one real run with a Puter token
 - [x] Phase 5: `loop.py` (regenerate ≤2, then gap; conflict stays)
 - [x] Phase 6: Job handler, routes, `generation_runs`, coverage (on fakes; real M4/M5/M6 adapters when they merge)
-- [ ] Phase 7: web Generate button
+- [x] Phase 7: web Generate button (`generate-panel.tsx`: button on an empty draft, Job progress, coverage summary; e2e `generate-flow.e2e.ts`)
 - [ ] Phase 8: drafting eval
 
 ## Changes during build
@@ -212,11 +212,14 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - 2026-12-10 · Requirements load only when the outline has a requirements slot; a proposal has none. `POST /documents/{id}/generate` asked again while a Job is queued or running returns that Job. A reviewer gets 403.
 - 2026-12-10 · The `generation_runs` row is added before `apply_changes`, so it commits in the same transaction as the edit event; a retried Job finds it by `job_id` (unique) and returns the same result. Migration `0007_generation_runs` (needs whole-team review).
 - 2026-12-10 · Not done: input labels from `SectionDraft.inputs` aren't stored (only `sections/` and `claims/` may change, and `data/inputs.json` holds values people supply). The editor lists inputs from the text, as today.
+- 2026-12-10 · The proposal document type is `proposal` (as the web form and API tests use), not `business_proposal`; `starter-proposal@v1` fixed. Found while wiring the web: Generate on a proposal would have failed with `outline_missing`.
+- 2026-12-10 · Phase 6's commit broke `api/tests/export/test_export_contract.py` (new Job codes without web messages); fixed in phase 7 by adding the messages to `web/lib/jobs.ts`. The test now also reads `SourceUnavailable("…")` codes.
+- 2026-12-10 · Playwright starts the Job worker too (`USE_FAKES=true`, waits for "worker started"), so e2e can run Generate.
 - 2026-12-10 · `engine` now depends on `pydantic>=2.9` (already in the workspace lock through `contracts`). Why: D4 structured outputs and the outline file are validated with Pydantic.
 
 ## Handoff
-- **State:** (2026-12-10) Phase 6 done on fakes, uncommitted at time of writing: `api/app/generation/` (routes, service, sources with fakes, models), migration 0007, worker handler, 14 API tests. Model backends done (`OpenAICompatibleLLM` on Puter, `FakeLLM`, `api/app/llm.py`), uncommitted at time of writing. Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
-- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → team review of migration 0007 → one real Puter run (needs `LLM_API_KEY`; the full Job also needs M4/M5/M6, see Changes) → 7 web → 8 eval → adapters for M4/M5/M6 as they merge.
+- **State:** (2026-12-10) Phases 1–7 done on fakes on `feat/kan-11-ai-writer` (phase 7 uncommitted at time of writing). Engine: `engine/src/quorum_engine/drafting/` (outline, validate + number guard, writer, loop, assemble, fake) and `llm.py` (`OpenAICompatibleLLM`, Puter by default). API: `versions.service.apply_changes`, `api/app/generation/` (Job, routes, sources with fakes), migration 0007, `api/app/llm.py`. Web: `generate-panel.tsx`, `lib/generation.ts`, e2e `generate-flow.e2e.ts` (passes, with `review-flow.e2e.ts`). Full suite last run whole before phase 2 (469 passed); later phases ran their own folders.
+- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → team review of migration 0007 → one real Puter run (needs `LLM_API_KEY`; the full Job also needs M4/M5/M6, see Changes) → 8 eval → adapters for M4/M5/M6 as they merge.
 - **Watch out for:** the per-edit format hook sorts `quorum_engine` imports differently from root ruff: run `uv run ruff check --fix engine` from the repo root afterwards. Ruff also formats Python blocks inside Markdown plans.
 
 ---

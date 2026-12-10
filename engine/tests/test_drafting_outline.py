@@ -152,7 +152,7 @@ def test_pick_with_no_outline_for_the_document_type_fails(tmp_path):
     )
 
     with pytest.raises(OutlineNotFound):
-        pick_outline(tmp_path, ALPHA, "business_proposal")
+        pick_outline(tmp_path, ALPHA, "proposal")
 
 
 def test_an_outline_with_two_requirement_slots_is_refused(tmp_path):
