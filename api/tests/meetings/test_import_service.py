@@ -18,7 +18,12 @@ from app.meetings.models import (
     TranscriptSegment,
     TranscriptVersion,
 )
-from app.meetings.service import ReferenceNotes, import_transcript
+from app.meetings.service import (
+    ImportResult,
+    ReferenceNotes,
+    import_transcript,
+    transcript_fingerprint,
+)
 from quorum_contracts.meetings import (
     CommonTranscript,
     MeetingSource,
@@ -189,3 +194,58 @@ def test_other_org_can_import_the_same_meeting(
     assert beta_result.already_imported is False
     assert beta_result.meeting_id != alpha_result.meeting_id
     assert db.get(Meeting, beta_result.meeting_id).org_id == beta.id
+
+
+def _split_differently() -> list[tuple[str, str]]:
+    """The LINES words cut into other lines, with other case and punctuation (like captions)."""
+    words = " ".join(text for _, text in LINES).split()
+    return [("Speaker 1", " ".join(words[:7]).upper()), ("Speaker 2", " ".join(words[7:]) + "!!")]
+
+
+def test_fingerprint_ignores_times_speakers_case_punctuation_and_line_breaks() -> None:
+    other = _transcript(_split_differently())
+
+    assert transcript_fingerprint(other) == transcript_fingerprint(_transcript())
+
+
+def test_fingerprint_changes_when_a_word_changes() -> None:
+    changed = [*LINES[:2], ("Sara", LINES[2][1].replace("training", "sales"))]
+
+    assert transcript_fingerprint(_transcript(changed)) != transcript_fingerprint(_transcript())
+
+
+def test_same_words_from_another_source_is_not_imported_twice(
+    db: Session, alpha: Organization, alpha_author: User
+) -> None:
+    user = _user(db, alpha_author)
+    counterpart = _counterpart(db, alpha)
+    first = _import(db, user, counterpart)
+
+    again = _import(
+        db,
+        user,
+        counterpart,
+        source=MeetingSource.UPLOAD,
+        external_id="sha-of-the-file",
+        transcript=_transcript(_split_differently()),
+    )
+
+    assert again == ImportResult(first.meeting_id, already_imported=True)
+    assert _count(db, Meeting, alpha) == 1
+
+
+def test_same_words_in_another_org_is_its_own_meeting(
+    db: Session, alpha: Organization, beta: Organization, alpha_author: User, beta_author: User
+) -> None:
+    _import(db, _user(db, alpha_author), _counterpart(db, alpha))
+
+    result = _import(
+        db,
+        _user(db, beta_author),
+        _counterpart(db, beta, "Alpha Systems"),
+        source=MeetingSource.UPLOAD,
+        external_id="sha-of-the-file",
+    )
+
+    assert result.already_imported is False
+    assert (_count(db, Meeting, alpha), _count(db, Meeting, beta)) == (1, 1)

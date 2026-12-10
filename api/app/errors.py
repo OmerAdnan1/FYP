@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from app.documents import git_store
 from app.documents.images import BadImage
+from app.meetings.checks import TranscriptRefused
 from app.meetings.errors import FirefliesError
 from app.versions.workflow import NotAllowed
 from quorum_engine.format_check import PandocUnavailable, Problem
@@ -72,6 +73,7 @@ def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(FormatProblems, _format_handler)
     app.add_exception_handler(PandocUnavailable, _pandoc_handler)
     app.add_exception_handler(FirefliesError, _fireflies_handler)
+    app.add_exception_handler(TranscriptRefused, _transcript_refused_handler)
 
 
 def _handler(status_code: int):
@@ -130,3 +132,11 @@ async def _fireflies_handler(request: Request, error: FirefliesError) -> JSONRes
     )
     detail = _FIREFLIES_MESSAGES.get(error.code, "Fireflies returned an error. Try again.")
     return JSONResponse({"detail": detail, "code": error.code}, status_code=status_code)
+
+
+async def _transcript_refused_handler(request: Request, error: TranscriptRefused) -> JSONResponse:
+    # The message never quotes the transcript (rule 8); the code is for the screen.
+    return JSONResponse(
+        {"detail": str(error), "code": error.code},
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+    )

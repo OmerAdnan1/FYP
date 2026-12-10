@@ -32,6 +32,7 @@ def _meeting(db: Session, owner: User, counterpart_id: uuid.UUID | None, **chang
         "state": "imported",
         "source": "fireflies",
         "external_id": "ff-001",
+        "content_hash": "0" * 64,
     }
     fields.update(changes)
     meeting = Meeting(**fields)

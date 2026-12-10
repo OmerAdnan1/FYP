@@ -88,6 +88,13 @@ class MeetingImportRequest(BaseModel):
     counterpart_id: uuid.UUID
 
 
+class MeetingImported(BaseModel):
+    """The answer to an upload: the meeting, and whether this file was uploaded before."""
+
+    meeting_id: uuid.UUID
+    already_imported: bool
+
+
 class MeetingSummary(BaseModel):
     """One row of the Meetings list."""
 

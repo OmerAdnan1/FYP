@@ -1,16 +1,19 @@
 """Meeting routes. The organization always comes from the session (AGENTS.md rule 1)."""
 
+import uuid
+from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile, status
+from pydantic import AwareDatetime
 
 from app.auth.session import CurrentUser
 from app.db import DbSession
 from app.jobs.schemas import JobOut
 from app.meetings import jobs as meeting_jobs
-from app.meetings import service
+from app.meetings import service, upload
 from app.meetings.fireflies import FakeFirefliesClient, FirefliesClient, get_fireflies_client
-from quorum_contracts.meetings import FirefliesMeeting, MeetingImportRequest
+from quorum_contracts.meetings import FirefliesMeeting, MeetingImported, MeetingImportRequest
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 
@@ -37,3 +40,29 @@ def import_fireflies_meeting(
 ) -> JobOut:
     """Import one Fireflies meeting with its counterpart. Poll GET /jobs/{id} for the meeting."""
     return meeting_jobs.request_import(db, user, body)
+
+
+@router.post("/upload", response_model=MeetingImported, status_code=status.HTTP_201_CREATED)
+def upload_meeting(
+    file: Annotated[UploadFile, File()],
+    counterpart_id: Annotated[uuid.UUID, Form()],
+    user: CurrentUser,
+    db: DbSession,
+    response: Response,
+    held_at: Annotated[AwareDatetime | None, Form()] = None,
+) -> MeetingImported:
+    """Upload a .vtt or .srt transcript with its counterpart. 200 when this file was already
+    uploaded; 422 with a `code` when the file can't be used. `held_at` defaults to now."""
+    # Read one byte past the limit, so an oversized file is refused without reading it all.
+    data = file.file.read(upload.MAX_UPLOAD_BYTES + 1)
+    result = upload.upload_transcript(
+        db,
+        user,
+        counterpart_id=counterpart_id,
+        filename=file.filename,
+        data=data,
+        held_at=held_at or datetime.now(UTC),
+    )
+    if result.already_imported:
+        response.status_code = status.HTTP_200_OK
+    return MeetingImported(meeting_id=result.meeting_id, already_imported=result.already_imported)

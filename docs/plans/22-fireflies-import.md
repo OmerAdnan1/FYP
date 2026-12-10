@@ -136,7 +136,7 @@ None new.
 - [x] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
 - [x] 8. `GET /meetings/fireflies` (tests: `test_lists_only_meetings_not_yet_imported`, `test_fireflies_failure_returns_502_with_reason`, `test_fireflies_list_cross_org`).
 - [x] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
-- [ ] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
+- [x] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
 - [ ] 11. `GET /meetings` and `GET /meetings/{id}` (tests: `test_list_shows_counterpart_and_state`, `test_get_meeting_cross_org_returns_404`, `test_beta_cannot_see_alpha_meeting`).
 - [ ] 12. Logs and Job results carry no transcript text, titles or key (test: `test_import_logs_and_result_contain_no_transcript_text`).
 - [ ] 13. Web: `/meetings` page with Sync now and import (polling the Job), upload, add counterpart, and their states (test: Vitest for the list's loading/empty/error states and the import flow).
@@ -152,12 +152,12 @@ None new.
   1. Seed (`cd api && uv run python -m app.auth.seed`), then run the API (`DEV_LOGIN=true`), the worker (`cd api && uv run python -m app.jobs.worker`) and the web app, with `USE_FAKES=false` and your key in `.env`.
   2. After a scripted test call, press "Sync now", pick "Beta Manufacturing" and press "Import". Check that the meeting appears with correct speakers and times.
   3. Press "Sync now" again and check that the meeting is no longer listed.
-  4. Upload the exported file of the same call and check that you get the same transcript.
+  4. Upload a `.vtt` file written from the same call's transcript (with a different counterpart or org) and check that you get the same speakers, times and text.
 
 ## Risks and open questions
 - **Upload file format (to confirm in task 10):**
-  - Recommended: **WebVTT (`.vtt`)**, the standard caption format with times and speaker names.
-  - Before building the parser, check what a real Fireflies export from our account contains. If it has no speaker names, use the Fireflies JSON export instead.
+  - Decided in task 10: **WebVTT (`.vtt`) and SRT (`.srt`)**, standard layouts, speaker as `Name: text` or Teams' `<v Name>`.
+  - A real Fireflies export couldn't be checked: downloads need the Fireflies Pro plan. Fireflies' SRT layout may differ slightly; check it if the team gets Pro.
 - **Tests and the database.**
   - The tests (and the conftest's `db` fixture) need a migrated PostgreSQL in `DATABASE_URL`. They roll back their changes, but the migrations themselves create tables.
   - Use a database only you or the tests use (your own Supabase project or a local PostgreSQL), never the team's shared one, until this PR is approved. CI uses its own PostgreSQL.
@@ -177,11 +177,17 @@ None new.
 - 2026-12-10 · "Sync now" lists up to 50 recent Fireflies meetings, not 10 (agreed with the owner): with 10, once the newest 10 were imported, older un-imported meetings could never be reached. 50 is still one call.
 - 2026-12-10 · `FirefliesError` moved to `app/meetings/errors.py` (no imports), so the central `app/errors.py` maps it (503 no key, 502 otherwise) without an import loop.
 - 2026-12-10 · Importing a meeting the org already has returns a Job that is already finished (`jobs.done`, as the export does for a cached render) instead of queueing a second one. The request body type `MeetingImportRequest` was added to the contracts. Its error codes (Fireflies, transcript checks, `counterpart_not_found`) got messages in `web/lib/jobs.ts`, and `test_export_contract.py` now also finds codes passed to `FirefliesError` and `TranscriptRefused`.
+- 2026-12-10 · Upload reads **WebVTT and SRT**, not WebVTT only: Fireflies exports need the Pro plan, so uploads will mostly come from other tools (Zoom and Teams export VTT; Otter and Fireflies SRT). The two formats differ by a header line and `.` vs `,`, so one parser reads both (`app/meetings/upload.py`). A caption with no speaker name becomes "Unknown speaker" instead of being refused.
+- 2026-12-10 · A caption file has no title or date, so the title is the file name and `held_at` is an optional form field that defaults to the upload time. The file limit is 1 MB (`upload_too_large`), checked before parsing; the 200,000-character limit still applies after.
+- 2026-12-10 · Upload answers with a new contract, `MeetingImported` (`meeting_id`, `already_imported`): `201` for a new meeting, `200` for a file this org already uploaded. A `TranscriptRefused` (bad file, too long, not English) is mapped to `422` with its `code` in `app/errors.py`. `test_export_contract.py` reads `TranscriptRefused` codes only from `checks.py`, because upload's own codes never reach a Job.
+- 2026-12-10 · Upload fixtures are `seed/meetings/upload/alpha-beta-onboarding.vtt` and `.srt`, the same synthetic call as the Fireflies onboarding fixture.
+- 2026-12-10 · Same call imported from Fireflies **and** uploaded (or the other way round) is caught (agreed with the owner): `meetings.content_hash` is a SHA-256 of the spoken words only (lowercase, no punctuation, times, line breaks or speaker names), set in `import_transcript` for every source. A new meeting whose words match one the org already has is treated as already imported. New migration `0009`. Only identical words match: an edited file, or another tool's transcript of the same call, still makes a second meeting. A "looks similar" warning for that case is a possible follow-up Issue. Known side effect: a call uploaded first still shows in "Sync now" (the list only knows Fireflies ids); importing it returns the uploaded meeting instead of a copy. A metadata match (date, counterpart, title) was considered and dropped: an upload has no real date or title, and two calls with one counterpart on the same day would collide.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–9 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`).
-- **Next steps:** task 10 (upload parser and `POST /meetings/upload`). First check what a real Fireflies export contains, to pick the upload format.
+- **State:** tasks 1–10 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake, `GET /meetings/fireflies`, `meeting_import` Job and `POST /meetings/import`, upload parser and `POST /meetings/upload`).
+- **Next steps:** task 11 (`GET /meetings` and `GET /meetings/{id}`, with `test_beta_cannot_see_alpha_meeting`).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.
+  - Migration `0009` (`meetings.content_hash`) is new: run `cd api && uv run alembic upgrade head` on any database that is at `0008`.

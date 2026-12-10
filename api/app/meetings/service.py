@@ -4,7 +4,9 @@ Every query filters on the user's organization (AGENTS.md rule 1). Logs carry id
 counts only, never transcript text (rule 8).
 """
 
+import hashlib
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -91,6 +93,9 @@ def import_transcript(
     """
     get_counterpart(db, user, counterpart_id)
     existing_id = find_meeting_id(db, user, source, external_id)
+    if existing_id is None:
+        # The same call from another source: imported from Fireflies, then also uploaded.
+        existing_id = _find_by_words(db, user, transcript_fingerprint(transcript))
     if existing_id is not None:
         return ImportResult(existing_id, already_imported=True)
     check_transcript(transcript)
@@ -127,6 +132,24 @@ def find_meeting_id(
     )
 
 
+def transcript_fingerprint(transcript: CommonTranscript) -> str:
+    """SHA-256 of the spoken words only: lowercase, without punctuation, times, speaker names or
+    line breaks. A Fireflies transcript and a caption file of it cut lines differently but have
+    the same words, so they get the same fingerprint."""
+    spoken = " ".join(segment.text for segment in transcript.segments)
+    words = re.findall(r"\w+", spoken.lower())
+    return hashlib.sha256(" ".join(words).encode()).hexdigest()
+
+
+def _find_by_words(db: Session, user: SessionUser, content_hash: str) -> uuid.UUID | None:
+    return db.scalar(
+        select(Meeting.id)
+        .where(Meeting.org_id == user.org_id, Meeting.content_hash == content_hash)
+        .order_by(Meeting.created_at)
+        .limit(1)
+    )
+
+
 def _save(
     db: Session,
     user: SessionUser,
@@ -146,6 +169,7 @@ def _save(
         state=MeetingState.IMPORTED.value,
         source=source.value,
         external_id=external_id,
+        content_hash=transcript_fingerprint(transcript),
     )
     db.add(meeting)
     db.flush()

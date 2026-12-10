@@ -46,6 +46,8 @@ class Meeting(Base):
         ),
         CheckConstraint(_one_of("state", MEETING_STATES), name="meetings_state_valid"),
         CheckConstraint(_one_of("source", MEETING_SOURCES), name="meetings_source_valid"),
+        # Finds the same call arriving from another source (Fireflies, then an upload).
+        Index("ix_meetings_org_id_content_hash", "org_id", "content_hash"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -57,6 +59,7 @@ class Meeting(Base):
     state: Mapped[str] = mapped_column(String(30))
     source: Mapped[str] = mapped_column(String(20))
     external_id: Mapped[str] = mapped_column(String(200))  # Fireflies id, or the file's SHA-256
+    content_hash: Mapped[str] = mapped_column(String(64))  # SHA-256 of the spoken words only
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
