@@ -18,17 +18,21 @@ PROMPTS_DIR = Path(__file__).parent / "prompts"
 
 
 @cache
-def _prompt(name: str) -> str:
+def load_prompt(name: str) -> str:
     return (PROMPTS_DIR / name).read_text(encoding="utf-8")
+
+
+def prompt_hash(*names: str) -> str:
+    """A short hash of some prompt files, recorded with every run (plan D13)."""
+    digest = hashlib.sha256()
+    for name in names:
+        digest.update(load_prompt(name).encode("utf-8"))
+    return digest.hexdigest()[:12]
 
 
 @cache
 def prompt_version() -> str:
-    """A short hash of the prompt files, recorded with every run (plan D13)."""
-    digest = hashlib.sha256()
-    for name in ("system.md", "section.md"):
-        digest.update(_prompt(name).encode("utf-8"))
-    return digest.hexdigest()[:12]
+    return prompt_hash("system.md", "section.md")
 
 
 def heading_for(section: OutlineSection) -> str:
@@ -47,16 +51,16 @@ def write_section(
     """One model call. `feedback` lists what was wrong with `previous`, for a retry."""
     labels = {f"E{number}": item.evidence_id for number, item in enumerate(evidence, start=1)}
     tag = secrets.token_hex(6)
-    user = _prompt("section.md").format(
+    user = load_prompt("section.md").format(
         heading=heading_for(section),
         guidance=section.guidance,
         tag=tag,
         requirements=_requirements_block(section, requirements),
-        evidence=_evidence_block(evidence),
-        feedback=_feedback_block(feedback, previous, tag),
+        evidence=evidence_block(evidence),
+        feedback=feedback_block(feedback, previous, tag),
     )
-    draft = llm.complete_json(_prompt("system.md"), user, SectionDraft)
-    return _with_evidence_ids(draft, labels)
+    draft = llm.complete_json(load_prompt("system.md"), user, SectionDraft)
+    return with_evidence_ids(draft, labels)
 
 
 def _requirements_block(section: OutlineSection, requirements: list[Requirement]) -> str:
@@ -65,7 +69,7 @@ def _requirements_block(section: OutlineSection, requirements: list[Requirement]
     return "\n".join(lines) or "(none: this is a fixed section)"
 
 
-def _evidence_block(evidence: list[Evidence]) -> str:
+def evidence_block(evidence: list[Evidence]) -> str:
     if not evidence:
         return "(no company evidence was found: write gaps, not facts)"
     return "\n\n".join(
@@ -74,7 +78,7 @@ def _evidence_block(evidence: list[Evidence]) -> str:
     )
 
 
-def _feedback_block(feedback: list[str] | None, previous: SectionDraft | None, tag: str) -> str:
+def feedback_block(feedback: list[str] | None, previous: SectionDraft | None, tag: str) -> str:
     """Problems with the last attempt, and the attempt itself. Both can quote document text
     (or, later, the claim checker's words), so they go in a data block too (rule 6)."""
     if not feedback:
@@ -88,7 +92,7 @@ def _feedback_block(feedback: list[str] | None, previous: SectionDraft | None, t
     )
 
 
-def _with_evidence_ids(draft: SectionDraft, labels: dict[str, str]) -> SectionDraft:
+def with_evidence_ids(draft: SectionDraft, labels: dict[str, str]) -> SectionDraft:
     """Turn E-labels into evidence ids. Unknown labels stay, so the validator reports them."""
     claims = [
         claim.model_copy(

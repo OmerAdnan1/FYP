@@ -191,3 +191,29 @@ def test_sub_headings_lists_and_gaps_need_no_claim():
     )
 
     assert problems_for(section) == []
+
+
+# --- M10 rewrites: numbers the author already wrote may stay (plan S4) ------------------
+
+
+def test_an_allowed_number_is_not_a_problem():
+    sentence = "We support 150 users from day one."
+    section = draft(sentence, claims=[DraftClaim(sentence=sentence, evidence_ids=["E1"])])
+
+    problems = validate(
+        section, key=KEY, title=TITLE, evidence_ids=EVIDENCE_IDS, allowed_numbers={"150"}
+    )
+
+    assert problems == []
+
+
+def test_a_number_not_in_the_allowed_set_is_still_a_problem():
+    sentence = "We support 150 users and 20 sites."
+    section = draft(sentence, claims=[DraftClaim(sentence=sentence, evidence_ids=["E1"])])
+
+    problems = validate(
+        section, key=KEY, title=TITLE, evidence_ids=EVIDENCE_IDS, allowed_numbers={"150"}
+    )
+
+    assert len(problems) == 1
+    assert "20" in problems[0]

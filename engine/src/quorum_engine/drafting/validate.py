@@ -86,9 +86,18 @@ def _kind(number: str, before: str, after: str) -> str:
     return "quantity"
 
 
-def validate(draft: SectionDraft, *, key: str, title: str, evidence_ids: set[str]) -> list[str]:
+def validate(
+    draft: SectionDraft,
+    *,
+    key: str,
+    title: str,
+    evidence_ids: set[str],
+    allowed_numbers: set[str] | frozenset[str] = frozenset(),
+) -> list[str]:
     """Problems with one written section; an empty list means it may go on to the format
-    check. `evidence_ids` are the ids this writer was given."""
+    check. `evidence_ids` are the ids this writer was given. `allowed_numbers` are numbers
+    the author already wrote in the text a suggestion rewrites (M10 plan S4): they are the
+    author's values, not ones copied from documents, so they may stay."""
     markdown = draft.markdown
     # The section's own heading is given, so it is checked for its exact text only: a
     # title from the RFP may hold a digit ("Annex 3"), and no claim may sit in it.
@@ -105,6 +114,8 @@ def validate(draft: SectionDraft, *, key: str, title: str, evidence_ids: set[str
         problems.append(f'The input "{used}" is used in the text but not listed in inputs.')
 
     for hit in find_numbers(body):
+        if hit.text in allowed_numbers:
+            continue
         problems.append(
             f'"{hit.text}" looks like a {hit.kind}. Write prices, dates and quantities as '
             "{{< input some_key >}} so a person supplies the current value."

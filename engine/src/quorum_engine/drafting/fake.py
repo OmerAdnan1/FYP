@@ -1,7 +1,8 @@
 """A fake model for `USE_FAKES=true`: no network, the same answer for the same section.
 
 It reads the writer's own prompt (section.md) for the heading and the evidence labels, and
-answers with one claim citing E1, or a gap when there is no evidence. Its text holds no
+answers with one claim citing E1, or a gap when there is no evidence. It answers the M10
+rewrite prompt the same way. Its text holds no
 numbers, so it always passes the validator. Prompts carry a random data-block tag, so
 answers can't be keyed by a hash of the prompt (plan section 6, changed 2026-12-10).
 """
@@ -10,6 +11,7 @@ import re
 
 from pydantic import BaseModel
 
+from quorum_engine.drafting.rewrite import RewriteDraft
 from quorum_engine.drafting.types import DraftClaim, SectionDraft
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
@@ -21,6 +23,8 @@ NO_EVIDENCE_GAP = "Company evidence for this section was not found"
 
 class FakeLLM:
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
+        if schema is RewriteDraft:
+            return schema.model_validate(_rewrite(user).model_dump())
         if schema is not SectionDraft:
             raise NotImplementedError(f"FakeLLM has no answer for {schema.__name__}")
         heading = _HEADING.search(user)
@@ -38,3 +42,11 @@ class FakeLLM:
                 gaps=[NO_EVIDENCE_GAP],
             )
         return schema.model_validate(draft.model_dump())
+
+
+def _rewrite(user: str) -> RewriteDraft:
+    if _FIRST_EVIDENCE.search(user):
+        return RewriteDraft(
+            text=SENTENCE, claims=[DraftClaim(sentence=SENTENCE, evidence_ids=["E1"])]
+        )
+    return RewriteDraft(text=f'{{{{< gap "{NO_EVIDENCE_GAP}" >}}}}', gaps=[NO_EVIDENCE_GAP])

@@ -115,10 +115,10 @@ Each phase gets a task list with tests in this file once the plan is approved (t
 
 ### Tasks (first cut)
 **Phase 1**
-- [ ] `splice.py`: `find_passage(section_text, start, end)` returns the exact text and checks it lies after the heading line; `splice(section_text, original, proposed)` replaces it only if `original` occurs exactly once — tests: heading refused, 0 or 2 matches refused, round trip.
-- [ ] `allowed_numbers(original)`: the number hits already in the original text; `validate()` gets an `allowed_numbers` argument (default empty, so M7 is unchanged) — tests: copied number passes, changed or new number flagged, M7 tests unchanged.
-- [ ] `RewriteDraft` structured output (`text`, `claims`, `gaps`, `inputs`) and `prompts/rewrite.md` — tests: prompt holds random-tag blocks for original, context, evidence; instruction outside them; context block has no evidence ids.
-- [ ] `rewrite_text(llm, checker, *, section, original, scope, instruction, evidence)` reusing `draft_section`'s loop — tests: FakeLLM ready path, validation retry then stub, gap claim regenerated twice then Gap, conflict kept.
+- [x] `splice.py`: `find_passage(section_text, start, end)` returns the exact text and checks it lies after the heading line; `splice(section_text, original, proposed)` replaces it only if `original` occurs exactly once — tests: heading refused, 0 or 2 matches refused, round trip.
+- [x] `allowed_numbers(original)`: the number hits already in the original text; `validate()` gets an `allowed_numbers` argument (default empty, so M7 is unchanged) — tests: copied number passes, changed or new number flagged, M7 tests unchanged.
+- [x] `RewriteDraft` structured output (`text`, `claims`, `gaps`, `inputs`) and `prompts/rewrite.md` — tests: prompt holds random-tag blocks for original, context, evidence; instruction outside them; context block has no evidence ids.
+- [x] `rewrite_text(llm, checker, *, section, original, scope, instruction, evidence)` reusing `draft_section`'s loop — tests: FakeLLM ready path, validation retry then stub, gap claim regenerated twice then Gap, conflict kept.
 **Phase 2**
 - [ ] `apply_changes(..., kind)` and a `suggestion` path that writes one section and its claims file without touching the order — tests: kind recorded on EditEvent, message, other sections untouched, stale head.
 **Phase 3**
@@ -157,6 +157,7 @@ None new. The diff view uses `diff` (already in `web/package.json` for M9 compar
 - ADR: none needed unless the team rejects S1 (then an ADR for "synchronous suggestions despite rule 7").
 
 ## Changes during build
+- 2026-12-10 (phase 1): the write → validate → claim check → regenerate part of M7's `draft_section` moved into `loop.write_and_check`, so the rewriter uses the same loop instead of a copy (S6). `draft_section` behaves as before (all M7 tests unchanged). Writer helpers it needs (`load_prompt`, `evidence_block`, `feedback_block`, `with_evidence_ids`, `prompt_hash`) are now public. Prompts are `rewrite_system.md` + `rewrite.md`. The new text is validated on its own under a stand-in heading; input keys already in the original count as declared. A rewrite that fails validation twice is `failed` (no proposal), not a stub gap: the author's text must not be replaced by a gap.
 
 ## Handoff
 - **State:** not started. Plan in Draft, waiting for team approval. M7 (`feat/kan-11-ai-writer`) is not merged yet; M10 branches from it or from `dev` after it merges.

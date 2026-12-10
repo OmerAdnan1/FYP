@@ -11,7 +11,6 @@ The claim checker is M5. It is passed in, so this file runs with a fake in tests
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import partial
 from typing import Protocol
 
 from pydantic import BaseModel
@@ -66,6 +65,10 @@ class SectionResult:
     model_calls: int = 0
 
 
+# One model call: given the problems with the previous attempt (if any), write again.
+Write = Callable[[list[str] | None, SectionDraft | None], SectionDraft]
+
+
 def draft_section(
     llm: LLM,
     checker: ClaimChecker,
@@ -78,7 +81,11 @@ def draft_section(
     """`extra_check` is the M1 format check for this section (it needs Pandoc, so the
     caller supplies it)."""
     evidence_ids = {item.evidence_id for item in evidence}
-    write = partial(write_section, llm, section, requirements, evidence)
+
+    def write(feedback: list[str] | None, previous: SectionDraft | None) -> SectionDraft:
+        return write_section(
+            llm, section, requirements, evidence, feedback=feedback, previous=previous
+        )
 
     def problems_of(draft: SectionDraft) -> list[str]:
         problems = validate(draft, key=section.key, title=section.title, evidence_ids=evidence_ids)
@@ -86,32 +93,47 @@ def draft_section(
             problems = extra_check(draft)
         return problems
 
-    draft = write()
+    result = write_and_check(write, problems_of, checker, evidence)
+    if result.stubbed:
+        return _stub(section, result.model_calls)
+    # Gaps were put in after the last check: check the final text once more, so a bad
+    # result is a stub here instead of failing the whole run at commit time.
+    if extra_check is not None and extra_check(SectionDraft(markdown=result.markdown)):
+        return _stub(section, result.model_calls)
+    return result
+
+
+def write_and_check(
+    write: Write,
+    problems_of: Callable[[SectionDraft], list[str]],
+    checker: ClaimChecker,
+    evidence: list[Evidence],
+) -> SectionResult:
+    """Write, validate (one retry), then check claims and regenerate at most twice; claims
+    still without evidence become gaps. Shared by M7 sections and M10 rewrites. When the
+    writer fails validation twice, the result has `stubbed=True` and no text: the caller
+    decides what to show instead."""
+    draft = write(None, None)
     calls = 1
     problems = problems_of(draft)
-    if problems:  # one retry with the problems listed, then give up on this section
-        draft = write(feedback=problems, previous=draft)
+    if problems:  # one retry with the problems listed, then give up
+        draft = write(problems, draft)
         calls += 1
         if problems_of(draft):
-            return _stub(section, calls)
+            return SectionResult(markdown="", stubbed=True, model_calls=calls)
 
     verdicts = checker.check(draft.claims, evidence)
     regenerations = 0
     while regenerations < MAX_REGENERATIONS and (feedback := _claim_feedback(draft, verdicts)):
         regenerations += 1
-        rewrite = write(feedback=feedback, previous=draft)
+        rewrite = write(feedback, draft)
         calls += 1
         if problems_of(rewrite):
             continue  # keep the last valid draft; its unsupported claims are dealt with below
         draft = rewrite
         verdicts = checker.check(draft.claims, evidence)
 
-    result = _finish(draft, verdicts, regenerations, calls)
-    # Gaps were put in after the last check: check the final text once more, so a bad
-    # result is a stub here instead of failing the whole run at commit time.
-    if extra_check is not None and extra_check(SectionDraft(markdown=result.markdown)):
-        return _stub(section, calls)
-    return result
+    return _finish(draft, verdicts, regenerations, calls)
 
 
 def _claim_feedback(draft: SectionDraft, verdicts: list[ClaimVerdict]) -> list[str]:
