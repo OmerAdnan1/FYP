@@ -67,6 +67,11 @@ _MESSAGES = {
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    # Imported here: app.memory_adapter imports this module, so a top-level import is circular.
+    from app.memory_adapter.errors import MemoryUnavailable, Unsupported
+
+    app.add_exception_handler(MemoryUnavailable, _handler(status.HTTP_503_SERVICE_UNAVAILABLE))
+    app.add_exception_handler(Unsupported, _handler(status.HTTP_501_NOT_IMPLEMENTED))
     for error_type, status_code in _STATUS:
         app.add_exception_handler(error_type, _handler(status_code))
     app.add_exception_handler(IntegrityFailure, _integrity_handler)

@@ -1,0 +1,13 @@
+from typing import Protocol
+from uuid import UUID
+
+from app.memory_adapter.schemas import Capabilities, Evidence, EvidenceQuery
+
+OwnedEvidence = tuple[UUID, Evidence]
+
+
+class Backend(Protocol):
+    def search(self, org_id: UUID, query: EvidenceQuery) -> list[OwnedEvidence]: ...
+    def get(self, org_id: UUID, ids: list[str]) -> list[OwnedEvidence]: ...
+    def page_image(self, org_id: UUID, evidence: Evidence) -> bytes: ...
+    def capabilities(self) -> Capabilities: ...
