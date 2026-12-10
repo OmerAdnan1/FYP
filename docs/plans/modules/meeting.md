@@ -53,7 +53,8 @@ Every table has `org_id` (from the session) and an index that starts with it. Na
 
 | Table | Key columns | Rules |
 |---|---|---|
-| `meetings` | org_id, counterpart_id, owner_id, title, held_at, state, source (fireflies / upload), external_id | Unique (org_id, source, external_id), so a meeting is never imported twice (Sec 5.7.2) |
+| `counterparts` | org_id, name, created_by | Shared with Documentation. Unique (org_id, name) |
+| `meetings` | org_id, counterpart_id, owner_id, title, held_at, state, source (fireflies / upload), external_id, content_hash | Unique (org_id, source, external_id), so a meeting is never imported twice (Sec 5.7.2); `content_hash` catches the same call from another source |
 | `meeting_participants` | org_id, meeting_id, user_id (empty for external), name, side | |
 | `transcript_versions` | org_id, meeting_id, version_no, based_on_id, source (fireflies / upload / correction), created_by, char_count, language | Immutable. A correction creates a new version (G-8) |
 | `transcript_segments` | org_id, transcript_version_id, position, speaker_label, start_ms, end_ms, text | Belongs to exactly one version |
@@ -72,10 +73,12 @@ Indicative; each feature plan fixes the exact paths. All routes take the org fro
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/meetings/sync` | "Sync now": queue a Fireflies import job, return the job id |
-| POST | `/meetings/upload` | Upload a transcript file (fallback), queue a job |
+| GET | `/counterparts`, POST `/counterparts` | List and add counterparts (built in Phase 1) |
+| GET | `/meetings/fireflies` | "Sync now": recent Fireflies meetings not yet imported (one call, saves nothing) |
+| POST | `/meetings/import` | Import one Fireflies meeting with its counterpart: queues a Job, returns it |
+| POST | `/meetings/upload` | Upload a `.vtt`/`.srt` transcript with its counterpart (fallback); saved in the request, no Job |
 | GET | `/meetings` | Meetings list with state (Fig 4.7) |
-| GET | `/meetings/{id}` | Meeting, participants, reference notes |
+| GET | `/meetings/{id}` | Meeting, participants, reference notes and the latest transcript version |
 | GET | `/meetings/{id}/transcript` | A transcript version with segments (latest by default) |
 | PUT | `/meetings/{id}/speakers` | Match speaker labels to participants (owner only) |
 | POST | `/meetings/{id}/transcript/corrections` | Correct text or speaker; creates a new version |
@@ -117,7 +120,7 @@ Also from the report:
 ## Phases and Issues
 | Phase | Issue | Outcome | Depends on | Done when |
 |---|---|---|---|---|
-| 1. Fireflies connection and meeting import | TBD | Finished Fireflies meetings appear in Quorum as meetings with transcript version 1; an uploaded transcript file gives the same result | Fireflies account (ready); S1 org/session; Job table and worker; Counterpart | A new scripted test call appears after "Sync now" with correct speakers and times; the uploaded-file fallback gives the same meeting; a second sync does not duplicate it; an over-limit or non-English transcript is refused with a reason (AT-08) |
+| 1. Fireflies connection and meeting import | #22 | Finished Fireflies meetings appear in Quorum as meetings with transcript version 1; an uploaded transcript file gives the same result | Fireflies account (ready); S1 org/session; Job table and worker; Counterpart | A new scripted test call appears after "Sync now" with correct speakers and times; the uploaded-file fallback gives the same meeting; a second sync does not duplicate it; an over-limit or non-English transcript is refused with a reason (AT-08) |
 | 2. Transcript check | TBD | The owner can trust the transcript: speakers matched, errors corrected, old versions kept | Phase 1 | In a test meeting every speaker is matched (one marked unknown on purpose), one correction creates version 2, and version 1 is still viewable (AT-08) |
 | 3. Outcome extraction | TBD | A meeting record with all five outcome types, each linked to its lines, grouped by agenda item | Phase 2; model provider wrapper | On the scripted meeting every expected decision, action and commitment appears with its line link; the action with no date shows "not stated"; the tentative remark shows Uncertain; a one-hour meeting extracts within 5 minutes |
 | 4. Compare with evidence | TBD | Commitments and material decisions are checked against company evidence, and conflicts are resolved by the owner | Phase 3; shared Claim checker; Memory API | Every seeded conflict in the scripted meetings is flagged (AT-10), and the four-weeks onboarding conflict is resolved on screen |
@@ -133,6 +136,7 @@ Each row becomes a GitHub Issue (labels `module:meeting`, `type:feature`, priori
   - Its transcript fields (speakers, times, summary, action items) and which call platform works on our plan need to be confirmed by a test call in Phase 1.
   - API limits may slow imports.
   - The bot must join a real call.
+- **One Fireflies key for the whole app (Phase 1).** Every organization's "Sync now" lists the same team account's meetings. Before Quorum serves more than one real company, each organization needs its own encrypted Fireflies key (own Issue, plan and ADR; approach sketched in [22-fireflies-import.md](../22-fireflies-import.md)).
 - **Demo risk:** internet or Fireflies may fail during the demo. Keep a saved meeting ready (Phase 6).
 - **Report risks (Table 4.24):**
   - invented content: no owner or date unless stated, every outcome has a span
@@ -156,8 +160,11 @@ Each row becomes a GitHub Issue (labels `module:meeting`, `type:feature`, priori
   | Entities Table 4.22 | Table 4.23 |
 
 ## Changes during build
+- **2026-12-09 · Shared pieces from PR #17.** The session (`app/auth`, `CurrentUser`), the organizations and users tables, and the Job table and worker (`app/jobs`) now exist. Meeting uses them directly; no stand-ins are needed for these.
+- **2026-12-11 · Phase 1 built (Issue #22).** What changed from this plan, with reasons, is in [22-fireflies-import.md](../22-fireflies-import.md) under "Changes during build". In short: "Sync now" lists new meetings (a GET) and "Import" queues one Job per meeting; upload reads WebVTT and SRT and runs in the request; the same call from two sources is saved once; the Meetings pages are styled. The live check with a real scripted call (Phase 1 "Done when": a new scripted test call appears with correct speakers and times) is deferred until a test call is recorded.
+- **2026-12-09 · Counterpart is built in Phase 1, not stubbed (agreed with the owner).** Every meeting has a counterpart (FR-11), so Phase 1 adds the shared `counterparts` table. Fireflies doesn't know the counterpart, so "Sync now" lists new Fireflies meetings and the user picks the counterpart for each before importing. Details are in [22-fireflies-import.md](../22-fireflies-import.md).
 
 ## Handoff
-- **State:** plan drafted, not yet reviewed.
-- **Next steps:** the team reviews this plan in the Draft PR, and the team answers the open Memory question. A person sets `Status: Approved`, then one Issue is created per Phases row.
-- **Watch out for:** don't start Phase 1 until the plan is approved, and check which shared pieces exist at that point.
+- **State:** plan approved. Phase 1 (Issue #22) built on `feat/22-fireflies-import`, except its live check with a real scripted call (task 14 there).
+- **Next steps:** open the Phase 1 PR; record a scripted test call and run task 14; then create the Issue for Phase 2 (transcript check) and write its feature plan.
+- **Watch out for:** the single Fireflies key is shared by all organizations (see Risks).

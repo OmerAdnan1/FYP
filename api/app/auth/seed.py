@@ -42,7 +42,11 @@ def seed(db: Session) -> None:
 
 
 if __name__ == "__main__":
+    # Imported here: the counterpart seed imports this module's org ids.
+    from app.counterparts import seed as counterpart_seed
+
     with SessionLocal() as session:
         seed(session)
+        counterpart_seed.seed(session)
         session.commit()
-    print("Seeded Alpha and Beta dev users.")
+    print("Seeded Alpha and Beta dev users and counterparts.")

@@ -1,0 +1,66 @@
+{
+  "id": "ff-alpha-beta-onboarding",
+  "title": "Alpha and Beta onboarding call",
+  "date": 1796119200000,
+  "participants": ["sara@alpha.example", "bilal@beta.example", "nadia@beta.example"],
+  "meeting_attendees": [
+    { "displayName": "Sara Khan", "email": "sara@alpha.example" },
+    { "displayName": "Bilal Ahmed", "email": "bilal@beta.example" },
+    { "displayName": "Nadia Malik", "email": "nadia@beta.example" }
+  ],
+  "sentences": [
+    {
+      "index": 0,
+      "speaker_name": "Sara Khan",
+      "start_time": 2.1,
+      "end_time": 7.8,
+      "text": "Thanks for joining. Today we want to agree the onboarding plan for Beta."
+    },
+    {
+      "index": 1,
+      "speaker_name": "Sara Khan",
+      "start_time": 8.0,
+      "end_time": 15.4,
+      "text": "Alpha will complete onboarding in four weeks once the contract is signed."
+    },
+    {
+      "index": 2,
+      "speaker_name": "Bilal Ahmed",
+      "start_time": 16.0,
+      "end_time": 22.5,
+      "text": "Four weeks works for us. We agree to start on the first of February."
+    },
+    {
+      "index": 3,
+      "speaker_name": "Nadia Malik",
+      "start_time": 23.1,
+      "end_time": 29.9,
+      "text": "We might also want weekend support, but we need to check the budget first."
+    },
+    {
+      "index": 4,
+      "speaker_name": "Sara Khan",
+      "start_time": 30.2,
+      "end_time": 36.0,
+      "text": "I will send the training schedule to Beta before the first session."
+    },
+    {
+      "index": 5,
+      "speaker_name": "Bilal Ahmed",
+      "start_time": 36.5,
+      "end_time": 41.2,
+      "text": "Who will be our main contact for support questions after go-live?"
+    },
+    {
+      "index": 6,
+      "speaker_name": "Sara Khan",
+      "start_time": 41.8,
+      "end_time": 46.0,
+      "text": "We will confirm that in the next meeting. Thanks, everyone."
+    }
+  ],
+  "summary": {
+    "overview": "Alpha and Beta agreed a four-week onboarding plan starting on the first of February.",
+    "action_items": "Sara Khan: send the training schedule to Beta\nConfirm the support contact"
+  }
+}

@@ -70,6 +70,26 @@ export function jobErrorMessage(code: string | null): string {
       return "This document's company template is not available.";
     case "worker_lost":
       return "The job stopped unexpectedly.";
+    case "counterpart_not_found":
+      return "The counterpart picked for this meeting no longer exists.";
+    case "fireflies_not_configured":
+      return "Fireflies isn't set up yet: the API key is missing.";
+    case "fireflies_rejected_key":
+      return "Fireflies refused the API key.";
+    case "fireflies_unavailable":
+      return "Fireflies isn't responding right now. Try again shortly.";
+    case "fireflies_not_found":
+      return "Fireflies has no meeting with this id.";
+    case "fireflies_empty_transcript":
+      return "Fireflies has no transcript for this meeting yet.";
+    case "fireflies_bad_transcript":
+      return "Fireflies returned a transcript Quorum could not read.";
+    case "fireflies_error":
+      return "Fireflies returned an error. Try again.";
+    case "too_long":
+      return "The transcript is too long to process.";
+    case "not_english":
+      return "Not processed: Quorum handles meetings in English only.";
     // Generate (M7)
     case "draft_not_empty":
       return "Generate only fills an empty draft, so nothing was changed.";
