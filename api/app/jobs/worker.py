@@ -9,12 +9,14 @@ import time
 from app.db import SessionLocal
 from app.export.service import JOB_KIND as RENDER
 from app.export.service import run_render_job
+from app.generation.service import JOB_KIND as GENERATE
+from app.generation.service import run_generate_job
 from app.jobs.service import Handler, run_one
 
 POLL_SECONDS = 2
 
 # kind → handler. Each module adds its Jobs here (render, generate, …).
-HANDLERS: dict[str, Handler] = {RENDER: run_render_job}
+HANDLERS: dict[str, Handler] = {RENDER: run_render_job, GENERATE: run_generate_job}
 
 
 def main() -> None:

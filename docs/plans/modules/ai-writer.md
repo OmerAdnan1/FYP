@@ -97,7 +97,7 @@ class Coverage(BaseModel):  # M6 defines it; M7 fills it
 8. **Assemble:** section files, `claims/<key>.json`, `document.qmd` order, and coverage.
 9. **Commit:** `apply_changes(kind="ai", expected_head=…)` → the new head. Write the `generation_runs` row, and the Job result `{version_id, head_sha, coverage_counts}`.
 
-Failure codes (no document text): `draft_not_empty`, `no_requirements`, `model_timeout`, `model_refused`, `head_moved`, `memory_unavailable`. The Job allows at most 3 attempts. A failed run makes no commit.
+Failure codes (no document text): `draft_not_empty`, `no_requirements`, `model_timeout`, `model_refused`, `head_moved`, `memory_unavailable`. Built (2026-12-10) also: `version_not_found`, `not_a_draft`, `not_author`, `outline_missing`, `model_not_configured`, `model_unavailable`, `requirements_unavailable`, `checker_unavailable`, `pandoc_missing`, `format_problems`. The Job allows at most 3 attempts. A failed run makes no commit.
 
 ## 5. Code layout
 
@@ -188,7 +188,7 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - [x] Phase 3: `validate.py` with the number guard
 - [ ] Phase 4: prompts plus `writer.py` (fake, then the real wrapper). Done: prompts, `writer.py`, `OpenAICompatibleLLM` (Puter/OpenAI/Ollama), `FakeLLM`, `app/llm.py` factory and settings. Left: one real run with a Puter token
 - [x] Phase 5: `loop.py` (regenerate ≤2, then gap; conflict stays)
-- [ ] Phase 6: Job handler, routes, `generation_runs`, coverage
+- [x] Phase 6: Job handler, routes, `generation_runs`, coverage (on fakes; real M4/M5/M6 adapters when they merge)
 - [ ] Phase 7: web Generate button
 - [ ] Phase 8: drafting eval
 
@@ -206,11 +206,17 @@ With `USE_FAKES=true`, the whole Generate flow runs in CI with no network.
 - 2026-12-10 · New failure code `model_unavailable` (wrong key, no credit, rate limit, provider down), next to `model_timeout` and `model_refused`. Why: these are not timeouts and need a different fix.
 - 2026-12-10 · The JSON schema goes in the system prompt as well as `response_format`, and every answer is validated with Pydantic. Why: Puter's docs don't say whether it honours `response_format`.
 - 2026-12-10 · `FakeLLM` builds its answer from the prompt (heading, E1) instead of replaying recordings keyed by prompt hash. Why: each prompt has a random data-block tag (D7), so a hash never repeats.
+- 2026-12-10 · Phase 6 runs fully on fakes (`api/app/generation/sources.py`). With `USE_FAKES=false` each missing module fails the Job at once with `requirements_unavailable` (M6), `memory_unavailable` (M4) or `checker_unavailable` (M5). Why: without M5 a real run could only mark claims Supported unchecked, which rule 3 forbids. When a module merges, its adapter replaces the `Unavailable…` class.
+- 2026-12-10 · Wrote the provisional Beta RFP fixture `seed/requirements/beta-rfp-2026-21.json` (10 requirements, 6 groups, 1 not applicable), because M6 isn't on `dev` (open question 1). Omer's fixture replaces it.
+- 2026-12-10 · Coverage is judged per section: every requirement a section answers gets the section's worst state (conflict > gap > missing_input > partial > supported). Why: claims aren't linked to single requirements.
+- 2026-12-10 · Requirements load only when the outline has a requirements slot; a proposal has none. `POST /documents/{id}/generate` asked again while a Job is queued or running returns that Job. A reviewer gets 403.
+- 2026-12-10 · The `generation_runs` row is added before `apply_changes`, so it commits in the same transaction as the edit event; a retried Job finds it by `job_id` (unique) and returns the same result. Migration `0007_generation_runs` (needs whole-team review).
+- 2026-12-10 · Not done: input labels from `SectionDraft.inputs` aren't stored (only `sections/` and `claims/` may change, and `data/inputs.json` holds values people supply). The editor lists inputs from the text, as today.
 - 2026-12-10 · `engine` now depends on `pydantic>=2.9` (already in the workspace lock through `contracts`). Why: D4 structured outputs and the outline file are validated with Pydantic.
 
 ## Handoff
-- **State:** (2026-12-10) Model backends done (`OpenAICompatibleLLM` on Puter, `FakeLLM`, `api/app/llm.py`), uncommitted at time of writing. Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
-- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → one real Puter run (needs `LLM_API_KEY` in `.env`, `USE_FAKES=false`) → phase 6 Job, routes, `generation_runs` migration (needs whole-team review) → 7 web → 8 eval.
+- **State:** (2026-12-10) Phase 6 done on fakes, uncommitted at time of writing: `api/app/generation/` (routes, service, sources with fakes, models), migration 0007, worker handler, 14 API tests. Model backends done (`OpenAICompatibleLLM` on Puter, `FakeLLM`, `api/app/llm.py`), uncommitted at time of writing. Phase 2 done: `service.apply_changes` plus `api/tests/versions/test_apply_changes.py` (16 tests). Engine side on fakes done: `engine/src/quorum_engine/drafting/` (`types.py`, `outline.py`, `validate.py`, `writer.py`, `loop.py`, `prompts/`), `engine/src/quorum_engine/llm.py` (interface only), outline files in `templates/_outlines/`. 123 engine tests pass; ruff clean. Committed on `feat/kan-11-ai-writer`. Full suite 469 passed (before phase 2); `api/tests/versions` 100 passed after it.
+- **Next steps:** phase 0 with Omer (llm interface, M5 `ClaimChecker`, Requirement shape, Beta RFP fixture) → team review of migration 0007 → one real Puter run (needs `LLM_API_KEY`; the full Job also needs M4/M5/M6, see Changes) → 7 web → 8 eval → adapters for M4/M5/M6 as they merge.
 - **Watch out for:** the per-edit format hook sorts `quorum_engine` imports differently from root ruff: run `uv run ruff check --fix engine` from the repo root afterwards. Ruff also formats Python blocks inside Markdown plans.
 
 ---

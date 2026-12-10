@@ -11,6 +11,7 @@ from app.config import Settings, get_settings
 from app.documents.routes import router as documents_router
 from app.errors import register_error_handlers
 from app.export.routes import router as export_router
+from app.generation.routes import router as generation_router
 from app.health.routes import router as health_router
 from app.jobs.routes import router as jobs_router
 from app.review.routes import router as review_router
@@ -43,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(versions_router)
     app.include_router(jobs_router)
     app.include_router(export_router)
+    app.include_router(generation_router)
     app.include_router(compare_router)
     app.include_router(review_router)
     register_error_handlers(app)

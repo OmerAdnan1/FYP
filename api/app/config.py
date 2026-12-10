@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     # For Puter: an auth token from puter.com/dashboard → API token. Never logged.
     llm_api_key: SecretStr | None = None
     llm_model: str = "gpt-5.4-nano"
+    # Generate (M7): sections written at the same time, and passages given to each writer.
+    generation_parallel_sections: PositiveInt = 4
+    generation_evidence_per_section: PositiveInt = 8
 
 
 @lru_cache
