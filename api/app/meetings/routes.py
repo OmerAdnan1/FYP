@@ -13,7 +13,13 @@ from app.jobs.schemas import JobOut
 from app.meetings import jobs as meeting_jobs
 from app.meetings import service, upload
 from app.meetings.fireflies import FakeFirefliesClient, FirefliesClient, get_fireflies_client
-from quorum_contracts.meetings import FirefliesMeeting, MeetingImported, MeetingImportRequest
+from quorum_contracts.meetings import (
+    FirefliesMeeting,
+    MeetingDetail,
+    MeetingImported,
+    MeetingImportRequest,
+    MeetingSummary,
+)
 
 router = APIRouter(prefix="/meetings", tags=["meetings"])
 
@@ -66,3 +72,15 @@ def upload_meeting(
     if result.already_imported:
         response.status_code = status.HTTP_200_OK
     return MeetingImported(meeting_id=result.meeting_id, already_imported=result.already_imported)
+
+
+@router.get("", response_model=list[MeetingSummary])
+def list_meetings(user: CurrentUser, db: DbSession) -> list[MeetingSummary]:
+    """This organization's meetings, the most recently held first."""
+    return service.list_meetings(db, user)
+
+
+@router.get("/{meeting_id}", response_model=MeetingDetail)
+def get_meeting(meeting_id: uuid.UUID, user: CurrentUser, db: DbSession) -> MeetingDetail:
+    """One meeting with its current transcript. 404 for another organization's meeting."""
+    return service.get_meeting(db, user, meeting_id)

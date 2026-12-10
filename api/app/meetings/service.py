@@ -16,7 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth.session import SessionUser
+from app.counterparts.models import Counterpart
 from app.counterparts.service import get_counterpart
+from app.errors import NotFound
 from app.meetings.checks import check_transcript
 from app.meetings.models import (
     Meeting,
@@ -25,12 +27,17 @@ from app.meetings.models import (
     TranscriptSegment,
     TranscriptVersion,
 )
+from quorum_contracts.counterparts import Counterpart as CounterpartOut
 from quorum_contracts.meetings import (
     CommonTranscript,
     FirefliesMeeting,
+    MeetingDetail,
     MeetingSource,
     MeetingState,
+    MeetingSummary,
+    Participant,
 )
+from quorum_contracts.meetings import TranscriptSegment as SegmentOut
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +125,83 @@ def import_transcript(
         len(transcript.segments),
     )
     return ImportResult(meeting.id, already_imported=False)
+
+
+def list_meetings(db: Session, user: SessionUser) -> list[MeetingSummary]:
+    """The organization's meetings, the most recently held first."""
+    rows = db.execute(
+        select(Meeting, Counterpart)
+        .join(Counterpart, Counterpart.id == Meeting.counterpart_id)
+        .where(Meeting.org_id == user.org_id)
+        .order_by(Meeting.held_at.desc(), Meeting.created_at.desc())
+    ).all()
+    return [_summary(meeting, counterpart) for meeting, counterpart in rows]
+
+
+def get_meeting(db: Session, user: SessionUser, meeting_id: uuid.UUID) -> MeetingDetail:
+    """One meeting with its latest transcript version, or NotFound (also for another org's)."""
+    row = db.execute(
+        select(Meeting, Counterpart)
+        .join(Counterpart, Counterpart.id == Meeting.counterpart_id)
+        .where(Meeting.org_id == user.org_id, Meeting.id == meeting_id)
+    ).one_or_none()
+    if row is None:
+        raise NotFound("Meeting not found.")
+    meeting, counterpart = row
+
+    participants = db.scalars(
+        select(MeetingParticipant)
+        .where(
+            MeetingParticipant.org_id == user.org_id, MeetingParticipant.meeting_id == meeting.id
+        )
+        .order_by(MeetingParticipant.name)
+    ).all()
+    # A correction adds a version (later phase), so the newest one is the current transcript.
+    version = db.scalar(
+        select(TranscriptVersion)
+        .where(TranscriptVersion.org_id == user.org_id, TranscriptVersion.meeting_id == meeting.id)
+        .order_by(TranscriptVersion.version_no.desc())
+        .limit(1)
+    )
+    segments = db.scalars(
+        select(TranscriptSegment)
+        .where(
+            TranscriptSegment.org_id == user.org_id,
+            TranscriptSegment.transcript_version_id == version.id,
+        )
+        .order_by(TranscriptSegment.position)
+    ).all()
+    notes = db.scalar(
+        select(MeetingReferenceNotes).where(
+            MeetingReferenceNotes.org_id == user.org_id,
+            MeetingReferenceNotes.meeting_id == meeting.id,
+        )
+    )
+    return MeetingDetail(
+        **_summary(meeting, counterpart).model_dump(),
+        participants=[Participant(name=p.name, email=p.email) for p in participants],
+        transcript_version_no=version.version_no,
+        segments=[
+            SegmentOut(
+                speaker_label=s.speaker_label, start_ms=s.start_ms, end_ms=s.end_ms, text=s.text
+            )
+            for s in segments
+        ],
+        reference_overview=notes.overview if notes else None,
+        reference_action_items=list(notes.action_items) if notes else [],
+    )
+
+
+def _summary(meeting: Meeting, counterpart: Counterpart) -> MeetingSummary:
+    return MeetingSummary(
+        id=meeting.id,
+        title=meeting.title,
+        held_at=meeting.held_at,
+        counterpart=CounterpartOut(id=counterpart.id, name=counterpart.name),
+        source=MeetingSource(meeting.source),
+        state=MeetingState(meeting.state),
+        created_at=meeting.created_at,
+    )
 
 
 def find_meeting_id(
