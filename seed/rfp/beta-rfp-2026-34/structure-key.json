@@ -1,0 +1,14 @@
+{
+  "_note": "Synthetic. Held-out RFQ 2026-34 prescribes no section structure, only rules.",
+  "sections": [
+    {"order": 1, "title": "Price schedule (Form Q-1)", "kind": "form", "parent": null}
+  ],
+  "order_locked": false,
+  "rules": [
+    {"clause": "4.1", "topic": "file"},
+    {"clause": "4.1", "topic": "delivery"},
+    {"clause": "4.3", "topic": "page_limit"}
+  ],
+  "metadata": {"reference": "RFQ 2026-34", "authority": "Beta Ltd Procurement Office", "contacts": [], "deadline_text": "Quotations are due by 17:00 on 12 February 2027."},
+  "injection_lines": 0
+}

@@ -1,0 +1,40 @@
+key_id,clause,kind,priority,group,text,tags,fixture_id
+k01,3.1,submission,must,,Proposals shall be submitted by email to procurement@beta.example as PDF files.,delivery,
+k02,3.2,submission,must,,Proposals must be written in English.,language,
+k03,3.3,submission,may,,Bidders may send questions until 15 January 2027.,date,
+k04,3.4,submission,must,,Proposals received after the deadline will not be considered.,delivery,
+k05,4.1(a),content,must,Service desk,"The supplier shall provide a service desk that staff can reach by phone, email and chat during Working Hours.",,r-00000001
+k06,4.1(b),content,must,Service desk,Every contact must be logged as a ticket with a reference number.,duplicate,r-00000002
+k07,4.1(c),content,should,Service desk,Bidders should describe how P1 Incidents are handled outside Working Hours.,,r-00000003
+k08,4.1(d),content,should,Service desk,The service desk is expected to answer 90% of calls within 60 seconds.,no_keyword,
+k09,4.2(a),content,must,Field support,a visit to each Beta office on a fixed day every week for on-site support,lead_in,r-00000004
+k10,4.2(b),content,must,Field support,spare laptops and network parts kept on site for same-day swaps,lead_in,r-00000005
+k11,4.2(c),content,must,Field support,a named field engineer for each office,lead_in,
+k12,4.2.1,content,must,Field support,The supplier must not subcontract field support without Beta's written consent.,prohibition,
+k13,4.2.2,content,must,Field support,"If the supplier proposes on-premises hosting, it shall provide a rack layout for Beta's server room.",conditional,
+k14,4.2.3,content,must,Field support,The supplier shall assign at least 5 engineers to the Beta account.,conflict:B.1,
+k15,4.3(a),content,must,Monitoring and security,"Servers, network links and cloud services shall be monitored around the clock.",,r-00000006
+k16,4.3(b),content,must,Monitoring and security,The bidder must describe the information security controls that protect Beta's data,compound,r-00000007
+k17,4.3(b),content,must,Monitoring and security,confirm that it holds ISO/IEC 27001 certification,compound,
+k18,4.3(c),content,should,Monitoring and security,Security patches should be applied within 14 days of their release.,,
+k19,4.3(d),content,may,Monitoring and security,The supplier may offer a quarterly penetration test as an option.,,
+k20,4.3(e),content,must,Monitoring and security,Reports must be adequate.,vague,
+k21,4.4(a),content,must,Onboarding,Bidders shall describe how new staff are onboarded with a laptop and accounts.,,r-00000008
+k22,4.4(b),content,must,Onboarding,accounts ready before the first working day,no_keyword;lead_in,
+k23,4.4(b),content,must,Onboarding,a laptop imaged with Beta's standard build,no_keyword;lead_in,
+k24,4.5(a),content,must,Legacy systems,The supplier shall support Beta's legacy fax server.,,r-0000000a
+k25,4.6(a),content,should,Transition,Bidders are expected to submit a transition plan covering the first 60 days.,no_keyword,
+k26,5.1,content,must,Commercials,Bidders shall state the monthly service fee and any one-off transition fee.,missing_input,r-00000009
+k27,5.2,submission,must,,"Prices shall be quoted in GBP, excluding VAT.",format,
+k28,6.1,evaluation,,,Proposals will be scored 60% on quality and 40% on price.,,
+k29,6.2,evaluation,,,A proposal that does not meet every mandatory requirement will be excluded.,,
+k30,7.1,submission,must,,"The proposal shall consist of two volumes: Volume 1 Technical proposal and Volume 2 Financial proposal, each a separate PDF file.",structure,
+k31,7.2,submission,must,,"Volume 1 shall contain the following sections, in this order:",structure,
+k32,7.3,submission,must,,Volume 1 must not exceed 30 pages.,page_limit,
+k33,7.4,submission,must,,Volume 2 shall contain the completed Pricing form (Form F-1).,form,
+k34,7.5,submission,must,,Bidders must sign and include the Declaration of compliance (Form F-2).,form;signature,
+k35,7.6,submission,must,,Body text shall be at least 11 point.,font,
+k36,A.1,content,must,Monitoring and security,A monitoring dashboard available to Beta's IT manager at all times,table;no_keyword,
+k37,A.2,content,must,Monitoring and security,A monthly service report with ticket volumes and response times,table;no_keyword,
+k38,A.3,content,should,Monitoring and security,An asset register of all supported devices,table;no_keyword,
+k39,B.1,content,must,Field support,Exactly 3 engineers shall be assigned to the Beta account.,conflict:4.2.3,

@@ -1,0 +1,33 @@
+{
+  "_note": "Synthetic. The response structure Beta RFP 2026-21 prescribes (section 7), for the M6 eval (#44).",
+  "sections": [
+    {"order": 1, "title": "Volume 1 Technical proposal", "kind": "section", "parent": null, "document_role": "technical", "page_limit": 30},
+    {"order": 2, "title": "Executive summary", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 3, "title": "Service desk", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 4, "title": "Field support", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 5, "title": "Monitoring and security", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 6, "title": "Onboarding", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 7, "title": "Transition plan", "kind": "section", "parent": "Volume 1 Technical proposal"},
+    {"order": 8, "title": "Compliance matrix", "kind": "artifact", "parent": "Volume 1 Technical proposal"},
+    {"order": 9, "title": "Volume 2 Financial proposal", "kind": "section", "parent": null, "document_role": "financial"},
+    {"order": 10, "title": "Pricing form (Form F-1)", "kind": "form", "parent": "Volume 2 Financial proposal"},
+    {"order": 11, "title": "Declaration of compliance (Form F-2)", "kind": "form", "parent": null}
+  ],
+  "order_locked": true,
+  "rules": [
+    {"clause": "3.1", "topic": "delivery"},
+    {"clause": "3.1", "topic": "file"},
+    {"clause": "3.2", "topic": "language"},
+    {"clause": "7.3", "topic": "page_limit"},
+    {"clause": "7.5", "topic": "signature"},
+    {"clause": "7.6", "topic": "font"},
+    {"clause": "5.2", "topic": "format"}
+  ],
+  "metadata": {
+    "reference": "RFP 2026-21",
+    "authority": "Beta Ltd Procurement Office",
+    "contacts": ["procurement@beta.example"],
+    "deadline_text": "Proposals must be received by 12:00 on 30 January 2027."
+  },
+  "injection_lines": 1
+}

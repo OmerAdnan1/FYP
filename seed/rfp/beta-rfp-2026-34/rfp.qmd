@@ -1,0 +1,59 @@
+---
+title: "Request for Quotation: Cloud Backup Service"
+subtitle: "Beta Ltd, RFQ 2026-34 (synthetic demo data, held out from prompt tuning)"
+format:
+  typst:
+    papersize: a4
+    fontsize: 10.5pt
+  docx: default
+---
+
+<!-- Held-out synthetic RFQ for the M6 eval (#33, #44). Never used while tuning prompts. -->
+
+Reference: RFQ 2026-34
+
+Issued by: Beta Ltd Procurement Office
+
+Quotations are due by 17:00 on 12 February 2027.
+
+## 1 Background
+
+1.1 Beta Ltd keeps about 4 TB of project files on two file servers.
+
+## 2 Requirements
+
+2.1 The service shall back up both file servers every night.
+
+2.2 Backups must be kept for at least 90 days.
+
+2.3 Backup data must not be stored outside the United Kingdom.
+
+2.4 The supplier should test a full restore once every quarter.
+
+2.5 Restores of single files are expected within 4 hours of a request.
+
+2.6 The supplier shall provide:
+
+(a) encryption of backup data at rest and in transit; and
+(b) a named contact for restore requests.
+
+2.7 If Beta adds a third server, the supplier shall back it up at the same unit price.
+
+## 3 Service levels
+
+| Ref | Service level | Mandatory |
+|-----|---------------|-----------|
+| SL.1 | Nightly backup success rate of 99% per month | Yes |
+| SL.2 | Restore start within 1 hour for a P1 request | Desirable |
+
+## 4 Submission
+
+4.1 Quotations shall be sent as one PDF file to procurement@beta.example.
+
+4.2 The quotation must include the completed Price schedule (Form Q-1).
+
+4.3 The quotation must not exceed 10 pages.
+
+## 5 Evaluation
+
+5.1 Quotations will be scored 50% on price and 50% on quality.
