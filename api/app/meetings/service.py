@@ -1,0 +1,157 @@
+"""Save meetings. Fireflies import and upload both end in `import_transcript`.
+
+Every query filters on the user's organization (AGENTS.md rule 1). Logs carry ids, codes and
+counts only, never transcript text (rule 8).
+"""
+
+import logging
+import uuid
+from dataclasses import dataclass, field
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth.session import SessionUser
+from app.counterparts.service import get_counterpart
+from app.meetings.checks import check_transcript
+from app.meetings.models import (
+    Meeting,
+    MeetingParticipant,
+    MeetingReferenceNotes,
+    TranscriptSegment,
+    TranscriptVersion,
+)
+from quorum_contracts.meetings import CommonTranscript, MeetingSource, MeetingState
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class ReferenceNotes:
+    """Fireflies' own summary and action items: kept for reference, never outcomes or evidence."""
+
+    overview: str | None
+    action_items: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    meeting_id: uuid.UUID
+    already_imported: bool  # true: this source and external id were saved before
+
+
+def import_transcript(
+    db: Session,
+    user: SessionUser,
+    *,
+    counterpart_id: uuid.UUID,
+    source: MeetingSource,
+    external_id: str,
+    transcript: CommonTranscript,
+    reference_notes: ReferenceNotes | None,
+) -> ImportResult:
+    """Save a meeting with transcript version 1, or return the one already saved.
+
+    Raises NotFound for a counterpart outside the user's organization, and TranscriptRefused
+    for a transcript that is too long or not in English. Either way nothing is saved.
+    """
+    get_counterpart(db, user, counterpart_id)
+    existing_id = _find_meeting(db, user, source, external_id)
+    if existing_id is not None:
+        return ImportResult(existing_id, already_imported=True)
+    check_transcript(transcript)
+
+    try:
+        meeting = _save(db, user, counterpart_id, source, external_id, transcript, reference_notes)
+        db.commit()
+    except IntegrityError:
+        # Someone saved the same meeting at the same moment: theirs wins, ours is dropped.
+        db.rollback()
+        existing_id = _find_meeting(db, user, source, external_id)
+        if existing_id is None:
+            raise
+        return ImportResult(existing_id, already_imported=True)
+
+    logger.info(
+        "meeting %s imported from %s: %d segments",
+        meeting.id,
+        source.value,
+        len(transcript.segments),
+    )
+    return ImportResult(meeting.id, already_imported=False)
+
+
+def _find_meeting(
+    db: Session, user: SessionUser, source: MeetingSource, external_id: str
+) -> uuid.UUID | None:
+    return db.scalar(
+        select(Meeting.id).where(
+            Meeting.org_id == user.org_id,
+            Meeting.source == source.value,
+            Meeting.external_id == external_id,
+        )
+    )
+
+
+def _save(
+    db: Session,
+    user: SessionUser,
+    counterpart_id: uuid.UUID,
+    source: MeetingSource,
+    external_id: str,
+    transcript: CommonTranscript,
+    reference_notes: ReferenceNotes | None,
+) -> Meeting:
+    """Add the meeting and everything below it to the session (not yet committed)."""
+    meeting = Meeting(
+        org_id=user.org_id,
+        counterpart_id=counterpart_id,
+        owner_id=user.id,
+        title=transcript.title,
+        held_at=transcript.held_at,
+        state=MeetingState.IMPORTED.value,
+        source=source.value,
+        external_id=external_id,
+    )
+    db.add(meeting)
+    db.flush()
+    db.add_all(
+        MeetingParticipant(
+            org_id=user.org_id, meeting_id=meeting.id, name=person.name, email=person.email
+        )
+        for person in transcript.participants
+    )
+    version = TranscriptVersion(
+        org_id=user.org_id,
+        meeting_id=meeting.id,
+        version_no=1,
+        source=source.value,
+        created_by=user.id,
+        char_count=transcript.char_count(),
+    )
+    db.add(version)
+    db.flush()
+    db.add_all(
+        TranscriptSegment(
+            org_id=user.org_id,
+            transcript_version_id=version.id,
+            position=position,
+            speaker_label=segment.speaker_label,
+            start_ms=segment.start_ms,
+            end_ms=segment.end_ms,
+            text=segment.text,
+        )
+        for position, segment in enumerate(transcript.segments)
+    )
+    if reference_notes is not None:
+        db.add(
+            MeetingReferenceNotes(
+                org_id=user.org_id,
+                meeting_id=meeting.id,
+                overview=reference_notes.overview,
+                action_items=reference_notes.action_items,
+            )
+        )
+    db.flush()
+    return meeting
