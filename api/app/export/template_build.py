@@ -29,6 +29,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 from app.config import get_settings
+from app.export import templates
 from quorum_engine.format_check import find_pandoc
 
 _COLOUR = re.compile(r"#[0-9A-Fa-f]{6}")
@@ -43,6 +44,10 @@ _PART_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml"
 
 
 def build(folder: Path, pandoc: Path) -> None:
+    problems = templates.typst_problems(folder)
+    if problems:
+        # Refuse before writing anything, so a bad template never gets built files.
+        raise ValueError("; ".join(problems))
     info = json.loads((folder / "template.json").read_text(encoding="utf-8"))
     style = _checked_style(info["style"])
     (folder / "_brand.yml").write_text(brand_yml(style), encoding="utf-8", newline="\n")

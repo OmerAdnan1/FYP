@@ -11,6 +11,10 @@ version, so a document always renders the way it did when it was approved.
     logo.svg           optional: used by page.typ
 
 A template with `"organization_id": null` (the starter) can be used by any organization.
+
+Typst files (`page.typ`) may only read the template's own files, as `_template/<name>`:
+no `@preview` packages and no plugins (`typst_problems`, checked by `template_build` and
+by a test over every template). Renders are offline, so a package would fail there.
 """
 
 import json
@@ -22,6 +26,14 @@ from pathlib import Path
 STARTER = "starter@v1"
 TEMPLATE_FILE = "template.json"
 _REF_PATTERN = re.compile(r"([a-z][a-z0-9-]{0,40})@v([1-9][0-9]{0,3})")
+# A Typst package import, like `#import "@preview/cetz:0.3.4"`.
+_PACKAGE = re.compile(r'"(@[a-z][a-z0-9-]*/[^"]*)"')
+# Functions and keywords that read a file, with the path they are given.
+_FILE_READ = re.compile(
+    r'\b(?:image|read|json|csv|yaml|toml|xml|cbor|bibliography)\(\s*"([^"]*)"'
+    r'|#?\b(?:include|import)\s+"([^"]*)"'
+)
+_PLUGIN = re.compile(r"\bplugin\s*\(")
 
 
 class TemplateNotFound(Exception):
@@ -83,3 +95,32 @@ def files(template: Template) -> dict[str, bytes]:
         for path in sorted(template.folder.rglob("*"))
         if path.is_file() and path.name != TEMPLATE_FILE
     }
+
+
+def typst_problems(folder: Path) -> list[str]:
+    """Why the template's Typst files could reach outside the template, or [] if they
+    don't (R3-07). Renders are offline and Quarto pastes `page.typ` into the document, so
+    a template may only read its own files, as `_template/<name>`: no packages (they are
+    downloaded), no WebAssembly plugins (code), no other paths.
+    """
+    problems = []
+    for path in sorted(folder.rglob("*.typ")):
+        name = path.relative_to(folder).as_posix()
+        text = path.read_text(encoding="utf-8")
+        for package in _PACKAGE.findall(text):
+            problems.append(
+                f'{name}: imports the package "{package}"; copy what you need into the '
+                "template folder instead (renders are offline)"
+            )
+        if _PLUGIN.search(text):
+            problems.append(f"{name}: loads a plugin, which runs code; templates may not")
+        for match in _FILE_READ.finditer(text):
+            target = match.group(1) or match.group(2)
+            if target.startswith("@"):
+                continue  # a package, reported above
+            if not target.startswith("_template/") or ".." in target.split("/"):
+                problems.append(
+                    f'{name}: reads "{target}"; a template may only read its own files, '
+                    'as "_template/<name>"'
+                )
+    return problems

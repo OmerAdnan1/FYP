@@ -1,0 +1,20 @@
+## Transition plan {#sec-a1000006}
+
+Moving support from three providers to one is the riskiest part of any new service. We
+use the same four-step approach on every transition (@fig-transition), and we run the
+old and new arrangements side by side until Beta agrees the new service is ready.
+
+![Alpha's four-step transition approach](assets/img-7014de5140d83787.png){#fig-transition width=80%}
+
+| Phase    | Weeks  | What happens                                               | Exit test                                  |
+|----------|-------:|------------------------------------------------------------|--------------------------------------------|
+| Discover | 1–3    | Interview Beta teams, collect device and account lists     | Inventory signed off by Beta               |
+| Set up   | 4–6    | Configure the ticketing tool, portal, monitoring and phones | Test tickets flow end to end               |
+| Shadow   | 7–10   | Alpha works alongside current providers on live tickets     | Two weeks of service levels met in shadow  |
+| Go live  | 11–12  | Alpha takes over all contacts; old routes are closed       | Beta's go-live approval                    |
+
+: Transition phases {#tbl-transition}
+
+During the shadow phase, every ticket is handled by Alpha with the current provider
+watching, so knowledge passes across before the old contracts end. Beta's IT team keeps
+admin access throughout, and nothing is switched off without Beta's written approval.

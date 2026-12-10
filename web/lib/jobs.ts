@@ -39,13 +39,30 @@ export async function waitForJob(
   }
 }
 
-/** A sentence for the user about a Job's error code (codes never contain document text). */
+/**
+ * A sentence for the user about a Job's error code (codes never contain document text).
+ * Every code the API can store must have a case here: `api/tests/export/test_export_contract.py`
+ * fails otherwise. Unknown codes still get the fallback.
+ */
 export function jobErrorMessage(code: string | null): string {
   switch (code) {
     case "render_failed":
+    case "render_output_invalid":
       return "The export could not be rendered.";
+    case "render_timeout":
+      return "The export took too long and was stopped.";
+    case "render_too_large":
+      return "The export is too large to store.";
+    case "format_check_failed":
+      return "This version did not pass the safety check, so it was not exported.";
     case "quarto_missing":
       return "The export tool (Quarto) is not installed on the server.";
+    case "pandoc_missing":
+      return "The document checker (Pandoc) is not installed on the server.";
+    case "internal_error":
+      return "Something went wrong on the server.";
+    case "user_gone":
+      return "The person who started this job no longer has access.";
     case "version_not_found":
       return "This version no longer exists.";
     case "template_missing":

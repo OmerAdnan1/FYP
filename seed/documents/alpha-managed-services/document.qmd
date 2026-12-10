@@ -1,0 +1,29 @@
+---
+title: "Response to Beta RFP 2026-21"
+subtitle: "Managed IT support and service desk"
+quorum:
+  document_type: tender_response
+  template: alpha-tender@v1
+toc: true
+number-sections: true
+---
+
+{{< include sections/s-a1000001.qmd >}}
+
+{{< include sections/s-a1000002.qmd >}}
+
+{{< include sections/s-a1000003.qmd >}}
+
+{{< include sections/s-a1000004.qmd >}}
+
+{{< include sections/s-a1000005.qmd >}}
+
+{{< include sections/s-a1000006.qmd >}}
+
+{{< include sections/s-a1000007.qmd >}}
+
+{{< include sections/s-a1000008.qmd >}}
+
+{{< include sections/s-a1000009.qmd >}}
+
+{{< include sections/s-a100000a.qmd >}}

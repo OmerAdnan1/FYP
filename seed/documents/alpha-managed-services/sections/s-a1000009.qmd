@@ -1,0 +1,22 @@
+## Commercial proposal {#sec-a1000009}
+
+Our price is a fixed monthly fee for the scope in this response, for up to 700 users
+across Beta's three offices and remote staff. It covers the service desk, field support,
+monitoring and security operations described in @sec-a1000004.
+
+Monthly service fee: {{< input monthly_service_fee >}}
+
+Each additional office, if Beta opens one during the contract:
+{{< input additional_site_fee >}}
+
+One-off transition fee for the twelve-week transition in @sec-a1000006:
+{{< input transition_fee >}}
+
+### What is not included {#sec-a1000009-excluded}
+
+- Purchase of new hardware and software licences. Alpha can buy these for Beta at cost
+  plus an agreed handling charge, if Beta wishes.
+- Project work, such as the move to cloud email. We will quote for this separately.
+- Support for systems that Beta's other suppliers run under their own contracts.
+
+{{< pagebreak >}}

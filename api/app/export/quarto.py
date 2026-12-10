@@ -14,31 +14,36 @@ Run it by hand on a folder (from `api/`):
 """
 
 import argparse
+import hashlib
+import io
 import json
-import os
 import shutil
-import subprocess
 import tempfile
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from app.config import get_settings
+from app.export import runner as runners
 from app.export import templates
+from app.export.runner import Limits, RenderFailed, Runner
 
 FORMATS = {"docx": ("docx", "docx"), "pdf": ("typst", "pdf")}  # ours → (Quarto's, extension)
-TIMEOUT_SECONDS = 180
 _RESERVED_FOLDERS = ("_extensions", "_template")  # only Quorum puts files here
-_WINDOWS_QUARTO = (
-    Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Quarto/bin/quarto.exe"
-)
+# Bump by hand when a change to this file changes what an export looks like (for example
+# `_project_file` or the stamp). It is part of the renderer version, so cached files with
+# the old look are rendered again (ADR-0009).
+RENDER_CODE_VERSION = 1
 
 
 @dataclass(frozen=True)
 class Stamp:
-    """What the export says about itself: its state (as a watermark) and its commit SHA."""
+    """What the export says about itself: its state (as a watermark), which version it is
+    (number and ID, on the title page) and its commit SHA."""
 
     state: str  # the version's state: draft, submitted, approved, returned, superseded
     version: str  # "v2", or "draft v3"
+    version_id: str  # the version's UUID, so a file can be traced to exactly one version
     sha: str
 
     @property
@@ -55,22 +60,6 @@ class Stamp:
         return self.state.capitalize()
 
 
-class RenderFailed(Exception):
-    """Quarto is missing, timed out or failed. The message holds no document text."""
-
-
-def find_quarto(configured: Path | None = None) -> Path:
-    """The configured Quarto, else the one on PATH, else the Windows install location."""
-    candidates = [Path(configured)] if configured else []
-    if on_path := shutil.which("quarto"):
-        candidates.append(Path(on_path))
-    candidates.append(_WINDOWS_QUARTO)
-    for candidate in candidates:
-        if candidate.is_file():
-            return candidate
-    raise RenderFailed("Quarto not found: install Quarto 1.11.9 or set QUARTO_PATH.")
-
-
 def render(
     files: dict[str, bytes],
     *,
@@ -78,12 +67,15 @@ def render(
     stamp: Stamp,
     template_files: dict[str, bytes],
     extensions_dir: Path,
-    quarto: Path,
+    runner: Runner,
+    limits: Limits | None = None,
 ) -> bytes:
     """Render `document.qmd` from `files` (path → bytes) with a template's files (see
-    `templates.files`) and return the output file."""
+    `templates.files`) and return the output file. Raises RenderFailed with a code:
+    render_timeout, render_failed, render_output_invalid, render_too_large."""
     if to not in FORMATS:
         raise ValueError(f"unknown format: {to}")
+    limits = limits or Limits()
     quarto_format, extension = FORMATS[to]
     with tempfile.TemporaryDirectory(prefix="quorum-render-") as temp:
         folder = Path(temp)
@@ -95,24 +87,54 @@ def render(
         project = _project_file(stamp, set(template_files))
         (folder / "_quarto.yml").write_text(project, encoding="utf-8")
         shutil.copytree(extensions_dir, folder / "_extensions")
-        try:
-            subprocess.run(
-                [str(quarto), "render", "document.qmd", "--to", quarto_format, "--no-execute"],
-                cwd=folder,
-                capture_output=True,
-                timeout=TIMEOUT_SECONDS,
-                check=True,
-            )
-        except subprocess.TimeoutExpired as error:
-            raise RenderFailed("Quarto timed out") from error
-        except subprocess.CalledProcessError as error:
-            raise RenderFailed(f"Quarto failed with exit code {error.returncode}") from error
-        except OSError as error:
-            raise RenderFailed(f"Quarto could not start: {type(error).__name__}") from error
+        args = ["render", "document.qmd", "--to", quarto_format, "--no-execute"]
+        result = runner.run(folder, args, limits)
+        if result.timed_out:
+            raise RenderFailed("render_timeout", "Quarto timed out")
+        if result.exit_code != 0:
+            raise RenderFailed("render_failed", f"Quarto failed with exit code {result.exit_code}")
         output = folder / f"document.{extension}"
         if not output.is_file():
-            raise RenderFailed("Quarto produced no output file")
-        return output.read_bytes()
+            raise RenderFailed("render_failed", "Quarto produced no output file")
+        data = output.read_bytes()
+    validate(to, data, max_mb=limits.max_output_mb)
+    return data
+
+
+def renderer_version(quarto_version: str, extensions_dir: Path) -> str:
+    """What rendered a file, as part of the cache key: like `q1.11.9-x3fa21c0d-r1`.
+
+    Quarto's version, a hash of Quorum's extension files (the shortcodes and the stamp) and
+    RENDER_CODE_VERSION. Template versions are not in it: a template ref never changes.
+    """
+    digest = hashlib.sha256()
+    for path in sorted(extensions_dir.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(extensions_dir).as_posix().encode() + b"\0")
+            digest.update(path.read_bytes() + b"\0")
+    return f"q{quarto_version}-x{digest.hexdigest()[:8]}-r{RENDER_CODE_VERSION}"
+
+
+def validate(to: str, data: bytes, *, max_mb: int) -> None:
+    """Refuse a file that is not a whole PDF or Word file, or is too big, so a broken
+    download is never stored or offered. A shallow check on purpose: standard library only.
+    Raises RenderFailed: render_output_invalid or render_too_large (neither is retried:
+    the same input gives the same output)."""
+    if len(data) > max_mb * 1024 * 1024:
+        raise RenderFailed("render_too_large", f"{len(data)} bytes, limit {max_mb} MB")
+    if to == "pdf":
+        # A PDF starts with its header and ends with %%EOF (maybe followed by a newline).
+        whole = data.startswith(b"%PDF-") and b"%%EOF" in data[-1024:]
+        if not whole:
+            raise RenderFailed("render_output_invalid", "not a complete PDF")
+        return
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            parts = set(archive.namelist())
+    except zipfile.BadZipFile as error:
+        raise RenderFailed("render_output_invalid", "not a zip file") from error
+    if not {"[Content_Types].xml", "word/document.xml"} <= parts:
+        raise RenderFailed("render_output_invalid", "not a Word document")
 
 
 def read_folder(folder: Path) -> dict[str, bytes]:
@@ -151,6 +173,7 @@ def _project_file(stamp: Stamp, template_names: set[str]) -> str:
         f"  watermark: {json.dumps(stamp.watermark)}",
         f"  status: {json.dumps(stamp.status)}",
         f"  version: {json.dumps(stamp.version)}",
+        f"  version-id: {json.dumps(stamp.version_id)}",
         f"  sha: {json.dumps(stamp.sha)}",
     ]
     return "\n".join(lines) + "\n"
@@ -183,10 +206,12 @@ def main() -> None:
     data = render(
         read_folder(arguments.folder),
         to=arguments.to,
-        stamp=Stamp(state="draft", version="example", sha="not a version"),
+        stamp=Stamp(
+            state="draft", version="example", version_id="not a version", sha="not a version"
+        ),
         template_files=templates.files(template),
         extensions_dir=settings.templates_dir / "_extensions",
-        quarto=find_quarto(settings.quarto_path),
+        runner=runners.from_settings(settings),
     )
     output = arguments.output or Path(f"{arguments.folder.name}.{FORMATS[arguments.to][1]}")
     output.write_bytes(data)

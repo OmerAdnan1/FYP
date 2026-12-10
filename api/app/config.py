@@ -2,10 +2,10 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends
-from pydantic import SecretStr
+from pydantic import PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -24,14 +24,22 @@ class Settings(BaseSettings):
     session_secret: str | None = None
     # One bare Git repo per document lives here. Keep it outside synced folders (OneDrive).
     document_repos_dir: Path = Path.home() / ".quorum" / "document-repos"
-    # Pandoc for the format check. Unset: the one on PATH or the one bundled with Quarto.
+    # Pandoc for the format check. Unset: the one bundled with Quarto, else the one on PATH.
     pandoc_path: Path | None = None
     # Quarto for rendering Word and PDF. Unset: the one on PATH or the default install.
     quarto_path: Path | None = None
+    # How Quarto runs. Only "local" for now: no Docker (ADR-0007, changed 2026-12-09).
+    render_runner: Literal["local"] = "local"
+    # The whole render, per attempt; on timeout Quarto and everything it started is killed.
+    render_timeout_seconds: PositiveInt = 180
+    # A render bigger than this is refused rather than stored.
+    render_max_output_mb: PositiveInt = 50
     # Quorum's Quarto extension (gap and input shortcodes) and, later, company templates.
     templates_dir: Path = REPO_ROOT / "templates"
     # Finished Word and PDF exports. Keep it outside synced folders (OneDrive).
     render_dir: Path = Path.home() / ".quorum" / "renders"
+    # Draft exports of an earlier save are removed after this many days unused (nightly).
+    render_keep_draft_days: PositiveInt = 7
     # Nightly `git bundle` backups of every document repo, one folder per day.
     backup_dir: Path = Path.home() / ".quorum" / "backups"
     backup_keep_days: int = 7

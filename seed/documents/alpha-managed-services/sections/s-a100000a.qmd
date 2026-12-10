@@ -1,0 +1,27 @@
+## Compliance and assumptions {#sec-a100000a}
+
+### Data protection {#sec-a100000a-data}
+
+Alpha handles Beta's data only to provide this service and only on Beta's instructions.
+Ticket data is stored in the region Beta chooses and is deleted within 30 days of the
+end of the contract, unless Beta asks for a copy first. Alpha staff with access to Beta
+systems are background-checked and use multi-factor sign-in.
+
+### Certifications {#sec-a100000a-certs}
+
+{{< gap "Current ISO 27001 certificate and its expiry date" >}}
+
+{{< gap "Professional indemnity insurance cover amount" >}}
+
+### Assumptions {#sec-a100000a-assumptions}
+
+This response assumes that:
+
+1. Beta gives Alpha remote access to its devices and servers through a method both
+   parties agree during the set-up phase.
+2. Beta names one IT lead who can approve changes and sign off each transition phase.
+3. User numbers stay within 10% of the 650 stated in the RFP during the first year.
+4. Beta's current providers are contractually required to support the handover.
+
+We would welcome the chance to present this proposal to Beta's panel and answer any
+questions about our approach.
