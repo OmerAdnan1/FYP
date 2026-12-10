@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
+/* Quorum's look (guided-flow mockups): one teal brand colour and a light grey page. */
+@theme {
+  --color-brand-50: #e8f3f1;
+  --color-brand-100: #d1e7e3;
+  --color-brand-300: #8cc2b8;
+  --color-brand-500: #2a8073;
+  --color-brand-700: #0f5c55;
+  --color-brand-800: #0b4a44;
+  --color-brand-900: #083733;
+  --color-page: #f4f5f7;
+}
+
+/* The font comes from next/font in layout.tsx; system fonts if it fails to load. */
+@theme inline {
+  --font-sans:
+    var(--font-plex), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+}
+
 /* The rough document preview (markdown-it output). */
 .preview {
   @apply text-sm leading-6;

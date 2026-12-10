@@ -2,7 +2,7 @@
 
 Where things live. Update it in the same PR that adds or moves a folder, entry point or major module (`update-context` skill).
 
-_Last checked: 2026-12-07 (Documentation module through D2-2). Full module contract: `docs/contract.md`._
+_Last checked: 2026-12-10 (Documentation module through D2-2; guided-flow UI #42). Full module contract: `docs/contract.md`._
 
 | Path | What | Entry point |
 |---|---|---|

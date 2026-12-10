@@ -1,0 +1,221 @@
+"use client";
+
+import Link from "next/link";
+import { use, useEffect, useState } from "react";
+
+import { Button, buttonClassName } from "@/components/ui/button";
+import { DemoNotice } from "@/components/ui/demo-notice";
+import {
+  groupRequirements,
+  keepAsIs,
+  renameGroup,
+  RequirementEditError,
+  requirementSummary,
+  restoreApplicable,
+  unclearHint,
+} from "@/lib/projects/requirements";
+import { getRequirements, type RequirementsData } from "@/lib/projects/source";
+import type { Project, Requirement } from "@/lib/projects/types";
+
+import { LoadMessage } from "../../load-message";
+import { StepFrame } from "../../step-frame";
+import { useProject } from "../../use-project";
+import { AddRequirementForm } from "./add-requirement-form";
+import { OriginalList } from "./original-list";
+import { RequirementNotices } from "./requirement-notices";
+import type { Action } from "./requirement-actions";
+import { RequirementGroup } from "./requirement-group";
+import { RfpClausePanel } from "./rfp-clause-panel";
+
+/** Step 3, "Check what … is asking for" (mockup p5). Corrections aren't saved yet. */
+export function RequirementsStep({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = use(params);
+  const { state, project } = useProject(projectId);
+  const [data, setData] = useState<RequirementsData | null | undefined>();
+
+  useEffect(() => {
+    getRequirements().then((result) => setData(result?.data ?? null));
+  }, []);
+
+  if (state !== "ready" || !project || data === undefined) {
+    return (
+      <StepFrame
+        title="Project"
+        project={null}
+        stage="Requirements"
+        backHref="/projects"
+      >
+        <LoadMessage state={state === "ready" ? "loading" : state} />
+      </StepFrame>
+    );
+  }
+  if (data === null) {
+    return (
+      <StepFrame
+        title={project.title}
+        project={project}
+        stage="Requirements"
+        backHref={`/projects/${project.id}`}
+      >
+        <p>
+          Reading an RFP needs the requirements backend, which isn&apos;t built
+          yet.
+        </p>
+      </StepFrame>
+    );
+  }
+  // Keyed by project, so the corrections start again from the first extraction.
+  return <RequirementsCheck key={project.id} project={project} data={data} />;
+}
+
+function RequirementsCheck({
+  project,
+  data,
+}: {
+  project: Project;
+  data: RequirementsData;
+}) {
+  const [list, setList] = useState<Requirement[]>(data.requirements);
+  const [groups, setGroups] = useState(data.groups);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [action, setAction] = useState<Action | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+
+  const summary = requirementSummary(list, groups);
+  const { drafted, notDrafted } = groupRequirements(list, groups);
+  const selected = list.find((r) => r.id === selectedId) ?? null;
+
+  function apply(next: Requirement[]) {
+    setList(next);
+    setAction(null);
+    setAdding(false);
+    // A split or merge removes the selected id; pick nothing rather than a stranger.
+    if (!next.some((r) => r.id === selectedId)) setSelectedId(null);
+  }
+
+  function rename(groupId: string, name: string): string | null {
+    try {
+      setGroups(renameGroup(groups, groupId, name));
+      return null;
+    } catch (problem) {
+      if (!(problem instanceof RequirementEditError)) throw problem;
+      return problem.message;
+    }
+  }
+
+  const rowHandlers = {
+    selectedId,
+    onSelect: (id: string) => {
+      setSelectedId(id);
+      setAction(null);
+    },
+    onKeepAsIs: (id: string) => setList(keepAsIs(list, id)),
+    onEdit: (id: string) => {
+      setSelectedId(id);
+      setAction("edit");
+    },
+  };
+
+  return (
+    <StepFrame
+      title={project.title}
+      project={project}
+      stage="Requirements"
+      backHref={`/projects/${project.id}/template`}
+      hint={unclearHint(summary)}
+      action={
+        <Link
+          href={`/projects/${project.id}/evidence`}
+          className={buttonClassName("primary")}
+        >
+          Find our evidence
+        </Link>
+      }
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="text-3xl font-semibold">
+            Check what {project.counterpart || "the buyer"} is asking for
+          </h1>
+          <p className="mt-2 text-gray-600">
+            Quorum found {data.requirements.length} requirements and grouped
+            them into {summary.groups} sections of the draft. Fix anything
+            wrong. The first extraction is always kept.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="secondary"
+            aria-pressed={showOriginal}
+            onClick={() => setShowOriginal(!showOriginal)}
+          >
+            {showOriginal ? "Hide original" : "Show original"}
+          </Button>
+          <Button variant="secondary" onClick={() => setAdding(true)}>
+            Add a requirement
+          </Button>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-3">
+        <DemoNotice>
+          The requirements come from the demo Beta RFP. Your corrections
+          aren&apos;t saved yet.
+        </DemoNotice>
+        <RequirementNotices
+          unclearToCheck={summary.unclearToCheck}
+          notDrafted={summary.notDrafted}
+          ignoredLines={data.notes.ignoredInstructionLines}
+        />
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="space-y-4">
+          {adding && (
+            <AddRequirementForm
+              list={list}
+              groups={groups}
+              onApply={apply}
+              onCancel={() => setAdding(false)}
+            />
+          )}
+          {showOriginal && <OriginalList requirements={data.requirements} />}
+          {drafted.map(({ group, requirements }) => (
+            <RequirementGroup
+              key={group.id}
+              title={group.name}
+              requirements={requirements}
+              onRename={(name) => rename(group.id, name)}
+              {...rowHandlers}
+            />
+          ))}
+          {notDrafted.length > 0 && (
+            <RequirementGroup
+              title="Not drafted"
+              note="Listed in the compliance matrix"
+              requirements={notDrafted}
+              {...rowHandlers}
+            />
+          )}
+        </div>
+        <div className="lg:sticky lg:top-4 lg:self-start">
+          <RfpClausePanel
+            requirement={selected}
+            excerpts={data.excerpts}
+            list={list}
+            groups={groups}
+            action={action}
+            onAction={setAction}
+            onApply={apply}
+            onRestore={(id) => setList(restoreApplicable(list, id))}
+          />
+        </div>
+      </div>
+    </StepFrame>
+  );
+}
