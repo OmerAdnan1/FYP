@@ -133,7 +133,7 @@ None new.
 - [x] 4. Counterparts: table, migration `0007`, list/add routes, seed (tests: `test_add_and_list_counterparts`, `test_counterpart_name_is_unique_per_org`, `test_beta_cannot_see_alpha_counterparts`; `alembic upgrade head` and `alembic check`).
 - [x] 5. Meeting tables and migration `0008` (test: `alembic upgrade head` and `alembic check`).
 - [x] 6. `import_transcript` service (tests: `test_import_saves_meeting_with_transcript_version_1`, `test_same_external_id_is_not_imported_twice`, `test_counterpart_from_other_org_is_refused`, `test_refused_transcript_saves_nothing`, `test_other_org_can_import_the_same_meeting`).
-- [ ] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
+- [x] 7. Fireflies client, fake client and converter, with synthetic Fireflies-shaped fixtures (tests: `test_fireflies_sentences_become_segments_in_ms`, `test_summary_is_kept_as_reference_notes`, `test_fireflies_call_retries_at_most_twice`. The real client is tested with httpx2's mock transport, with no network).
 - [ ] 8. `GET /meetings/fireflies` (tests: `test_lists_only_meetings_not_yet_imported`, `test_fireflies_failure_returns_502_with_reason`, `test_fireflies_list_cross_org`).
 - [ ] 9. `meeting_import` Job and `POST /meetings/import` (tests: `test_import_queues_a_job`, `test_import_job_saves_meeting`, `test_refused_transcript_fails_without_retry`, `test_missing_key_fails_without_retry`, `test_import_cross_org`).
 - [ ] 10. Upload parser and `POST /meetings/upload` (tests: `test_upload_gives_same_meeting_as_fireflies_fixture`, `test_upload_requires_counterpart`, `test_upload_over_limit_refused`, `test_duplicate_upload_skipped`, `test_upload_cross_org`).
@@ -170,11 +170,14 @@ None new.
 - 2026-12-10 · `counterparts.created_by` is nullable: seeded counterparts have no user who created them.
 - 2026-12-10 · Fireflies action items are stored as a PostgreSQL `text[]` column (`meeting_reference_notes.action_items`): reference only, never queried item by item.
 - 2026-12-10 · `test_beta_cannot_see_alpha_meeting` moved from task 6 to task 11: viewing meetings only exists from `GET /meetings`. Task 6 tests the isolation that exists there instead (`test_other_org_can_import_the_same_meeting`).
+- 2026-12-10 · httpx2 moved from a test-only dependency to an `api/` runtime dependency: the Fireflies client calls the API with it. Same package and version, already in `uv.lock`.
+- 2026-12-10 · The Fireflies fixtures live in `seed/meetings/fireflies/` (not under `api/tests/`): the fake client in the running app (`USE_FAKES=true`) uses them too.
+- 2026-12-10 · `fireflies.py` imports `ReferenceNotes` from `service.py`, so the import Job (task 9) goes in its own module, `app/meetings/jobs.py`, to avoid a circular import.
 <!-- Only after approval: date, what changed, why. -->
 
 ## Handoff
-- **State:** tasks 1–6 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`).
-- **Next steps:** task 7 (Fireflies client, fake client and converter).
+- **State:** tasks 1–7 done (Fireflies settings, contracts, checks, counterparts `0007`, meeting tables `0008`, `import_transcript`, Fireflies client and fake).
+- **Next steps:** task 8 (`GET /meetings/fireflies`).
 - **Watch out for:**
   - PR #19 (module plan) isn't merged yet, so this branch contains its commits. That's fine: once #19 merges, they're already in `dev`.
   - The worker must be running for "Import" to finish.
