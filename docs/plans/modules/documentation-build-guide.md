@@ -37,7 +37,7 @@ Module numbers (M0–M12) are used everywhere. Phase Issue ids (D1-3 and so on) 
 | M0 Foundation | KAN-2 | D1-1, D2-1 | **Built** (PR #17) | Shared types into `contracts/` as modules need them |
 | M1 Format and templates | KAN-3 | D0-1, D1-4, D2-3 | **Built** (PR #17 + PR #16) | Outline files (for M7); claim-anchor check (with M5) |
 | M2 Version store | KAN-4 | D1-2, D1-3, D1-5, D4-3 | **Built** (PR #17) | `apply_changes` (for M7, M10); confirm the states against report Fig 4.1 |
-| M3 Rendering and export | KAN-7 | D2-2, D2-4 | **Mostly built** (PR #17 + PR #16) | Container with no network (D2-4); evidence appendix (with M5); choose a template at export (for M12) |
+| M3 Rendering and export | KAN-7 | D2-2, D2-4 | **Mostly built** (PR #17, #16, #24) | Tracked in its own plan package, [rendering/](rendering/README.md) (R3 tickets, ADRs 0006–0009) |
 | M4 Memory adapter | KAN-5 | (Memory module) | Not started | Everything |
 | M5 Claim checker | KAN-8 | (with D3-2) | Not started | Everything |
 | M6 RFP requirements | KAN-6 | (engine, risk 5) | Not started | Everything |
@@ -168,6 +168,7 @@ Each card: what it is for, where its contract and code are, what it needs, the f
 - **Watch out:** no other module opens a repo or reads these tables directly. Call `app.versions.service`.
 
 ### M3 Rendering and export: Mostly built
+- **Source of truth for M3's remaining work:** the plan package [rendering/](rendering/README.md) from PR #24 (tickets R3-01 … in `jira-tickets.md`). Where this card and that package differ, the package wins; update this card.
 - **For:** any version as a branded DOCX and PDF that shows its version and whether it is approved.
 - **Contract:** §8 M3. **Code:** `api/app/export/` (`quarto.py`, render Job, `render_outputs`, download).
 - **Built:**
