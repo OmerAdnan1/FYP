@@ -2,7 +2,7 @@
 
 - **For:** everyone building a module of the document system (M0–M12)
 - **Last updated:** 2026-12-07
-- **Sources:** [documentation-spec.md](plans/modules/documentation-spec.md) (the spec), [documentation.md](plans/modules/documentation.md) (the plan), [AGENTS.md](../AGENTS.md) (the rules), and the code on branch `Document-version-control`
+- **Sources:** [documentation-spec.md](plans/modules/documentation-spec.md) (the spec), [documentation.md](plans/modules/documentation.md) (the plan), [documentation-build-guide.md](plans/modules/documentation-build-guide.md) (status and work left per module), [AGENTS.md](../AGENTS.md) (the rules), and the code on branch `Document-version-control`
 
 This file says what each module receives, what it returns, and where its files live, so each person can build one module without waiting for the others. Read section 1, then your module's section and the sections it depends on.
 
@@ -313,7 +313,7 @@ A save can break a reference in another section (so renaming a heading id is pos
   - **Choosing:** `templates.pick(templates_dir, org_id, document_type)` gives the newest version of the organization's own template for that document type, else `starter@v1`. `POST /documents` uses it and stores the result in `documents.template_ref` (and, for people reading the repo, in `quorum.template`).
   - **Rendering:** the template's files (not template.json) are copied into `_template/`, and Quorum's `_quarto.yml` points Word at `_template/reference.docx`, Typst at `_template/page.typ` (A4), and the brand at `_template/_brand.yml`. A document may not bring its own `_template/`.
   - **Fonts:** a template may bundle open fonts in `fonts/` (`alpha-tender@v1` bundles Source Sans 3); the renderer points Typst at them, so PDFs look the same on every machine. Other fonts must be installed where Quarto runs, or Typst falls back to its own with a warning. Word files name the font but don't embed it.
-- **Stamp (built):** the `stamp.lua` filter in the same extension prints the watermark, a banner and the version/commit line from the `quorum-render` block that M3 writes into `_quarto.yml`. A document cannot set it.
+- **Stamp (built):** the `stamp.lua` filter in the same extension prints the watermark, a banner and the version/commit line from the `quorum-render` block that M3 writes into `_quarto.yml`. A document cannot set it. In Word the watermark is in the page header, so it repeats on every page: the renderer adds it to a copy of `reference.docx` for each render (`template_build.with_watermark`); the committed file never carries it.
 
 ---
 
@@ -471,7 +471,7 @@ apply_changes(db, repos_dir, user, version_id, *, expected_head,
 ### M3 Rendering and export (Built, except the container)
 - **Render function:** `app.export.quarto.render(files, to="docx" | "pdf", stamp, extensions_dir, quarto) -> bytes`.
   - It writes the files to a temporary folder, writes Quorum's own `_quarto.yml` over the document's (code execution off, the `quorum` filter, the stamp), adds the extension, and runs `quarto render --no-execute` with a 180 s timeout.
-  - `Stamp(state, version, sha)`: a watermark of "DRAFT, NOT APPROVED" (draft, submitted, returned), "SUPERSEDED", or none for the approved version. The PDF has it across every page; both formats have a banner at the top and a last line `Version v2 · Approved · Commit <sha>`.
+  - `Stamp(state, version, sha)`: a watermark of "DRAFT, NOT APPROVED" (draft, submitted, returned), "SUPERSEDED", or none for the approved version. Both PDF and Word have it on every page; both formats have a banner at the top and a last line `Version v2 · Approved · Commit <sha>`.
   - Errors raise `RenderFailed`, with no document text in the message.
   - By hand: `cd api && uv run python -m app.export.quarto ../seed/documents/alpha-tender --to pdf`. The hand-written example is in `seed/documents/alpha-tender/`.
 - **In:** `POST /versions/{id}/render?format=docx|pdf` → 202 with a Job (`JobOut`). Any version the user can read; a draft renders at its current head.

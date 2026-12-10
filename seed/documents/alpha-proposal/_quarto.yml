@@ -1,0 +1,7 @@
+project:
+  type: default
+execute:
+  enabled: false
+format:
+  docx: default
+  typst: default
