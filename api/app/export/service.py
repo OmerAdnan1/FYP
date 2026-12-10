@@ -7,26 +7,30 @@ under `{RENDER_DIR}/{org_id}/{output_id}.{ext}`.
 """
 
 import re
+import time
 import uuid
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import config
 from app.auth.session import SessionUser
-from app.documents import git_store
+from app.documents import git_store, layout
 from app.documents.models import Document
 from app.errors import NotFound
-from app.export import quarto, templates
+from app.export import quarto, runner, templates
 from app.export.models import RenderOutput
 from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.jobs.schemas import JobOut
 from app.versions import service as versions
 from app.versions.models import DocumentVersion
+from quorum_engine import format_check
 
 JOB_KIND = "render"
+RETRYABLE = {"render_failed", "render_timeout"}
 MEDIA_TYPES = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "pdf": "application/pdf",
@@ -38,7 +42,11 @@ def request_render(
 ) -> JobOut:
     content = versions.content_of(db, repos_dir, user, version_id)  # 404 for other orgs
     payload = {"version_id": str(version_id), "format": to}
-    cached = _cached(db, content, to)
+    try:
+        renderer = _renderer_version(runner.from_settings(config.get_settings()))
+        cached = _cached(db, content, to, renderer)
+    except runner.RenderFailed:
+        cached = None  # Quarto is missing here: the worker will say so on the Job
     if cached is not None:
         job = jobs.done(db, user, JOB_KIND, payload, _result(cached, cached=True))
     else:
@@ -54,15 +62,16 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         content = versions.content_of(db, repos_dir(), user, uuid.UUID(job.payload["version_id"]))
     except NotFound as error:
         raise jobs.JobError("version_not_found", retry=False) from error
-    cached = _cached(db, content, to)
+    settings = config.get_settings()
+    try:
+        render_runner = runner.from_settings(settings)
+        renderer = _renderer_version(render_runner)
+    except runner.RenderFailed as error:
+        raise jobs.JobError(error.code, retry=False) from error  # quarto_missing
+    cached = _cached(db, content, to, renderer)
     if cached is not None:
         return _result(cached, cached=True)
 
-    settings = config.get_settings()
-    try:
-        quarto_path = quarto.find_quarto(settings.quarto_path)
-    except quarto.RenderFailed as error:
-        raise jobs.JobError("quarto_missing", retry=False) from error
     try:
         template = templates.load(settings.templates_dir, content.document.template_ref)
     except templates.TemplateNotFound as error:
@@ -70,23 +79,38 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
     if not template.usable_by(content.document.org_id):
         # The server sets template_ref, so this only guards against a wrong row.
         raise jobs.JobError("template_not_allowed", retry=False)
+    files = git_store.read_files(content.path, content.sha)
+    _check_safe_to_render(files)
     version = content.version
     stamp = quarto.Stamp(
         state=version.state,
         version=f"draft v{version.number}" if version.state == "draft" else f"v{version.number}",
+        version_id=str(version.id),
         sha=content.sha,
     )
+    template_files = templates.files(template)
+    # Everything the render needs is read. End the transaction (nothing was written) so the
+    # connection goes back to the pool for the minutes Quarto may take. The rows reload in
+    # a new, short transaction afterwards.
+    db.commit()
+    started = time.monotonic()
     try:
         data = quarto.render(
-            git_store.read_files(content.path, content.sha),
+            files,
             to=to,
             stamp=stamp,
-            template_files=templates.files(template),
+            template_files=template_files,
             extensions_dir=settings.templates_dir / "_extensions",
-            quarto=quarto_path,
+            runner=render_runner,
+            limits=runner.Limits(
+                timeout_seconds=settings.render_timeout_seconds,
+                max_output_mb=settings.render_max_output_mb,
+            ),
         )
-    except quarto.RenderFailed as error:
-        raise jobs.JobError("render_failed") from error
+    except runner.RenderFailed as error:
+        # A timeout or a crash may pass on a second try; a bad or huge file would not.
+        raise jobs.JobError(error.code, retry=error.code in RETRYABLE) from error
+    duration_ms = int((time.monotonic() - started) * 1000)
 
     output = RenderOutput(
         id=uuid.uuid4(),
@@ -98,10 +122,18 @@ def run_render_job(db: Session, job: Job, user: SessionUser) -> dict:
         format=to,
         state=version.state,
         size_bytes=len(data),
+        renderer_version=renderer,
+        duration_ms=duration_ms,
     )
     _write_file(file_path(output), data)
-    db.add(output)
-    db.flush()
+    try:
+        with db.begin_nested():  # a savepoint, so a clash undoes only this insert
+            db.add(output)
+    except IntegrityError:
+        # Another Job stored the same file while this one rendered: keep theirs.
+        file_path(output).unlink(missing_ok=True)
+        existing = _row_with_key(db, output)
+        return _result(existing, cached=True)
     return _result(output, cached=False)
 
 
@@ -120,7 +152,10 @@ def get_output_file(db: Session, user: SessionUser, output_id: uuid.UUID) -> tup
     if not path.is_file():
         raise NotFound("Export not found.")
     name = f"{_safe_name(title)}-v{number}-{output.state}.{output.format}"
-    return path, name, MEDIA_TYPES[output.format]
+    media_type = MEDIA_TYPES[output.format]
+    output.last_served_at = func.now()  # retention keeps what people still download
+    db.commit()
+    return path, name, media_type
 
 
 def repos_dir() -> Path:
@@ -135,16 +170,60 @@ def file_path(output: RenderOutput) -> Path:
     return render_dir() / str(output.org_id) / f"{output.id}.{output.format}"
 
 
-def _cached(db: Session, content: versions.Content, to: str) -> RenderOutput | None:
-    return db.scalars(
+def _check_safe_to_render(files: dict[str, bytes]) -> None:
+    """Check the version again before Quarto sees it (report rule 6). Saves are already
+    checked, but a version could reach the repo another way, and a render must never run
+    code or read outside files. Only the error code is kept: problems quote document text."""
+    try:
+        unsafe = bool(
+            layout.document_problems(files[layout.DOCUMENT_FILE]) or versions.format_problems(files)
+        )
+    except format_check.PandocUnavailable as error:
+        raise jobs.JobError("pandoc_missing", retry=False) from error
+    except (KeyError, UnicodeDecodeError) as error:  # no document.qmd, or not UTF-8 text
+        raise jobs.JobError("format_check_failed", retry=False) from error
+    if unsafe:
+        raise jobs.JobError("format_check_failed", retry=False)
+
+
+def _renderer_version(render_runner: runner.Runner) -> str:
+    extensions = config.get_settings().templates_dir / "_extensions"
+    return quarto.renderer_version(render_runner.version(), extensions)
+
+
+def _cached(db: Session, content: versions.Content, to: str, renderer: str) -> RenderOutput | None:
+    """The stored render for this key, if its file is still there. A row whose file is
+    gone (disk cleaned, restored backup) is deleted, so the version renders again instead
+    of giving 404 forever."""
+    output = db.scalars(
         select(RenderOutput).where(
             RenderOutput.org_id == content.version.org_id,
             RenderOutput.commit_sha == content.sha,
             RenderOutput.template_ref == content.document.template_ref,
             RenderOutput.format == to,
             RenderOutput.state == content.version.state,
+            RenderOutput.renderer_version == renderer,
         )
     ).first()
+    if output is not None and not file_path(output).is_file():
+        db.delete(output)
+        db.flush()
+        return None
+    return output
+
+
+def _row_with_key(db: Session, output: RenderOutput) -> RenderOutput:
+    """The stored row with the same cache key as `output`."""
+    return db.scalars(
+        select(RenderOutput).where(
+            RenderOutput.org_id == output.org_id,
+            RenderOutput.commit_sha == output.commit_sha,
+            RenderOutput.template_ref == output.template_ref,
+            RenderOutput.format == output.format,
+            RenderOutput.state == output.state,
+            RenderOutput.renderer_version == output.renderer_version,
+        )
+    ).one()
 
 
 def _result(output: RenderOutput, *, cached: bool) -> dict:

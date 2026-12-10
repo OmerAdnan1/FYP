@@ -75,12 +75,14 @@ class Problem:
 
 
 def find_pandoc(configured: Path | None = None) -> Path:
-    """The configured Pandoc, else the one on PATH, else the one bundled with Quarto."""
+    """The configured Pandoc, else the one bundled with Quarto, else the one on PATH.
+
+    Quarto's own Pandoc comes before PATH so the format check parses exactly as the
+    renderer does (ADR-0006): an older system Pandoc rejected valid documents.
+    """
     candidates = []
     if configured:
         candidates.append(Path(configured))
-    if on_path := shutil.which("pandoc"):
-        candidates.append(Path(on_path))
     if quarto := shutil.which("quarto"):
         tools = Path(quarto).resolve().parent / "tools"
         candidates += [
@@ -89,6 +91,8 @@ def find_pandoc(configured: Path | None = None) -> Path:
             tools / "aarch64" / "pandoc",
         ]
     candidates.append(_WINDOWS_QUARTO_PANDOC)
+    if on_path := shutil.which("pandoc"):
+        candidates.append(Path(on_path))
     for candidate in candidates:
         if candidate.is_file():
             return candidate

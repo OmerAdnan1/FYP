@@ -12,9 +12,16 @@ from app.db import Base
 class RenderOutput(Base):
     __tablename__ = "render_outputs"
     __table_args__ = (
-        # The cache key: the same commit, template, format and state is never rendered twice.
+        # The cache key: the same commit, template, format, state and renderer is never
+        # rendered twice.
         UniqueConstraint(
-            "org_id", "commit_sha", "template_ref", "format", "state", name="uq_render_outputs_key"
+            "org_id",
+            "commit_sha",
+            "template_ref",
+            "format",
+            "state",
+            "renderer_version",
+            name="uq_render_outputs_key",
         ),
     )
 
@@ -29,4 +36,9 @@ class RenderOutput(Base):
     format: Mapped[str] = mapped_column(String(10))  # docx, pdf
     state: Mapped[str] = mapped_column(String(20))  # the version's state, which sets the stamp
     size_bytes: Mapped[int]
+    # What rendered it, like "q1.11.9-x3fa21c0d-r1" (quarto.renderer_version). Rows from
+    # before migration 0006 say "legacy", so they are never a cache hit again.
+    renderer_version: Mapped[str] = mapped_column(String(64))
+    duration_ms: Mapped[int]  # how long the render that stored it took
+    last_served_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # downloads
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

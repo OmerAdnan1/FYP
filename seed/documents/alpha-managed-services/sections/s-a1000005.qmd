@@ -1,0 +1,28 @@
+## Service levels {#sec-a1000005}
+
+Every ticket is given a priority when it is logged, based on how many people are
+affected and how badly. @tbl-sla sets out the response and resolution times we commit
+to for each priority.
+
+| Priority | Meaning                                         | Response   | Resolution | Target |
+|----------|-------------------------------------------------|-----------:|-----------:|-------:|
+| P1       | A whole office or a key system is down          |  15 min    |   4 hours  |   95%  |
+| P2       | A team cannot work, or a senior user is blocked  |  30 min    |   8 hours  |   95%  |
+| P3       | One person is affected but can work around it    |   2 hours  |   2 days   |   90%  |
+| P4       | Requests and questions                          |   1 day    |   5 days   |   90%  |
+
+: Service levels by priority {#tbl-sla}
+
+Response means a person from Alpha has contacted the user and started work. Resolution
+means the service works again, even if a lasting fix follows later. Times for P1 and P2
+run around the clock; times for P3 and P4 run during service desk hours only.
+
+### Service credits {#sec-a1000005-credits}
+
+If Alpha misses the monthly target for P1 or P2 tickets, Beta receives a service credit
+of 5% of that month's fee for each missed priority, up to a maximum of 10% per
+month[^credits]. Credits are shown on the next invoice, and Beta does not need to claim
+them.
+
+[^credits]: Credits do not apply to tickets delayed by causes outside Alpha's control,
+    such as a supplier outage that Beta manages directly.

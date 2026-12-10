@@ -72,4 +72,19 @@ describe("jobErrorMessage", () => {
     expect(jobErrorMessage("quarto_missing")).toContain("Quarto");
     expect(jobErrorMessage("something_new")).toBe("The job failed.");
   });
+
+  it.each([
+    ["render_timeout", "took too long"],
+    ["render_output_invalid", "could not be rendered"],
+    ["render_too_large", "too large"],
+    ["format_check_failed", "safety check"],
+    ["pandoc_missing", "Pandoc"],
+    ["internal_error", "went wrong"],
+    ["user_gone", "no longer has access"],
+  ])("explains %s", (code, words) => {
+    const message = jobErrorMessage(code);
+
+    expect(message).toContain(words);
+    expect(message).not.toBe("The job failed.");
+  });
 });

@@ -1,0 +1,27 @@
+## Team and governance {#sec-a1000007}
+
+Beta will work with a small, named team. The account lead and service manager are
+assigned for the whole contract; the wider team is shared across Alpha's service desk
+so cover never depends on one person.
+
+| Role                 | Responsibility                                             | Time on Beta |
+|----------------------|------------------------------------------------------------|-------------:|
+| Account lead         | Contract, commercial matters, escalations                  |         10%  |
+| Service manager      | Day-to-day service, reports, monthly review                |         50%  |
+| Service desk analysts | First contact, first-call fixes, ticket ownership          |      shared  |
+| Field engineer       | Weekly site visits, hardware, urgent call-outs             |         60%  |
+| Security analyst     | Alert review, containment, monthly security report         |      shared  |
+
+: Alpha's team for Beta {#tbl-team}
+
+### How we work together {#sec-a1000007-governance}
+
+- **Weekly check-in** (30 minutes) between the service manager and Beta's IT lead to
+  go through open P1 and P2 tickets and upcoming changes.
+- **Monthly service review** to go through the dashboard, service credits, repeated
+  issues and the improvement plan.
+- **Quarterly business review** with the account lead and Beta's management to look at
+  the year ahead, such as the planned move to cloud email.
+
+Any concern that is not settled at the monthly review goes to the account lead, and
+then to Alpha's director of services, within five working days.

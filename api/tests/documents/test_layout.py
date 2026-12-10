@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from app.config import REPO_ROOT
 from app.documents import layout
 
 
@@ -85,3 +86,44 @@ def test_count_gaps_counts_gap_shortcodes():
     sections = [b'Text {{< gap "No ISO certificate" >}}', b'{{< gap "a" >}} {{<gap "b">}}', b"ok"]
 
     assert layout.count_gaps(sections) == 3
+
+
+SEED_DOCUMENTS = sorted((REPO_ROOT / "seed" / "documents").glob("*/document.qmd"))
+
+
+@pytest.mark.parametrize("path", SEED_DOCUMENTS, ids=lambda path: path.parent.name)
+def test_the_samples_are_the_shape_quorum_writes(path):
+    assert layout.document_problems(path.read_bytes()) == []
+
+
+def test_a_new_document_is_the_shape_quorum_writes():
+    files = layout.starter_files(
+        title="Bid: {{ not a shortcode }}", document_type="tender_response", template_ref="x@v1"
+    )
+
+    assert layout.document_problems(files["document.qmd"]) == []
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        b"no front matter\n",
+        b"---\ntitle: x\n",  # never closed
+        b"---\ntitle: x\nfilters:\n  - evil.lua\n---\n",
+        b"---\ntitle: x\nformat:\n  docx:\n    include-in-header: /etc/passwd\n---\n",
+        b'---\ntitle: "{{< env DATABASE_URL >}}"\n---\n',
+        b"---\ntitle: x\n---\n\n{{< include sections/s-1a2b3c4d.qmd >}}\n\nSome text\n",
+        b"---\ntitle: x\n---\n\n{{< include ../outside.qmd >}}\n",
+    ],
+    ids=[
+        "no front matter",
+        "unclosed front matter",
+        "filters",
+        "format settings",
+        "shortcode in title",
+        "text in the body",
+        "outside include",
+    ],
+)
+def test_other_document_files_are_refused(document: bytes):
+    assert layout.document_problems(document) != []

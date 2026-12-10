@@ -495,15 +495,23 @@ def _record_commit(
 
 def _check_format(files: dict[str, bytes], *, only: set[str] | None) -> None:
     """Raise FormatProblems unless the sections are in the allowed Markdown profile."""
+    problems = format_problems(files, only=only)
+    if problems:
+        raise FormatProblems(problems)
+
+
+def format_problems(
+    files: dict[str, bytes], *, only: set[str] | None = None
+) -> list[format_check.Problem]:
+    """The format check's problems with a version's sections ([] if fine). Export calls this
+    too, so a version that got into the repo some other way is still checked before render."""
     sections = [
         format_check.Section(key, files.get(layout.section_path(key), b"").decode())
         for key in layout.section_order(files[layout.DOCUMENT_FILE])
     ]
     assets = {name.removeprefix("assets/") for name in files if name.startswith("assets/")}
     pandoc = format_check.find_pandoc(get_settings().pandoc_path)
-    problems = format_check.check(sections, assets=assets, pandoc=pandoc, only=only)
-    if problems:
-        raise FormatProblems(problems)
+    return format_check.check(sections, assets=assets, pandoc=pandoc, only=only)
 
 
 def _order_message(added: list[str], removed_count: int) -> str:
