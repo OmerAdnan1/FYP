@@ -3,11 +3,17 @@
 import json
 import re
 
+from quorum_engine.requirements.consolidate import ConflictAnswer, PairAnswer
 from quorum_engine.requirements.coverage import NetAnswer, NetItem
 from quorum_engine.requirements.extract import Candidate, Candidates
+from quorum_engine.requirements.split import SplitAnswer
 from quorum_engine.requirements.triage import SectionLabel, Triage
 
 _BOILERPLATE = re.compile(r"\b(cover|contents|copyright|disclaimer)\b", re.IGNORECASE)
+_CONDITION = re.compile(r"\bIf [^,]+,")  # "If the supplier proposes on-premises hosting,"
+# "… protect Beta's data and confirm that it holds …": two requirements in one sentence.
+# A list item's "…; and" ending joins items, it does not hold a second requirement.
+_SEVERAL = re.compile(r" and (?=confirm )|; (?!and\b|or\b)")
 
 
 def fake_triage(prompt: str) -> Triage:
@@ -80,6 +86,7 @@ def fake_candidates(prompt: str) -> Candidates:
         if modal is None:
             continue
         priority = modal[1].lower()
+        condition = _CONDITION.search(text)
         items.append(
             Candidate(
                 block=record["block"],
@@ -88,6 +95,33 @@ def fake_candidates(prompt: str) -> Candidates:
                 if re.search(r"\b(proposals?|submit|submission)\b", text, re.I)
                 else "content",
                 priority="must" if priority == "shall" else priority,
+                condition=condition[0] if condition else None,
+                several_requirements=bool(_SEVERAL.search(text)),
             )
         )
     return Candidates(items=items)
+
+
+def fake_conflicts(prompt: str) -> ConflictAnswer:
+    """Two items cannot both hold when their numbers differ and one says "exactly"
+    ("at least 5 engineers" vs "Exactly 3 engineers"); any other pair can."""
+    data = json.loads(_data_block(prompt))
+    texts = {item["id"]: item["text"] for item in data["requirements"]}
+    return ConflictAnswer(
+        pairs=[
+            PairAnswer(a=a, b=b, can_both_hold=not _contradict(texts[a], texts[b]))
+            for a, b in data["pairs"]
+        ]
+    )
+
+
+def _contradict(first: str, second: str) -> bool:
+    numbers_differ = set(re.findall(r"\d+", first)) != set(re.findall(r"\d+", second))
+    exactly = re.search(r"\bexactly\b", first + " " + second, re.IGNORECASE)
+    return numbers_differ and exactly is not None
+
+
+def fake_split(prompt: str) -> SplitAnswer:
+    """Cut before " and confirm " and after "; ", keeping every word of the sentence."""
+    sentence = json.loads(_data_block(prompt))["sentence"]
+    return SplitAnswer(parts=_SEVERAL.split(sentence))

@@ -1,7 +1,7 @@
 """Read an RFP and turn it into verified requirements (M6 plan, "Components").
 
-read → injection scan → segment → triage → extract each kept section → verify every quote →
-recall net (`coverage.py`).
+read → injection scan → segment → triage → extract each kept section → verify every quote
+→ split compound items → recall net (`coverage.py`) → merge duplicates → flag conflicts.
 Every block ends in the coverage ledger with what happened to it, so the screen never claims
 a block was read when it was skipped or its model call failed (plan D10).
 """
@@ -15,8 +15,9 @@ from pydantic import BaseModel
 
 from quorum_contracts.requirements import ExtractionNotes, Requirement, SkippedSection
 from quorum_engine.llm import LLM, ModelRefused, VisionLLM
-from quorum_engine.requirements import coverage
+from quorum_engine.requirements import consolidate, coverage
 from quorum_engine.requirements import extract as extract_step
+from quorum_engine.requirements import split as split_step
 from quorum_engine.requirements import triage as triage_step
 from quorum_engine.requirements.document import Block, Section
 from quorum_engine.requirements.injection import scan
@@ -29,7 +30,8 @@ _DEFINITIONS_HEADING = re.compile(r"\bdefinitions\b", re.IGNORECASE)
 _DEFINED_TERM = re.compile(r"[\"'“”‘’]([^\"'“”‘’]+)[\"'“”‘’]\s+(?:means|refers to|is)\b", re.I)
 
 PROMPT_VERSION = (
-    f"{extract_step.PROMPT_VERSION[:12]}-{triage_step.PROMPT_VERSION}-{coverage.PROMPT_VERSION}"
+    f"{extract_step.PROMPT_VERSION[:12]}-{triage_step.PROMPT_VERSION}"
+    f"-{split_step.PROMPT_VERSION}-{consolidate.PROMPT_VERSION}-{coverage.PROMPT_VERSION}"
 )
 
 
@@ -119,6 +121,8 @@ def extract_requirements(
         else entry
         for entry in ledger
     ]
+    # After the net, so items it found are merged and checked for conflicts too.
+    requirements = consolidate.flag_conflicts(consolidate.merge_duplicates(requirements), llm)
     for entry in ledger:
         setattr(notes.coverage, entry.disposition, getattr(notes.coverage, entry.disposition) + 1)
     return Extraction(
@@ -155,7 +159,10 @@ def _extract_section(
         if item is None:
             found.rejected += 1
             continue
-        found.requirements.append(item)
+        if candidate.several_requirements:
+            found.requirements += split_step.split(item, llm)
+        else:
+            found.requirements.append(item)
         accepted.add(candidate.block)
     entries = [
         _entry(section, block, "processed" if block.index in accepted else "no_requirement")
