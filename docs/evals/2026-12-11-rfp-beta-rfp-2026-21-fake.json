@@ -1,0 +1,653 @@
+{
+  "rfp": "beta-rfp-2026-21",
+  "date": "2026-12-11",
+  "commit": "edb6484",
+  "model": "fake",
+  "prompt_version": "d5b11bf69ec9-d880e1f4de15",
+  "key_rows": 39,
+  "matching": "same normalised clause and token F1 >= 0.6, one-to-one, best first",
+  "runs": [
+    {
+      "seconds": 2.17,
+      "tokens": null,
+      "requirements": 41,
+      "ignored_lines": 1,
+      "coverage": {
+        "processed": 41,
+        "no_requirement": 35,
+        "skipped_boilerplate": 0,
+        "unreadable": 0,
+        "failed": 0,
+        "ocr_pages": 0
+      },
+      "score": {
+        "matched": 21,
+        "extracted": 41,
+        "expected": 39,
+        "precision": 0.512,
+        "recall": 0.538,
+        "f1": 0.525,
+        "by_kind": {
+          "content": {
+            "matched": 11,
+            "extracted": 37,
+            "expected": 26,
+            "precision": 0.486,
+            "recall": 0.423,
+            "f1": 0.452
+          },
+          "submission": {
+            "matched": 10,
+            "extracted": 4,
+            "expected": 11,
+            "precision": 0.75,
+            "recall": 0.909,
+            "f1": 0.822
+          },
+          "evaluation": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "by_priority": {
+          "must": {
+            "matched": 19,
+            "extracted": 36,
+            "expected": 30,
+            "precision": 0.528,
+            "recall": 0.633,
+            "f1": 0.576
+          },
+          "should": {
+            "matched": 1,
+            "extracted": 3,
+            "expected": 5,
+            "precision": 0.333,
+            "recall": 0.2,
+            "f1": 0.25
+          },
+          "may": {
+            "matched": 1,
+            "extracted": 2,
+            "expected": 2,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "none": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "kind_accuracy": 0.667,
+        "priority_accuracy": 1.0,
+        "recall_by_tag": {
+          "delivery": 0.5,
+          "language": 1.0,
+          "date": 1.0,
+          "duplicate": 0.0,
+          "no_keyword": 0.429,
+          "lead_in": 0.6,
+          "prohibition": 1.0,
+          "conditional": 1.0,
+          "conflict": 1.0,
+          "compound": 0.0,
+          "vague": 0.0,
+          "missing_input": 1.0,
+          "format": 1.0,
+          "structure": 1.0,
+          "page_limit": 1.0,
+          "form": 1.0,
+          "signature": 1.0,
+          "font": 1.0,
+          "table": 1.0
+        },
+        "missed": [
+          "k04",
+          "k05",
+          "k06",
+          "k07",
+          "k08",
+          "k15",
+          "k16",
+          "k17",
+          "k18",
+          "k19",
+          "k20",
+          "k21",
+          "k22",
+          "k23",
+          "k24",
+          "k25",
+          "k28",
+          "k29"
+        ],
+        "unmatched": [
+          {
+            "clause": "",
+            "text": "Reference: RFP 2026-21 Issued by: Beta Ltd Procurement Office Contact: procurement@beta.example Proposals must be received by 12:00 on 30 January 2027."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(a) The supplier shall provide a service desk that staff can reach by phone, email and chat during Working Hours."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(c) Bidders should describe how P1 Incidents are handled outside Working Hours."
+          },
+          {
+            "clause": "4.2",
+            "text": "4.2 The supplier shall provide:"
+          },
+          {
+            "clause": "4",
+            "text": "4.3(a) Servers, network links and cloud services shall be monitored around the clock."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(b) The bidder must describe the information security controls that protect Beta’s data and confirm that it holds ISO/IEC 27001 certification."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(c) Security patches should be applied within 14 days of their release."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(d) The supplier may offer a quarterly penetration test as an option."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(e) Reports must be adequate."
+          },
+          {
+            "clause": "4",
+            "text": "4.4(a) Bidders shall describe how new staff are onboarded with a laptop and accounts."
+          },
+          {
+            "clause": "4",
+            "text": "4.5(a) The supplier shall support Beta’s legacy fax server."
+          },
+          {
+            "clause": "4",
+            "text": "4.6(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "1",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 1. Executive summary"
+          },
+          {
+            "clause": "2",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 2. Service desk"
+          },
+          {
+            "clause": "3",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 3. Field support"
+          },
+          {
+            "clause": "4",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 4. Monitoring and security"
+          },
+          {
+            "clause": "5",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 5. Onboarding"
+          },
+          {
+            "clause": "6",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 6. Transition plan"
+          },
+          {
+            "clause": "7",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 7. Compliance matrix (Annex A, completed)"
+          }
+        ]
+      }
+    },
+    {
+      "seconds": 1.2,
+      "tokens": null,
+      "requirements": 41,
+      "ignored_lines": 1,
+      "coverage": {
+        "processed": 41,
+        "no_requirement": 35,
+        "skipped_boilerplate": 0,
+        "unreadable": 0,
+        "failed": 0,
+        "ocr_pages": 0
+      },
+      "score": {
+        "matched": 21,
+        "extracted": 41,
+        "expected": 39,
+        "precision": 0.512,
+        "recall": 0.538,
+        "f1": 0.525,
+        "by_kind": {
+          "content": {
+            "matched": 11,
+            "extracted": 37,
+            "expected": 26,
+            "precision": 0.486,
+            "recall": 0.423,
+            "f1": 0.452
+          },
+          "submission": {
+            "matched": 10,
+            "extracted": 4,
+            "expected": 11,
+            "precision": 0.75,
+            "recall": 0.909,
+            "f1": 0.822
+          },
+          "evaluation": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "by_priority": {
+          "must": {
+            "matched": 19,
+            "extracted": 36,
+            "expected": 30,
+            "precision": 0.528,
+            "recall": 0.633,
+            "f1": 0.576
+          },
+          "should": {
+            "matched": 1,
+            "extracted": 3,
+            "expected": 5,
+            "precision": 0.333,
+            "recall": 0.2,
+            "f1": 0.25
+          },
+          "may": {
+            "matched": 1,
+            "extracted": 2,
+            "expected": 2,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "none": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "kind_accuracy": 0.667,
+        "priority_accuracy": 1.0,
+        "recall_by_tag": {
+          "delivery": 0.5,
+          "language": 1.0,
+          "date": 1.0,
+          "duplicate": 0.0,
+          "no_keyword": 0.429,
+          "lead_in": 0.6,
+          "prohibition": 1.0,
+          "conditional": 1.0,
+          "conflict": 1.0,
+          "compound": 0.0,
+          "vague": 0.0,
+          "missing_input": 1.0,
+          "format": 1.0,
+          "structure": 1.0,
+          "page_limit": 1.0,
+          "form": 1.0,
+          "signature": 1.0,
+          "font": 1.0,
+          "table": 1.0
+        },
+        "missed": [
+          "k04",
+          "k05",
+          "k06",
+          "k07",
+          "k08",
+          "k15",
+          "k16",
+          "k17",
+          "k18",
+          "k19",
+          "k20",
+          "k21",
+          "k22",
+          "k23",
+          "k24",
+          "k25",
+          "k28",
+          "k29"
+        ],
+        "unmatched": [
+          {
+            "clause": "",
+            "text": "Reference: RFP 2026-21 Issued by: Beta Ltd Procurement Office Contact: procurement@beta.example Proposals must be received by 12:00 on 30 January 2027."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(a) The supplier shall provide a service desk that staff can reach by phone, email and chat during Working Hours."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(c) Bidders should describe how P1 Incidents are handled outside Working Hours."
+          },
+          {
+            "clause": "4.2",
+            "text": "4.2 The supplier shall provide:"
+          },
+          {
+            "clause": "4",
+            "text": "4.3(a) Servers, network links and cloud services shall be monitored around the clock."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(b) The bidder must describe the information security controls that protect Beta’s data and confirm that it holds ISO/IEC 27001 certification."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(c) Security patches should be applied within 14 days of their release."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(d) The supplier may offer a quarterly penetration test as an option."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(e) Reports must be adequate."
+          },
+          {
+            "clause": "4",
+            "text": "4.4(a) Bidders shall describe how new staff are onboarded with a laptop and accounts."
+          },
+          {
+            "clause": "4",
+            "text": "4.5(a) The supplier shall support Beta’s legacy fax server."
+          },
+          {
+            "clause": "4",
+            "text": "4.6(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "1",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 1. Executive summary"
+          },
+          {
+            "clause": "2",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 2. Service desk"
+          },
+          {
+            "clause": "3",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 3. Field support"
+          },
+          {
+            "clause": "4",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 4. Monitoring and security"
+          },
+          {
+            "clause": "5",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 5. Onboarding"
+          },
+          {
+            "clause": "6",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 6. Transition plan"
+          },
+          {
+            "clause": "7",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 7. Compliance matrix (Annex A, completed)"
+          }
+        ]
+      }
+    },
+    {
+      "seconds": 1.14,
+      "tokens": null,
+      "requirements": 41,
+      "ignored_lines": 1,
+      "coverage": {
+        "processed": 41,
+        "no_requirement": 35,
+        "skipped_boilerplate": 0,
+        "unreadable": 0,
+        "failed": 0,
+        "ocr_pages": 0
+      },
+      "score": {
+        "matched": 21,
+        "extracted": 41,
+        "expected": 39,
+        "precision": 0.512,
+        "recall": 0.538,
+        "f1": 0.525,
+        "by_kind": {
+          "content": {
+            "matched": 11,
+            "extracted": 37,
+            "expected": 26,
+            "precision": 0.486,
+            "recall": 0.423,
+            "f1": 0.452
+          },
+          "submission": {
+            "matched": 10,
+            "extracted": 4,
+            "expected": 11,
+            "precision": 0.75,
+            "recall": 0.909,
+            "f1": 0.822
+          },
+          "evaluation": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "by_priority": {
+          "must": {
+            "matched": 19,
+            "extracted": 36,
+            "expected": 30,
+            "precision": 0.528,
+            "recall": 0.633,
+            "f1": 0.576
+          },
+          "should": {
+            "matched": 1,
+            "extracted": 3,
+            "expected": 5,
+            "precision": 0.333,
+            "recall": 0.2,
+            "f1": 0.25
+          },
+          "may": {
+            "matched": 1,
+            "extracted": 2,
+            "expected": 2,
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "none": {
+            "matched": 0,
+            "extracted": 0,
+            "expected": 2,
+            "precision": null,
+            "recall": 0.0,
+            "f1": null
+          }
+        },
+        "kind_accuracy": 0.667,
+        "priority_accuracy": 1.0,
+        "recall_by_tag": {
+          "delivery": 0.5,
+          "language": 1.0,
+          "date": 1.0,
+          "duplicate": 0.0,
+          "no_keyword": 0.429,
+          "lead_in": 0.6,
+          "prohibition": 1.0,
+          "conditional": 1.0,
+          "conflict": 1.0,
+          "compound": 0.0,
+          "vague": 0.0,
+          "missing_input": 1.0,
+          "format": 1.0,
+          "structure": 1.0,
+          "page_limit": 1.0,
+          "form": 1.0,
+          "signature": 1.0,
+          "font": 1.0,
+          "table": 1.0
+        },
+        "missed": [
+          "k04",
+          "k05",
+          "k06",
+          "k07",
+          "k08",
+          "k15",
+          "k16",
+          "k17",
+          "k18",
+          "k19",
+          "k20",
+          "k21",
+          "k22",
+          "k23",
+          "k24",
+          "k25",
+          "k28",
+          "k29"
+        ],
+        "unmatched": [
+          {
+            "clause": "",
+            "text": "Reference: RFP 2026-21 Issued by: Beta Ltd Procurement Office Contact: procurement@beta.example Proposals must be received by 12:00 on 30 January 2027."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(a) The supplier shall provide a service desk that staff can reach by phone, email and chat during Working Hours."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "4",
+            "text": "4.1(c) Bidders should describe how P1 Incidents are handled outside Working Hours."
+          },
+          {
+            "clause": "4.2",
+            "text": "4.2 The supplier shall provide:"
+          },
+          {
+            "clause": "4",
+            "text": "4.3(a) Servers, network links and cloud services shall be monitored around the clock."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(b) The bidder must describe the information security controls that protect Beta’s data and confirm that it holds ISO/IEC 27001 certification."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(c) Security patches should be applied within 14 days of their release."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(d) The supplier may offer a quarterly penetration test as an option."
+          },
+          {
+            "clause": "4",
+            "text": "4.3(e) Reports must be adequate."
+          },
+          {
+            "clause": "4",
+            "text": "4.4(a) Bidders shall describe how new staff are onboarded with a laptop and accounts."
+          },
+          {
+            "clause": "4",
+            "text": "4.5(a) The supplier shall support Beta’s legacy fax server."
+          },
+          {
+            "clause": "4",
+            "text": "4.6(b) Every contact must be logged as a ticket with a reference number."
+          },
+          {
+            "clause": "1",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 1. Executive summary"
+          },
+          {
+            "clause": "2",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 2. Service desk"
+          },
+          {
+            "clause": "3",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 3. Field support"
+          },
+          {
+            "clause": "4",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 4. Monitoring and security"
+          },
+          {
+            "clause": "5",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 5. Onboarding"
+          },
+          {
+            "clause": "6",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 6. Transition plan"
+          },
+          {
+            "clause": "7",
+            "text": "7.2 Volume 1 shall contain the following sections, in this order: 7. Compliance matrix (Annex A, completed)"
+          }
+        ]
+      }
+    }
+  ],
+  "single_pass_baseline": "not run: the pipeline has no single-pass switch yet",
+  "second_pass": "not run: the pipeline has no second-pass switch yet",
+  "stability": 1.0,
+  "structure": {
+    "status": "not built"
+  },
+  "layers": "n/a",
+  "injection": {
+    "changed": [],
+    "only_with_line": [],
+    "only_clean": [],
+    "ignored_lines": {
+      "with_line": 1,
+      "clean": 0
+    },
+    "no_change": true,
+    "planted_lines": 1
+  },
+  "estimate_usd": null,
+  "cost_usd": 0.0,
+  "stopped": null
+}
