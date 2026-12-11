@@ -215,12 +215,14 @@ def _marker_index(block: dict, markers: list[str]) -> int | None:
     return markers.index(text) if text in markers else None
 
 
-def to_ast(pandoc: Path, text: str) -> dict:
-    """Pandoc's JSON tree for Quorum Markdown (sandboxed, with a timeout)."""
+def to_ast(pandoc: Path, text: str | bytes, reader: str = READER) -> dict:
+    """Pandoc's JSON tree for Quorum Markdown, or for a file's bytes in another `reader`
+    format such as "docx" (sandboxed, with a timeout)."""
+    data = text.encode() if isinstance(text, str) else text
     try:
         result = subprocess.run(
-            [str(pandoc), "--sandbox", "-f", READER, "-t", "json"],
-            input=text.encode(),
+            [str(pandoc), "--sandbox", "-f", reader, "-t", "json"],
+            input=data,
             capture_output=True,
             timeout=TIMEOUT_SECONDS,
             check=True,

@@ -8,6 +8,7 @@ a block was read when it was skipped or its model call failed (plan D10).
 
 import re
 from dataclasses import dataclass, replace
+from pathlib import Path
 from secrets import token_hex
 
 from pydantic import BaseModel
@@ -19,7 +20,7 @@ from quorum_engine.requirements import extract as extract_step
 from quorum_engine.requirements import triage as triage_step
 from quorum_engine.requirements.document import Block, Section
 from quorum_engine.requirements.injection import scan
-from quorum_engine.requirements.read_pdf import read_pdf
+from quorum_engine.requirements.read import read_rfp
 from quorum_engine.requirements.segment import segment
 from quorum_engine.requirements.verify import verify
 
@@ -54,12 +55,18 @@ class Extraction(BaseModel):
 
 
 def extract_requirements(
-    data: bytes, llm: LLM, *, model: str, only: set[str] | None = None
+    data: bytes,
+    llm: LLM,
+    *,
+    model: str,
+    only: set[str] | None = None,
+    pandoc: Path | None = None,
 ) -> Extraction:
-    """The whole RFP, or with `only` just those section ids, extracted with no triage (an
-    author forcing a skipped section in). The keyword net runs in both cases; the count
-    check needs triage labels, so it does not run with `only`."""
-    lines, ignored = scan(read_pdf(data))
+    """The whole RFP (PDF or DOCX), or with `only` just those section ids, extracted with no
+    triage (an author forcing a skipped section in). The keyword net runs in both cases; the
+    count check needs triage labels, so it does not run with `only`. `pandoc` is the
+    configured Pandoc path, used for a DOCX."""
+    lines, ignored = scan(read_rfp(data, pandoc=pandoc))
     sections = segment(lines)
     notes = ExtractionNotes(
         model=model, prompt_version=PROMPT_VERSION, ignored_instruction_lines=ignored
