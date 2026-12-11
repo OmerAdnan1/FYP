@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from app.auth.session import CurrentUser
 from app.db import DbSession
 from app.jobs.schemas import JobOut
-from app.requirements import sections, service
+from app.requirements import corrections, sections, service
 from quorum_engine.requirements.document import MAX_BYTES
 
 router = APIRouter(prefix="/documents", tags=["requirements"])
@@ -46,3 +46,11 @@ def rfp_page(
     png = service.page_image(db, user, document_id, page, rect)
     # Private: the page is organization data, so no shared caches.
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.post("/{document_id}/requirements/corrections")
+def correct(
+    document_id: UUID, change: corrections.Correction, user: CurrentUser, db: DbSession
+) -> dict:
+    """One correction by the author; 409 if `expected_revision` is not the current one."""
+    return corrections.correct(db, user, document_id, change)

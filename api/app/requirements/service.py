@@ -192,19 +192,22 @@ def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
     )
     if item is None:
         raise NotFound("RFP not found.")
+    # Split parts share their original's position; their clauses ("-1", "-2") order them.
     rows = db.scalars(
         select(RequirementRow)
         .where(RequirementRow.org_id == user.org_id, RequirementRow.set_id == item.id)
-        .order_by(RequirementRow.position)
+        .order_by(RequirementRow.position, RequirementRow.data["clause"].astext)
     ).all()
     job = jobs.get_job(db, user, item.job_id)
     return {
         "set": {
             "id": item.id,
             "status": "failed" if job.state == "failed" else item.status,
-            "head": rows[-1].id if rows else item.id,
+            "revision": item.revision,
         },
-        "requirements": [row.data for row in rows],
+        "requirements": [row.data for row in rows if row.status == "active"],
+        # The first extraction, untouched by corrections ("Show original").
+        "original": [row.data for row in rows if row.created_by is None],
         "groups": [],
         "excerpts": [],
         "notes": item.notes,
