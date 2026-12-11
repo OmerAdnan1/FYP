@@ -96,7 +96,39 @@ export async function getProject(
 
 // --- Steps with no API yet: demo fixtures only, null when demo data is off ----------
 
+type ApiStructure = {
+  sections: {
+    id: string;
+    title: string;
+    kind: string;
+    parent_id: string | null;
+    page_limit: number | null;
+    source: { quote: string; location: string } | null;
+  }[];
+  rules: { id: string; topic: string; text: string }[];
+  metadata: {
+    title?: string;
+    reference?: string;
+    authority?: string;
+    contacts?: string[];
+    deadline_text?: string;
+  };
+};
+function toStructure(raw: ApiStructure) {
+  const { deadline_text, ...details } = raw.metadata;
+  return {
+    sections: raw.sections.map(({ parent_id, page_limit, ...part }) => ({
+      ...part,
+      parentId: parent_id,
+      pageLimit: page_limit,
+    })),
+    rules: raw.rules,
+    metadata: { ...details, deadlineText: deadline_text },
+  };
+}
+
 export type RequirementsData = {
+  structure?: ReturnType<typeof toStructure>;
   groups: RequirementGroup[];
   requirements: Requirement[];
   excerpts: RfpExcerpt[];
@@ -115,6 +147,7 @@ export async function getRequirements(
       requirements: ApiRequirement[];
       groups: RequirementGroup[];
       excerpts: RfpExcerpt[];
+      structure?: ApiStructure;
       notes: ApiNotes;
       set: { status: string };
     };
@@ -137,6 +170,7 @@ export async function getRequirements(
           groups,
           requirements,
           excerpts: result.excerpts,
+          structure: result.structure && toStructure(result.structure),
           notes: toNotes(result.notes),
         },
       };

@@ -86,7 +86,7 @@ def run_include(db: Session, job: Job, user: SessionUser) -> dict:
     notes.skipped_sections = [s for s in notes.skipped_sections if s.section_id != section_id]
     notes.rejected_quotes += extracted.notes.rejected_quotes
     notes.coverage = _coverage(db, user, item, ocr_pages=notes.coverage.ocr_pages)
-    item.notes = notes.model_dump()
+    item.notes = {**item.notes, **notes.model_dump()}
     return result
 
 

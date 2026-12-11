@@ -13,9 +13,15 @@ from secrets import token_hex
 
 from pydantic import BaseModel
 
-from quorum_contracts.requirements import ExtractionNotes, Requirement, SkippedSection
+from quorum_contracts.requirements import (
+    ExtractionNotes,
+    Requirement,
+    ResponseStructure,
+    SkippedSection,
+    TenderMetadata,
+)
 from quorum_engine.llm import LLM, ModelRefused, VisionLLM
-from quorum_engine.requirements import consolidate, coverage
+from quorum_engine.requirements import consolidate, coverage, structure
 from quorum_engine.requirements import extract as extract_step
 from quorum_engine.requirements import split as split_step
 from quorum_engine.requirements import triage as triage_step
@@ -31,7 +37,7 @@ _DEFINED_TERM = re.compile(r"[\"'“”‘’]([^\"'“”‘’]+)[\"'“”‘
 
 PROMPT_VERSION = (
     f"{extract_step.PROMPT_VERSION[:12]}-{triage_step.PROMPT_VERSION}"
-    f"-{split_step.PROMPT_VERSION}-{consolidate.PROMPT_VERSION}-{coverage.PROMPT_VERSION}"
+    f"-{structure.PROMPT_VERSION}-{split_step.PROMPT_VERSION}-{consolidate.PROMPT_VERSION}-{coverage.PROMPT_VERSION}"
 )
 
 
@@ -50,6 +56,8 @@ class Extraction(BaseModel):
     requirements: list[Requirement]
     notes: ExtractionNotes
     ledger: list[LedgerEntry]
+    structure: ResponseStructure = ResponseStructure()
+    metadata: TenderMetadata = TenderMetadata()
     # What each recall layer added, for the eval (plan step 8). Requirements from the first
     # extraction = len(requirements) - count_check_added - notes.net_added.
     rechecked_sections: list[str] = []  # section ids the count check read a second time
@@ -125,7 +133,14 @@ def extract_requirements(
     requirements = consolidate.flag_conflicts(consolidate.merge_duplicates(requirements), llm)
     for entry in ledger:
         setattr(notes.coverage, entry.disposition, getattr(notes.coverage, entry.disposition) + 1)
+    outline, meta = ResponseStructure(), TenderMetadata()
+    if only is None:
+        outline, rejected = structure.extract_structure(sections, labels, llm)
+        meta, rejected_meta = structure.extract_metadata(sections, llm)
+        notes.rejected_quotes += rejected + rejected_meta
     return Extraction(
+        structure=outline,
+        metadata=meta,
         requirements=requirements,
         notes=notes,
         ledger=ledger,

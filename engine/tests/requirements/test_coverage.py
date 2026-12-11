@@ -16,6 +16,7 @@ from quorum_engine.requirements.coverage import (
 from quorum_engine.requirements.document import Block, Section
 from quorum_engine.requirements.extract import Candidates
 from quorum_engine.requirements.pipeline import extract_requirements
+from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
 from quorum_engine.requirements.triage import SectionLabel, Triage
 
 
@@ -56,6 +57,8 @@ class Model:
         self.calls: list[str] = []
 
     def complete_json(self, system, user, schema):
+        if schema in (DetailsAnswer, OutlineAnswer):
+            return schema()
         self.calls.append(schema.__name__)
         if schema is Triage:
             return Triage(sections=[])  # no labels: keep every section
@@ -97,6 +100,8 @@ def test_keywords_are_only_hints_the_model_decides_what_is_a_requirement():
 def test_a_refused_net_batch_is_skipped_and_its_sentences_stay_no_requirement():
     class Refuses(Model):
         def complete_json(self, system, user, schema):
+            if schema in (DetailsAnswer, OutlineAnswer):
+                return schema()
             if schema is NetAnswer:
                 raise ModelRefused("refused")
             return super().complete_json(system, user, schema)
@@ -173,6 +178,8 @@ class NetOnly:
         self.prompts: list[str] = []
 
     def complete_json(self, system, user, schema):
+        if schema in (DetailsAnswer, OutlineAnswer):
+            return schema()
         assert schema is NetAnswer
         self.prompts.append(user)
         records = json.loads(user.splitlines()[-2])
@@ -212,6 +219,8 @@ class Labelled(Model):
         self.reads = 0
 
     def complete_json(self, system, user, schema):
+        if schema in (DetailsAnswer, OutlineAnswer):
+            return schema()
         if schema is Triage:
             self.calls.append("Triage")
             ids = json.loads(user.splitlines()[-2])

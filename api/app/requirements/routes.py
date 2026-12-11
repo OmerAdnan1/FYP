@@ -46,3 +46,12 @@ def rfp_page(
     png = service.page_image(db, user, document_id, page, rect)
     # Private: the page is organization data, so no shared caches.
     return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.get("/{document_id}/response-structure")
+def response_structure(document_id: UUID, user: CurrentUser, db: DbSession) -> dict:
+    service.get_document(db, user, document_id)
+    item = service.latest_set(db, user, document_id)
+    if item is None:
+        raise HTTPException(404, "No extracted RFP")
+    return service.stored_structure(item)

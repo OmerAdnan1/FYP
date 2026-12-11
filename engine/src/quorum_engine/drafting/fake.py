@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from quorum_engine.drafting.rewrite import RewriteDraft
 from quorum_engine.drafting.types import DraftClaim, SectionDraft
+from quorum_engine.requirements import fake_structure
 from quorum_engine.requirements.consolidate import ConflictAnswer
 from quorum_engine.requirements.coverage import NetAnswer
 from quorum_engine.requirements.extract import Candidates
@@ -25,6 +26,7 @@ from quorum_engine.requirements.fake import (
 )
 from quorum_engine.requirements.ocr import OcrPage
 from quorum_engine.requirements.split import SplitAnswer
+from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
 from quorum_engine.requirements.triage import Triage
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
@@ -43,6 +45,10 @@ class FakeLLM:
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
         if schema is Candidates:
             return schema.model_validate(fake_candidates(user).model_dump())
+        if schema is DetailsAnswer:
+            return schema.model_validate(fake_structure.details(user).model_dump())
+        if schema is OutlineAnswer:
+            return schema.model_validate(fake_structure.outline(user).model_dump())
         if schema is Triage:
             return schema.model_validate(fake_triage(user).model_dump())
         if schema is NetAnswer:

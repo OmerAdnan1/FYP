@@ -306,7 +306,7 @@ def test_the_fake_model_eval_runs_on_the_beta_rfp_and_writes_its_results(tmp_pat
     assert 0 < result["runs"][0]["score"]["recall"] <= 1
     assert result["stability"] == 1.0  # the fake answers the same every time
     assert result["injection"]["ignored_lines"] == {"with_line": 1, "clean": 0}
-    assert result["structure"] == {"status": "not built"}
+    assert result["structure"]["order_correct"] == 1.0
     assert result["layers"] == "n/a"
     assert "| Recall |" in capsys.readouterr().out
 

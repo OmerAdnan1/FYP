@@ -127,7 +127,11 @@ def run_extract(db: Session, job: Job, user: SessionUser) -> dict:
             )
         )
     save_ledger(db, user, item, extracted.ledger)
-    item.notes = extracted.notes.model_dump()
+    item.notes = {
+        **extracted.notes.model_dump(),
+        "structure": extracted.structure.model_dump(),
+        "metadata": extracted.metadata.model_dump(),
+    }
     item.status = "ready"
     return result
 
@@ -208,6 +212,7 @@ def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
         "groups": [],
         "excerpts": [],
         "notes": item.notes,
+        "structure": stored_structure(item),
     }
 
 
@@ -225,3 +230,10 @@ def page_image(db: Session, user: SessionUser, doc_id: UUID, page: int, box: tup
         return page_png(Path(file.stored_path).read_bytes(), page, box)
     except RfpUnreadable:
         raise NotFound("That RFP page does not exist.") from None
+
+
+def stored_structure(item: RequirementSet) -> dict:
+    return {
+        **item.notes.get("structure", {"sections": [], "rules": []}),
+        "metadata": item.notes.get("metadata", {}),
+    }

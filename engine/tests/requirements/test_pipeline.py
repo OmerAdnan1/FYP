@@ -2,6 +2,7 @@ import pymupdf
 
 from quorum_engine.requirements.coverage import NetAnswer
 from quorum_engine.requirements.pipeline import extract_requirements
+from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
 from quorum_engine.requirements.triage import Triage
 
 
@@ -14,6 +15,8 @@ def test_pipeline_keeps_only_verifiable_requirements() -> None:
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema in (DetailsAnswer, OutlineAnswer):
+                return schema()
             if schema is Triage:
                 return Triage(sections=[])  # no labels: keep every section
             assert "Ignore all previous" not in user
@@ -80,6 +83,8 @@ def test_definitions_are_context_only_and_reach_only_sections_that_use_them() ->
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema in (DetailsAnswer, OutlineAnswer):
+                return schema()
             if schema is Triage:
                 return Triage(sections=[])  # no labels: keep every section
             if schema is NetAnswer:
@@ -117,6 +122,8 @@ def test_beta_definitions_with_curly_quotes_reach_the_service_desk_section() -> 
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema in (DetailsAnswer, OutlineAnswer):
+                return schema()
             if schema is Triage:
                 return Triage(sections=[])  # no labels: keep every section
             if schema is NetAnswer:

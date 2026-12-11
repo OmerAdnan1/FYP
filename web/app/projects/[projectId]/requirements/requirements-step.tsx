@@ -212,6 +212,36 @@ function RequirementsCheck({
             aren&apos;t saved yet.
           </DemoNotice>
         )}
+        {data.structure && (
+          <section aria-label="Response structure">
+            <h2 className="text-lg font-semibold">Response structure</h2>
+            <p>
+              {[
+                data.structure.metadata.title,
+                data.structure.metadata.reference,
+                data.structure.metadata.authority,
+                ...(data.structure.metadata.contacts ?? []),
+                data.structure.metadata.deadlineText,
+              ]
+                .filter(Boolean)
+                .join(" | ")}
+            </p>
+            <ol className="list-decimal pl-5">
+              {data.structure.sections.map((part) => (
+                <li key={part.id} className={part.parentId ? "ml-4" : ""}>
+                  {part.title}
+                  {part.pageLimit && ` (maximum ${part.pageLimit} pages)`}
+                  {part.source && ` (${part.source.location})`}
+                </li>
+              ))}
+            </ol>
+            <ul>
+              {data.structure.rules.map((rule) => (
+                <li key={rule.id}>{rule.text}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         <RequirementNotices
           unclearToCheck={summary.unclearToCheck}
           notDrafted={summary.notDrafted}

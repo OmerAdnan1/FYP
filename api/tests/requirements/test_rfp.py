@@ -27,9 +27,13 @@ def test_upload_job_read_cache_and_org_boundary(
         current = client.get(base + "/requirements").json()
         assert current["set"]["status"] == "ready"
         assert current["requirements"] and current["notes"]["ignored_instruction_lines"] == 1
+        outline = client.get(base + "/response-structure").json()
+        assert outline["sections"][0]["page_limit"] == 30
+        assert outline["metadata"]["reference"] == "RFP 2026-21"
         repeated = client.post(base + "/rfp", files=files)
         assert repeated.json()["id"] == upload.json()["id"]
         login(beta_author)
+        assert client.get(base + "/response-structure").status_code == 404
         assert client.get(base + "/requirements").status_code == 404
         assert client.post(base + "/rfp", files=files).status_code == 404
     finally:

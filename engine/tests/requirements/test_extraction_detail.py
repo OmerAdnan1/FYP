@@ -17,6 +17,7 @@ from quorum_engine.requirements.consolidate import (
 )
 from quorum_engine.requirements.pipeline import Extraction, extract_requirements
 from quorum_engine.requirements.split import SplitAnswer, split
+from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
 from quorum_engine.requirements.triage import Triage
 
 BETA_PDF = Path(__file__).resolve().parents[3] / "seed/rfp/beta-rfp-2026-21/beta-rfp-2026-21.pdf"
@@ -76,6 +77,8 @@ def test_split_and_conflict_calls_send_rfp_text_only_as_data() -> None:
 
     class Recorder(FakeLLM):
         def complete_json(self, system, user, schema):
+            if schema in (DetailsAnswer, OutlineAnswer):
+                return schema()
             calls.append((system, user, schema))
             return super().complete_json(system, user, schema)
 
@@ -134,6 +137,8 @@ class _Answers:
         self.answer = answer
 
     def complete_json(self, system, user, schema):
+        if schema in (DetailsAnswer, OutlineAnswer):
+            return schema()
         if isinstance(self.answer, Exception):
             raise self.answer
         return schema.model_validate(self.answer)
@@ -228,6 +233,8 @@ class _Scripted:
         self.candidate = {"block": 0, "kind": "content", **candidate}
 
     def complete_json(self, system, user, schema):
+        if schema in (DetailsAnswer, OutlineAnswer):
+            return schema()
         if schema is Triage:
             return Triage(sections=[])
         return schema.model_validate({"items": [self.candidate]})
