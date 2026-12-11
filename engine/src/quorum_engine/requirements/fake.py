@@ -3,6 +3,7 @@
 import json
 import re
 
+from quorum_engine.requirements.coverage import NetAnswer, NetItem
 from quorum_engine.requirements.extract import Candidate, Candidates
 from quorum_engine.requirements.triage import SectionLabel, Triage
 
@@ -29,6 +30,28 @@ def _data_block(prompt: str) -> str:
     lines = prompt.splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith("<<RFP_"))
     return lines[start + 1]
+
+
+_NET_ACCEPTS = re.compile(r"\b(must|shall|should|may|will|expected to)\b", re.IGNORECASE)
+
+
+def fake_net(prompt: str) -> NetAnswer:
+    """Accepts every sentence with a modal verb or "expected to"; rejects the rest."""
+    items = []
+    for record in json.loads(_data_block(prompt)):
+        modal = _NET_ACCEPTS.search(f"{record['lead_in']} {record['text']}")
+        word = modal[1].lower() if modal else ""
+        items.append(
+            NetItem(
+                id=record["id"],
+                is_requirement=modal is not None,
+                kind="content",
+                priority={"must": "must", "shall": "must", "should": "should", "may": "may"}.get(
+                    word
+                ),
+            )
+        )
+    return NetAnswer(items=items)
 
 
 def fake_candidates(prompt: str) -> Candidates:

@@ -1,5 +1,6 @@
 import pymupdf
 
+from quorum_engine.requirements.coverage import NetAnswer
 from quorum_engine.requirements.pipeline import extract_requirements
 from quorum_engine.requirements.triage import Triage
 
@@ -81,6 +82,8 @@ def test_definitions_are_context_only_and_reach_only_sections_that_use_them() ->
         def complete_json(self, system, user, schema):
             if schema is Triage:
                 return Triage(sections=[])  # no labels: keep every section
+            if schema is NetAnswer:
+                return NetAnswer(items=[])  # the recall net finds nothing more
             prompts.append(json.loads(user.splitlines()[1]))
             return schema.model_validate({"items": []})
 
@@ -116,6 +119,8 @@ def test_beta_definitions_with_curly_quotes_reach_the_service_desk_section() -> 
         def complete_json(self, system, user, schema):
             if schema is Triage:
                 return Triage(sections=[])  # no labels: keep every section
+            if schema is NetAnswer:
+                return NetAnswer(items=[])  # the recall net finds nothing more
             prompts.append(json.loads(user.splitlines()[1]))
             return schema.model_validate({"items": []})
 

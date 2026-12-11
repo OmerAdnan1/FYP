@@ -13,8 +13,9 @@ from pydantic import BaseModel
 
 from quorum_engine.drafting.rewrite import RewriteDraft
 from quorum_engine.drafting.types import DraftClaim, SectionDraft
+from quorum_engine.requirements.coverage import NetAnswer
 from quorum_engine.requirements.extract import Candidates
-from quorum_engine.requirements.fake import fake_candidates, fake_triage
+from quorum_engine.requirements.fake import fake_candidates, fake_net, fake_triage
 from quorum_engine.requirements.triage import Triage
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
@@ -30,6 +31,8 @@ class FakeLLM:
             return schema.model_validate(fake_candidates(user).model_dump())
         if schema is Triage:
             return schema.model_validate(fake_triage(user).model_dump())
+        if schema is NetAnswer:
+            return schema.model_validate(fake_net(user).model_dump())
         if schema is RewriteDraft:
             return schema.model_validate(_rewrite(user).model_dump())
         if schema is not SectionDraft:

@@ -1,18 +1,20 @@
 """Read an RFP and turn it into verified requirements (M6 plan, "Components").
 
-read → injection scan → segment → triage → extract each kept section → verify every quote.
+read → injection scan → segment → triage → extract each kept section → verify every quote →
+recall net (`coverage.py`).
 Every block ends in the coverage ledger with what happened to it, so the screen never claims
 a block was read when it was skipped or its model call failed (plan D10).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from secrets import token_hex
 
 from pydantic import BaseModel
 
 from quorum_contracts.requirements import ExtractionNotes, Requirement, SkippedSection
 from quorum_engine.llm import LLM, ModelRefused
+from quorum_engine.requirements import coverage
 from quorum_engine.requirements import extract as extract_step
 from quorum_engine.requirements import triage as triage_step
 from quorum_engine.requirements.document import Block, Section
@@ -25,7 +27,9 @@ _DEFINITIONS_HEADING = re.compile(r"\bdefinitions\b", re.IGNORECASE)
 # '"Service Desk" means …', with straight or curly quotes (rendered RFPs use curly ones).
 _DEFINED_TERM = re.compile(r"[\"'“”‘’]([^\"'“”‘’]+)[\"'“”‘’]\s+(?:means|refers to|is)\b", re.I)
 
-PROMPT_VERSION = f"{extract_step.PROMPT_VERSION[:12]}-{triage_step.PROMPT_VERSION}"
+PROMPT_VERSION = (
+    f"{extract_step.PROMPT_VERSION[:12]}-{triage_step.PROMPT_VERSION}-{coverage.PROMPT_VERSION}"
+)
 
 
 @dataclass(frozen=True)
@@ -43,13 +47,18 @@ class Extraction(BaseModel):
     requirements: list[Requirement]
     notes: ExtractionNotes
     ledger: list[LedgerEntry]
+    # What each recall layer added, for the eval (plan step 8). Requirements from the first
+    # extraction = len(requirements) - count_check_added - notes.net_added.
+    rechecked_sections: list[str] = []  # section ids the count check read a second time
+    count_check_added: int = 0  # requirements found by that second read
 
 
 def extract_requirements(
     data: bytes, llm: LLM, *, model: str, only: set[str] | None = None
 ) -> Extraction:
     """The whole RFP, or with `only` just those section ids, extracted with no triage (an
-    author forcing a skipped section in)."""
+    author forcing a skipped section in). The keyword net runs in both cases; the count
+    check needs triage labels, so it does not run with `only`."""
     lines, ignored = scan(read_pdf(data))
     sections = segment(lines)
     notes = ExtractionNotes(
@@ -63,6 +72,9 @@ def extract_requirements(
 
     requirements: list[Requirement] = []
     ledger: list[LedgerEntry] = []
+    read: list[Section] = []  # extracted without a failure: the keyword net checks these
+    rechecked: list[str] = []
+    count_check_added = 0
     for section in sections:
         if only is not None and section.id not in only:
             continue
@@ -73,14 +85,39 @@ def extract_requirements(
             notes.skipped_sections.append(_skipped(section))
             ledger += _entries(section, "skipped_boilerplate")
             continue
-        found, entries = _extract_section(section, llm, _used_definitions(section, definitions))
+        used = _used_definitions(section, definitions)
+        found, entries = _extract_section(section, llm, used)
+        failed = any(entry.disposition == "failed" for entry in entries)
+        if coverage.needs_second_look(labels.get(section.id), len(found.requirements), failed):
+            notes.rejected_quotes += found.rejected
+            found, entries = _extract_section(section, llm, used)
+            rechecked.append(section.id)
+            count_check_added += len(found.requirements)
+            failed = any(entry.disposition == "failed" for entry in entries)
         notes.rejected_quotes += found.rejected
         requirements += found.requirements
         ledger += entries
+        if not failed:
+            read.append(section)
 
+    net = coverage.keyword_net(read, requirements, llm)
+    requirements += net.requirements
+    notes.net_checked, notes.net_added = net.checked, len(net.requirements)
+    ledger = [
+        replace(entry, disposition="processed")
+        if (entry.section, entry.block_index) in net.blocks
+        else entry
+        for entry in ledger
+    ]
     for entry in ledger:
         setattr(notes.coverage, entry.disposition, getattr(notes.coverage, entry.disposition) + 1)
-    return Extraction(requirements=requirements, notes=notes, ledger=ledger)
+    return Extraction(
+        requirements=requirements,
+        notes=notes,
+        ledger=ledger,
+        rechecked_sections=rechecked,
+        count_check_added=count_check_added,
+    )
 
 
 @dataclass
