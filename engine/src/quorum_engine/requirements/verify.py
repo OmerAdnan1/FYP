@@ -24,7 +24,7 @@ def verify(candidate: Candidate, block: Block, ident: str) -> Requirement | None
     return Requirement(
         id=ident,
         clause=block.clause,
-        text=match.span,
+        text=f"{block.lead_in} {match.span}" if block.lead_in else match.span,
         kind=candidate.kind,
         priority=None if candidate.kind == "evaluation" else candidate.priority,
         group_id=None,

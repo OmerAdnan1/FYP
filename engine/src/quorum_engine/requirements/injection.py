@@ -50,10 +50,12 @@ def scan(lines: list[Line]) -> tuple[list[Line], int]:
     removed = 0
     for line in lines:
         text = _INVISIBLE.sub("", line.text)
-        if line.hidden or is_instruction(text):
+        cells = [_INVISIBLE.sub("", cell) for cell in line.table_row or []]
+        headers = [_INVISIBLE.sub("", cell) for cell in line.table_header or []]
+        if line.hidden or any(is_instruction(value) for value in [text, *cells, *headers]):
             removed += 1
             continue
-        kept.append(replace(line, text=text))
+        kept.append(replace(line, text=text, table_row=cells or None, table_header=headers or None))
     return kept, removed
 
 

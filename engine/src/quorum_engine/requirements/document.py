@@ -42,6 +42,8 @@ class Block:
     heading_path: list[str]
     is_heading: bool = False
     bbox: tuple[float, float, float, float] | None = None
+    table_header: list[str] | None = None
+    table_row: list[str] | None = None
     lead_in: str = ""  # "The supplier shall provide:" carried down to list items
 
 

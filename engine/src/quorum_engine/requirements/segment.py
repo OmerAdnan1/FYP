@@ -1,6 +1,7 @@
 """Segment RFP lines while keeping their exact wording for source verification."""
 
 import re
+from collections import Counter, defaultdict
 from statistics import median
 
 from quorum_engine.requirements.document import Block, Line, Section
@@ -9,7 +10,25 @@ _LIST_ITEM = re.compile(r"^(?:[-*•]|\(?[a-zivx]+\)|\d+[.)])\s+", re.IGNORECASE
 _CLAUSE = re.compile(r"^(?:(?:section|clause)\s+)?([A-Z]\.\d+|\d+(?:\.\d+)*)(?=[.):\s]|$)", re.I)
 
 
+def _page_furniture(lines: list[Line]) -> set[int]:
+    pages = defaultdict(list)
+    for index, line in enumerate(lines):
+        if line.page is not None and line.text.strip():
+            pages[line.page].append(index)
+    if len(pages) < 2:
+        return set()
+    counts = Counter()
+    ends = set()
+    for indices in pages.values():
+        edge = {indices[0], indices[-1]}
+        counts.update({lines[i].text.strip() for i in edge})
+        ends.update(edge)
+    return {i for i in ends if counts[lines[i].text.strip()] / len(pages) >= 0.6}
+
+
 def segment(lines: list[Line]) -> list[Section]:
+    furniture = _page_furniture(lines)
+    contents = False
     sections: list[Section] = []
     lead_in = ""
     clause = ""
@@ -17,7 +36,7 @@ def segment(lines: list[Line]) -> list[Section]:
     body_size = median(sizes) if sizes else 0
     for index, line in enumerate(lines):
         text = line.text.strip()
-        if not text:
+        if not text or index in furniture:
             continue
         number = _CLAUSE.match(text)
         heading = bool(
@@ -25,6 +44,10 @@ def segment(lines: list[Line]) -> list[Section]:
             or (body_size and line.size > body_size * 1.1)
             or (line.bold and number)
         )
+        if heading:
+            contents = text.casefold() in {"contents", "table of contents"}
+        if contents:
+            continue
         if heading or number:
             clause = number[1] if number else ""
         if heading or not sections:
@@ -34,6 +57,9 @@ def segment(lines: list[Line]) -> list[Section]:
             )
         section = sections[-1]
         item = _LIST_ITEM.match(text)
+        block_clause = clause
+        if item and text.startswith("("):
+            block_clause += item[0].strip()
         if not item:
             lead_in = ""
         previous = section.blocks[-1] if section.blocks else None
@@ -41,6 +67,7 @@ def segment(lines: list[Line]) -> list[Section]:
             previous
             and not (heading or number or item or line.table_row)
             and previous.page == line.page
+            and not previous.table_row
             and not previous.is_heading
             and not _LIST_ITEM.match(previous.text)
             and not previous.text.rstrip().endswith((".", ":", ";", "!", "?"))
@@ -56,11 +83,13 @@ def segment(lines: list[Line]) -> list[Section]:
                     index,
                     line.text,
                     line.page,
-                    clause,
+                    block_clause,
                     section.heading_path,
                     is_heading=heading,
                     bbox=line.bbox,
                     lead_in=lead_in,
+                    table_header=line.table_header,
+                    table_row=line.table_row,
                 )
             )
         if text.endswith(":"):

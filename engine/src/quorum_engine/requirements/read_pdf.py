@@ -93,6 +93,23 @@ def _table_lines(tables: list, page_number: int) -> list[Line]:
             if not any(cells):
                 continue
             box = row_boxes[number + offset] if number + offset < len(row_boxes) else table.bbox
+            if (
+                lines
+                and header
+                and header[0].casefold() in {"ref", "reference", "id"}
+                and not cells[0]
+                and len(cells) == len(lines[-1].table_row or [])
+                and lines[-1].table_header == header
+                and number > 0
+            ):
+                previous = lines[-1]
+                previous.table_row = [
+                    " ".join(filter(None, pair))
+                    for pair in zip(previous.table_row, cells, strict=True)
+                ]
+                previous.text = " | ".join(filter(None, previous.table_row))
+                previous.bbox = tuple(pymupdf.Rect(previous.bbox) | pymupdf.Rect(box))
+                continue
             lines.append(
                 Line(
                     text=" | ".join(cell for cell in cells if cell),
