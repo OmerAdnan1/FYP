@@ -39,6 +39,8 @@ class RequirementSet(Base):
     status: Mapped[str]
     notes: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Goes up with every correction; a write naming an older one gets a 409 (#41).
+    revision: Mapped[int] = mapped_column(server_default="0", default=0)
 
 
 class RequirementRow(Base):
@@ -48,8 +50,11 @@ class RequirementRow(Base):
     org_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
     set_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_sets.id"))
     position: Mapped[int]
-    status: Mapped[str]
+    status: Mapped[str]  # "active" or "superseded"; the only change a row ever gets
     data: Mapped[dict] = mapped_column(JSONB)
+    # None for rows the extraction made ("Show original"); the author for corrections.
+    created_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class RequirementGroup(Base):
