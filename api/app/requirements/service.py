@@ -17,6 +17,7 @@ from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.llm import LlmNotConfigured, get_llm
 from app.requirements.models import RequirementRow, RequirementSet, RfpBlock, RfpFile
+from app.requirements.ocr_cache import CachedVision
 from quorum_engine.llm import ModelRefused, ModelTimeout, ModelUnavailable
 from quorum_engine.requirements.document import RfpUnreadable
 from quorum_engine.requirements.page_image import page_png
@@ -134,13 +135,21 @@ def run_extract(db: Session, job: Job, user: SessionUser) -> dict:
 
 def run_engine(file: RfpFile, model: str, *, only: set[str] | None = None) -> Extraction:
     """Run the engine on the stored RFP, turning its failures into Job error codes."""
+    llm = get_llm()
+    # A scanned PDF is read page by page by the same model; answers are remembered (#46).
+    vision = (
+        CachedVision(llm, get_settings().rfp_dir / file.org_id.hex / "ocr")
+        if hasattr(llm, "complete_json_with_images")
+        else None
+    )
     try:
         return extract_requirements(
             Path(file.stored_path).read_bytes(),
-            get_llm(),
+            llm,
             model=model,
             only=only,
             pandoc=get_settings().pandoc_path,
+            vision=vision,
         )
     except RfpUnreadable as error:
         raise jobs.JobError(error.code, retry=False) from None

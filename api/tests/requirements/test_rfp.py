@@ -87,3 +87,33 @@ def test_an_rfp_page_is_shown_with_the_clause_boxed(
         assert client.get(f"/documents/{doc}/rfp/pages/2").status_code == 404
     finally:
         get_settings.cache_clear()
+
+
+def test_a_scanned_rfp_is_read_by_the_model(client, db, login, alpha_author, tmp_path, monkeypatch):
+    import pymupdf
+
+    from app.config import get_settings
+
+    monkeypatch.setenv("USE_REAL_MODEL", "false")
+    monkeypatch.setenv("RFP_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        with pymupdf.open() as pdf:
+            page = pdf.new_page()
+            picture = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False)
+            picture.clear_with(200)
+            page.insert_image(page.rect, pixmap=picture)  # an image, no text layer
+            scanned = pdf.tobytes()
+        login(alpha_author)
+        doc = client.post(
+            "/documents", json={"title": "Synthetic proposal", "document_type": "tender_response"}
+        ).json()["document_id"]
+        files = {"file": ("scan.pdf", scanned, "application/pdf")}
+        assert client.post(f"/documents/{doc}/rfp", files=files).status_code == 202
+        assert run_one(db, HANDLERS).state == "succeeded"
+        current = client.get(f"/documents/{doc}/requirements").json()
+        assert current["notes"]["coverage"]["ocr_pages"] == 1
+        assert current["requirements"]
+        assert any(tmp_path.rglob("ocr/*.json"))  # remembered for the next run
+    finally:
+        get_settings.cache_clear()
