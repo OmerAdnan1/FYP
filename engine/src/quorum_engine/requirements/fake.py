@@ -4,6 +4,31 @@ import json
 import re
 
 from quorum_engine.requirements.extract import Candidate, Candidates
+from quorum_engine.requirements.triage import SectionLabel, Triage
+
+_BOILERPLATE = re.compile(r"\b(cover|contents|copyright|disclaimer)\b", re.IGNORECASE)
+
+
+def fake_triage(prompt: str) -> Triage:
+    """Cover, contents and legal-notice headings are sure boilerplate; the rest is kept."""
+    records = json.loads(_data_block(prompt))
+    return Triage(
+        sections=[
+            SectionLabel(
+                section=record["section"],
+                label="boilerplate" if _BOILERPLATE.search(record["heading"]) else "requirements",
+                confident=True,
+            )
+            for record in records
+        ]
+    )
+
+
+def _data_block(prompt: str) -> str:
+    """The JSON line inside the random `<<RFP_…>>` tags."""
+    lines = prompt.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("<<RFP_"))
+    return lines[start + 1]
 
 
 def fake_candidates(prompt: str) -> Candidates:

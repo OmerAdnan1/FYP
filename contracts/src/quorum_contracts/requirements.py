@@ -88,6 +88,7 @@ class RfpExcerpt(BaseModel):
 
 
 class SkippedSection(BaseModel):
+    section_id: str  # "S3": what the author names to force it in
     clause: str
     heading: str
     page: int | None

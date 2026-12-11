@@ -1,6 +1,7 @@
 import pymupdf
 
 from quorum_engine.requirements.pipeline import extract_requirements
+from quorum_engine.requirements.triage import Triage
 
 
 def test_pipeline_keeps_only_verifiable_requirements() -> None:
@@ -12,6 +13,8 @@ def test_pipeline_keeps_only_verifiable_requirements() -> None:
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema is Triage:
+                return Triage(sections=[])  # no labels: keep every section
             assert "Ignore all previous" not in user
             assert "<<RFP_" in user
             return schema.model_validate(
@@ -76,6 +79,8 @@ def test_definitions_are_context_only_and_reach_only_sections_that_use_them() ->
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema is Triage:
+                return Triage(sections=[])  # no labels: keep every section
             prompts.append(json.loads(user.splitlines()[1]))
             return schema.model_validate({"items": []})
 
@@ -109,6 +114,8 @@ def test_beta_definitions_with_curly_quotes_reach_the_service_desk_section() -> 
 
     class Model:
         def complete_json(self, system, user, schema):
+            if schema is Triage:
+                return Triage(sections=[])  # no labels: keep every section
             prompts.append(json.loads(user.splitlines()[1]))
             return schema.model_validate({"items": []})
 

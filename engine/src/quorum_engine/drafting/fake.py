@@ -14,7 +14,8 @@ from pydantic import BaseModel
 from quorum_engine.drafting.rewrite import RewriteDraft
 from quorum_engine.drafting.types import DraftClaim, SectionDraft
 from quorum_engine.requirements.extract import Candidates
-from quorum_engine.requirements.fake import fake_candidates
+from quorum_engine.requirements.fake import fake_candidates, fake_triage
+from quorum_engine.requirements.triage import Triage
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
 _FIRST_EVIDENCE = re.compile(r"^\[E1\] ", re.MULTILINE)
@@ -27,6 +28,8 @@ class FakeLLM:
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
         if schema is Candidates:
             return schema.model_validate(fake_candidates(user).model_dump())
+        if schema is Triage:
+            return schema.model_validate(fake_triage(user).model_dump())
         if schema is RewriteDraft:
             return schema.model_validate(_rewrite(user).model_dump())
         if schema is not SectionDraft:
