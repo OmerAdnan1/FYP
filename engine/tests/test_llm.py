@@ -136,6 +136,33 @@ def test_logs_hold_no_prompt_or_answer_text(caplog):
     assert all(SECRET_TEXT not in record.getMessage() for record in caplog.records)  # ...bare
 
 
+def test_images_go_in_the_user_message_as_png_data_urls():
+    llm, client = llm_with(completion(json.dumps({"title": "Page", "count": 1})))
+
+    answer = llm.complete_json_with_images("rules", "Transcribe page 1.", [b"PNG-1"], Answer)
+
+    assert answer == Answer(title="Page", count=1)
+    system, user = client.requests[0]["messages"]
+    assert '"count"' in system["content"]
+    assert user["content"] == [
+        {"type": "text", "text": "Transcribe page 1."},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64,UE5HLTE="}},
+    ]
+    assert llm.tokens == {"prompt": 120, "completion": 30}
+
+
+def test_image_calls_map_errors_and_log_no_text(caplog):
+    llm, _ = llm_with(openai.APITimeoutError(request=REQUEST))
+    with pytest.raises(ModelTimeout):
+        llm.complete_json_with_images("s", "u", [b"x"], Answer)
+
+    llm, _ = llm_with(completion(json.dumps({"title": SECRET_TEXT, "count": 1})))
+    with caplog.at_level(logging.DEBUG, logger="quorum_engine"):
+        llm.complete_json_with_images("s", f"user {SECRET_TEXT}", [b"x"], Answer)
+    assert caplog.records
+    assert all(SECRET_TEXT not in record.getMessage() for record in caplog.records)
+
+
 def test_an_answer_with_no_choices_is_model_refused():
     llm, _ = llm_with(SimpleNamespace(choices=[], usage=None))
 

@@ -29,6 +29,7 @@ class Line:
     heading_level: int = 0  # set by readers that know it (DOCX styles); 0 = unknown
     table_row: list[str] | None = None  # the cells, when the line is a table row
     table_header: list[str] | None = None  # the table's column names
+    ocr: bool = False  # read from a page picture by the model (scanned PDF)
 
 
 @dataclass

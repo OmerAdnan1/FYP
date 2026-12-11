@@ -16,6 +16,7 @@ from quorum_engine.drafting.types import DraftClaim, SectionDraft
 from quorum_engine.requirements.coverage import NetAnswer
 from quorum_engine.requirements.extract import Candidates
 from quorum_engine.requirements.fake import fake_candidates, fake_net, fake_triage
+from quorum_engine.requirements.ocr import OcrPage
 from quorum_engine.requirements.triage import Triage
 
 _HEADING = re.compile(r"^Heading \(copy it exactly as the first line\): (.+)$", re.MULTILINE)
@@ -23,6 +24,11 @@ _FIRST_EVIDENCE = re.compile(r"^\[E1\] ", re.MULTILINE)
 
 SENTENCE = "We meet this need as set out in our company evidence."
 NO_EVIDENCE_GAP = "Company evidence for this section was not found"
+OCR_PAGE = [
+    "4 Scope of services",
+    "4.1 The supplier must provide a service desk.",
+    "4.2 Bidders shall describe how new staff are onboarded.",
+]
 
 
 class FakeLLM:
@@ -52,6 +58,14 @@ class FakeLLM:
                 gaps=[NO_EVIDENCE_GAP],
             )
         return schema.model_validate(draft.model_dump())
+
+    def complete_json_with_images[T: BaseModel](
+        self, system: str, user: str, images: list[bytes], schema: type[T]
+    ) -> T:
+        """Every scanned page "reads" as the same synthetic page (tests only, no real OCR)."""
+        if schema is not OcrPage:
+            raise NotImplementedError(f"FakeLLM has no picture answer for {schema.__name__}")
+        return schema.model_validate({"lines": OCR_PAGE})
 
 
 def _rewrite(user: str) -> RewriteDraft:

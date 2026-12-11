@@ -3,18 +3,24 @@
 Table rows become one line each with their cells and the table's column names, so a
 compliance-matrix row keeps its header (plan step 2). Hidden text (white or tiny) is kept
 as separate lines marked `hidden`; the injection scan removes and counts them (rule 6).
+A scanned PDF has no text layer: with a vision model its pages are read as pictures (#46).
 """
 
 import pymupdf
 
+from quorum_engine.llm import VisionLLM
+from quorum_engine.requirements import ocr
 from quorum_engine.requirements.document import MAX_BYTES, MAX_PAGES, Line, RfpUnreadable
 
+OCR_DPI = 150  # sharp enough to read 9 pt text, small enough to send
 HIDDEN_MAX_SIZE = 4.0  # points: smaller text is not meant to be read
 _NEAR_WHITE = 0xF0  # every colour channel at or above this is invisible on white paper
 _BOLD_FLAG = 1 << 4
 
 
-def read_pdf(data: bytes) -> list[Line]:
+def read_pdf(data: bytes, vision: VisionLLM | None = None) -> list[Line]:
+    """A scanned PDF (no text layer) is read page by page by `vision`, when one is given;
+    those lines are marked `ocr`."""
     if len(data) > MAX_BYTES:
         raise RfpUnreadable("rfp_too_large")
     try:
@@ -27,8 +33,25 @@ def read_pdf(data: bytes) -> list[Line]:
         lines: list[Line] = []
         for page in pdf:
             lines += _page_lines(page, page.number + 1)
-    if not any(line.text.strip() for line in lines):
+        if not _has_text(lines) and vision is not None:
+            lines = _ocr_lines(pdf, vision)
+    if not _has_text(lines):
         raise RfpUnreadable("rfp_no_text_layer")
+    return lines
+
+
+def _has_text(lines: list[Line]) -> bool:
+    return any(line.text.strip() for line in lines)
+
+
+def _ocr_lines(pdf: pymupdf.Document, vision: VisionLLM) -> list[Line]:
+    """One model call per page picture. No bbox: the model gives text, not positions."""
+    lines = []
+    for page in pdf:
+        png = page.get_pixmap(dpi=OCR_DPI).tobytes("png")
+        page_number = page.number + 1
+        for text in ocr.read_page(png, page_number, vision):
+            lines.append(Line(text=text, page=page_number, ocr=True))
     return lines
 
 

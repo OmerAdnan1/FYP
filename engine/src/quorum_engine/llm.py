@@ -1,8 +1,9 @@
 """The one door to language models (plan D8, report rule 7).
 
-Every engine component asks for structured output through `LLM.complete_json`. Nothing
-else calls a model SDK. Backends log the model, time taken and token counts only, never
-prompts or output (rule 8).
+Every engine component asks for structured output through `LLM.complete_json` (or
+`VisionLLM.complete_json_with_images` for scanned pages). Nothing else calls a model SDK.
+Backends log the model, time taken and token counts only, never prompts, pictures or
+output (rule 8).
 
 `OpenAICompatibleLLM` speaks the OpenAI chat-completions protocol, which serves three
 providers by changing the base URL:
@@ -15,6 +16,7 @@ Interface to agree with M6 (plan phase 0): if M6 ships its own wrapper first, th
 replaced by it.
 """
 
+import base64
 import json
 import logging
 import threading
@@ -50,6 +52,17 @@ class LLM(Protocol):
         ...
 
 
+class VisionLLM(Protocol):
+    """A model that can also read pictures (scanned RFP pages, #46). Kept apart from `LLM`
+    so text-only backends and fakes need not implement it."""
+
+    def complete_json_with_images[T: BaseModel](
+        self, system: str, user: str, images: list[bytes], schema: type[T]
+    ) -> T:
+        """Like `complete_json`, with PNG `images` added to the user message."""
+        ...
+
+
 def make_client(*, base_url: str, api_key: str) -> openai.OpenAI:
     """An SDK client with the rule 7 limits. The SDK retries timeouts, connection errors,
     429 and 5xx itself."""
@@ -66,6 +79,19 @@ class OpenAICompatibleLLM:
         self._lock = threading.Lock()  # sections are written in parallel (plan D9)
 
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
+        return self._complete(system, user, schema)
+
+    def complete_json_with_images[T: BaseModel](
+        self, system: str, user: str, images: list[bytes], schema: type[T]
+    ) -> T:
+        # The chat-completions format for pictures: content parts, each image a data URL.
+        content = [{"type": "text", "text": user}]
+        for image in images:
+            url = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
+            content.append({"type": "image_url", "image_url": {"url": url}})
+        return self._complete(system, content, schema)
+
+    def _complete[T: BaseModel](self, system: str, user: str | list[dict], schema: type[T]) -> T:
         json_schema = schema.model_json_schema()
         # Stated in the prompt too: an endpoint that ignores response_format still knows
         # the shape, and the answer is always validated below.

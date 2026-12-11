@@ -14,7 +14,7 @@ from secrets import token_hex
 from pydantic import BaseModel
 
 from quorum_contracts.requirements import ExtractionNotes, Requirement, SkippedSection
-from quorum_engine.llm import LLM, ModelRefused
+from quorum_engine.llm import LLM, ModelRefused, VisionLLM
 from quorum_engine.requirements import coverage
 from quorum_engine.requirements import extract as extract_step
 from quorum_engine.requirements import triage as triage_step
@@ -61,16 +61,19 @@ def extract_requirements(
     model: str,
     only: set[str] | None = None,
     pandoc: Path | None = None,
+    vision: VisionLLM | None = None,
 ) -> Extraction:
     """The whole RFP (PDF or DOCX), or with `only` just those section ids, extracted with no
     triage (an author forcing a skipped section in). The keyword net runs in both cases; the
     count check needs triage labels, so it does not run with `only`. `pandoc` is the
-    configured Pandoc path, used for a DOCX."""
-    lines, ignored = scan(read_rfp(data, pandoc=pandoc))
+    configured Pandoc path, used for a DOCX; `vision` reads the pages of a scanned PDF."""
+    read = read_rfp(data, pandoc=pandoc, vision=vision)
+    lines, ignored = scan(read)
     sections = segment(lines)
     notes = ExtractionNotes(
         model=model, prompt_version=PROMPT_VERSION, ignored_instruction_lines=ignored
     )
+    notes.coverage.ocr_pages = len({line.page for line in read if line.ocr})
     definition_ids = {s.id for s in sections if _DEFINITIONS_HEADING.search(s.heading)}
     definitions = _definitions([s for s in sections if s.id in definition_ids])
     labels = (
