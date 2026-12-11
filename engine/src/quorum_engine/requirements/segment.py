@@ -7,7 +7,12 @@ from statistics import median
 from quorum_engine.requirements.document import Block, Line, Section
 
 _LIST_ITEM = re.compile(r"^(?:[-*•]|\(?[a-zivx]+\)|\d+[.)])\s+", re.IGNORECASE)
-_CLAUSE = re.compile(r"^(?:(?:section|clause)\s+)?([A-Z]\.\d+|\d+(?:\.\d+)*)(?=[.):\s]|$)", re.I)
+# "4.2", "B.1", and a lettered sub-clause written on to it like "4.1(a)".
+_CLAUSE = re.compile(
+    r"^(?:(?:section|clause)\s+)?([A-Z]\.\d+|\d+(?:\.\d+)*)(\([a-z0-9]{1,4}\))?(?=[.):\s]|$)", re.I
+)
+# "1. Executive summary": an item of a numbered list, not a new clause "1".
+_NUMBERED_ITEM = re.compile(r"^\d+[.)]\s")
 
 
 def _page_furniture(lines: list[Line]) -> set[int]:
@@ -39,6 +44,8 @@ def segment(lines: list[Line]) -> list[Section]:
         if not text or index in furniture:
             continue
         number = _CLAUSE.match(text)
+        if number and _NUMBERED_ITEM.match(text) and clause and not line.heading_level:
+            number = None  # inside a clause, "1." numbers a list item
         heading = bool(
             line.heading_level
             or (body_size and line.size > body_size * 1.1)
@@ -49,7 +56,7 @@ def segment(lines: list[Line]) -> list[Section]:
         if contents:
             continue
         if heading or number:
-            clause = number[1] if number else ""
+            clause = number[1] + (number[2] or "") if number else ""
         if heading or not sections:
             path = [text] if heading else []
             sections.append(

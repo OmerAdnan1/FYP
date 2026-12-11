@@ -81,3 +81,26 @@ def test_repeated_page_furniture_and_contents_are_excluded() -> None:
     sections = segment(lines)
     assert [s.heading for s in sections] == ["1 Scope", "2 Terms"]
     assert all("Beta tender" not in s.text and "Confidential" not in s.text for s in sections)
+
+
+def test_a_lettered_clause_keeps_its_whole_label() -> None:
+    [section] = segment(
+        [
+            Line("4.1 Service desk", 2, size=14, bold=True),
+            Line("4.1(a) The supplier shall provide a service desk.", 2, size=10),
+            Line("4.1(b) Every contact must be logged as a ticket.", 2, size=10),
+        ]
+    )
+    assert [block.clause for block in section.blocks] == ["4.1", "4.1(a)", "4.1(b)"]
+
+
+def test_a_numbered_list_item_stays_under_its_clause() -> None:
+    [section] = segment(
+        [
+            Line("7 Submission", 5, size=14, bold=True),
+            Line("7.2 Volume 1 shall contain the following sections, in this order:", 5, size=10),
+            Line("1. Executive summary", 5, size=10),
+            Line("2. Service desk", 5, size=10),
+        ]
+    )
+    assert [block.clause for block in section.blocks[1:]] == ["7.2", "7.2", "7.2"]
