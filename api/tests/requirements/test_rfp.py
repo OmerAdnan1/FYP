@@ -34,3 +34,26 @@ def test_upload_job_read_cache_and_org_boundary(
         assert client.post(base + "/rfp", files=files).status_code == 404
     finally:
         get_settings.cache_clear()
+
+
+def test_a_word_rfp_is_read_like_a_pdf(client, db, login, alpha_author, tmp_path, monkeypatch):
+    from app.config import get_settings
+
+    monkeypatch.setenv("USE_REAL_MODEL", "false")
+    monkeypatch.setenv("RFP_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        login(alpha_author)
+        doc = client.post(
+            "/documents", json={"title": "Synthetic proposal", "document_type": "tender_response"}
+        ).json()["document_id"]
+        docx = Path("seed/rfp/beta-rfp-2026-21/beta-rfp-2026-21.docx").read_bytes()
+        files = {"file": ("beta.docx", docx, "application/octet-stream")}
+        assert client.post(f"/documents/{doc}/rfp", files=files).status_code == 202
+        assert run_one(db, HANDLERS).state == "succeeded"
+        current = client.get(f"/documents/{doc}/requirements").json()
+        assert current["notes"]["ignored_instruction_lines"] == 1
+        assert all(r["source"]["page"] is None for r in current["requirements"])
+        assert "4.2.1" in {r["clause"] for r in current["requirements"]}
+    finally:
+        get_settings.cache_clear()

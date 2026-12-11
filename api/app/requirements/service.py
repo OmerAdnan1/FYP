@@ -46,7 +46,8 @@ def upload(db: Session, user: SessionUser, doc_id: UUID, data: bytes):
     if file is None:
         folder = settings.rfp_dir / user.org_id.hex
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / (digest + ".pdf")
+        # PDF or DOCX: the engine tells them apart by their first bytes, not the name.
+        path = folder / (digest + ".rfp")
         with NamedTemporaryFile(dir=folder, delete=False) as stream:
             temp = Path(stream.name)
             stream.write(data)
@@ -134,7 +135,11 @@ def run_engine(file: RfpFile, model: str, *, only: set[str] | None = None) -> Ex
     """Run the engine on the stored RFP, turning its failures into Job error codes."""
     try:
         return extract_requirements(
-            Path(file.stored_path).read_bytes(), get_llm(), model=model, only=only
+            Path(file.stored_path).read_bytes(),
+            get_llm(),
+            model=model,
+            only=only,
+            pandoc=get_settings().pandoc_path,
         )
     except RfpUnreadable as error:
         raise jobs.JobError(error.code, retry=False) from None
