@@ -459,7 +459,10 @@ Section "Contracts" above. The web's `source.ts` keeps its `Sourced<…>{demo}` 
 
 ## Handoff
 
-_Updated 2026-12-11 by Claude Code, for Codex. Work the queue top to bottom; Omer approved building the rest._
+_Updated 2026-12-11 by Claude Code. Omer approved building the rest, with Codex and Claude in parallel:_
+- **Codex** works in its own worktree on branch `feat/31-rfp-codex` (from `feat/31-rfp-requirements`): queue items **1 (#39), 2 (#40), 5 (#42)**, in that order. Commit and push that branch after each ticket.
+- **Claude** works in the main checkout on `feat/31-rfp-requirements`: items **3 (#43), 4 (#41), 6 (#46 API)**, then merges `feat/31-rfp-codex` in (locally; no PR merges).
+- Shared files both may touch: `api/app/requirements/routes.py`, `web/lib/projects/source.ts`, `web/lib/projects/types.ts`, `requirements-step.tsx`. Keep edits there small and additive (new functions/routes at the end of the file) so the merge stays easy. Codex takes migration number `0014`; Claude uses `0015`.
 
 **State.** Branch `feat/31-rfp-requirements` at `e0f4c25` (pushed). Done: #32 contracts, #33 seeds, #34 PDF → requirements, #35 segmentation (+ clause-label fix `e0f4c25`), #36 triage, ledger, skipped sections with Include (API + web), #37 keyword net + count check, #38 split / merge duplicates / conflict flags, #44 eval harness (`engine/evals/rfp_eval.py`, `rfp_score.py`, results in `docs/evals/`), #45 DOCX (engine + upload API), #46 scanned PDFs (engine only). Checks at `e0f4c25`: `uv run pytest engine contracts -q` 310 passed; `uv run pytest api/tests/requirements -q` 7 passed (Supabase); web typecheck, lint, 177 vitest passed. Fake-model eval on Beta: P 0.80, R 0.95, F1 0.87 (fake numbers, not a quality claim). Supabase is at alembic `0013`.
 
