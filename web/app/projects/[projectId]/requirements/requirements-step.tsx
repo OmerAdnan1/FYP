@@ -26,6 +26,7 @@ import { RequirementNotices } from "./requirement-notices";
 import type { Action } from "./requirement-actions";
 import { RequirementGroup } from "./requirement-group";
 import { RfpClausePanel } from "./rfp-clause-panel";
+import { StructureEditor } from "./structure-editor";
 import { RfpUpload } from "./rfp-upload";
 import { SkippedSections } from "./skipped-sections";
 
@@ -240,6 +241,17 @@ function RequirementsCheck({
                 <li key={rule.id}>{rule.text}</li>
               ))}
             </ul>
+            <StructureEditor
+              projectId={project.id}
+              current={data.structure}
+              groups={groups}
+              canEdit={
+                canInclude &&
+                project.ownedByMe &&
+                project.version?.state === "draft"
+              }
+              onSaved={onReload}
+            />
           </section>
         )}
         <RequirementNotices

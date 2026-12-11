@@ -77,3 +77,17 @@ class RfpBlock(Base):
     clause: Mapped[str] = mapped_column(String(60))
     # processed, no_requirement, skipped_boilerplate, unreadable, failed
     disposition: Mapped[str] = mapped_column(String(30))
+
+
+class StructureRevision(Base):
+    __tablename__ = "response_structure_revisions"
+    __table_args__ = (
+        UniqueConstraint("org_id", "set_id", "revision", name="uq_structure_revision"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    set_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_sets.id"))
+    author_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    revision: Mapped[int]
+    data: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

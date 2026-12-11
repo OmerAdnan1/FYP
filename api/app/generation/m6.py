@@ -54,7 +54,7 @@ def tender_inputs(
             requirements.append(
                 Requirement(id=r["id"], text=r["text"], group=names.get(group, "Other"))
             )
-    structure = ResponseStructure.model_validate(service.stored_structure(item))
+    structure = ResponseStructure.model_validate(service.stored_structure(db, user, item))
     ids = {group: [r["id"] for r in members] for group, members in by_group.items()}
     sections, _ = build_outline(outline, requirements, response=structure, group_members=ids)
     return requirements, sections

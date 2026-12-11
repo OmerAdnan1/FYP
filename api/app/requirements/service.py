@@ -22,6 +22,7 @@ from app.requirements.models import (
     RequirementSet,
     RfpBlock,
     RfpFile,
+    StructureRevision,
 )
 from quorum_engine.llm import ModelRefused, ModelTimeout, ModelUnavailable
 from quorum_engine.requirements.document import RfpUnreadable
@@ -228,7 +229,7 @@ def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
         "groups": group_list(db, user, item),
         "excerpts": [],
         "notes": item.notes,
-        "structure": stored_structure(item),
+        "structure": stored_structure(db, user, item),
     }
 
 
@@ -248,9 +249,25 @@ def page_image(db: Session, user: SessionUser, doc_id: UUID, page: int, box: tup
         raise NotFound("That RFP page does not exist.") from None
 
 
-def stored_structure(item: RequirementSet) -> dict:
+def stored_structure(
+    db: Session, user: SessionUser, item: RequirementSet, *, original: bool = False
+) -> dict:
+    revision = None
+    if not original:
+        revision = db.scalar(
+            select(StructureRevision)
+            .where(StructureRevision.org_id == user.org_id, StructureRevision.set_id == item.id)
+            .order_by(StructureRevision.revision.desc())
+            .limit(1)
+        )
     return {
-        **item.notes.get("structure", {"sections": [], "rules": []}),
+        **(
+            revision.data
+            if revision
+            else item.notes.get("structure", {"sections": [], "rules": []})
+        ),
+        "head": str(revision.id if revision else item.id),
+        "revision": revision.revision if revision else 0,
         "metadata": item.notes.get("metadata", {}),
     }
 

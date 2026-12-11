@@ -274,3 +274,37 @@ it("maps skipped sections and the coverage ledger from the API", async () => {
     ocrPages: 0,
   });
 });
+
+it("keeps the structure revision head and section mappings for an author edit", async () => {
+  const api: Fetcher = async <T>() =>
+    ({
+      groups: [],
+      requirements: [],
+      excerpts: [],
+      notes: {},
+      set: { status: "ready" },
+      structure: {
+        head: "revision-2",
+        revision: 2,
+        metadata: {},
+        rules: [],
+        sections: [
+          {
+            id: "s2",
+            kind: "section",
+            title: "Technical",
+            parent_id: "s1",
+            page_limit: 30,
+            group_ids: ["g1"],
+            source: null,
+          },
+        ],
+      },
+    }) as T;
+  const result = await getRequirements("doc-1", { api });
+  expect(result?.data.structure).toMatchObject({
+    head: "revision-2",
+    revision: 2,
+    sections: [{ id: "s2", parentId: "s1", pageLimit: 30, groupIds: ["g1"] }],
+  });
+});

@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from app.auth.session import CurrentUser
 from app.db import DbSession
 from app.jobs.schemas import JobOut
-from app.requirements import sections, service
+from app.requirements import sections, service, structure_edits
 from quorum_engine.requirements.document import MAX_BYTES
 
 router = APIRouter(prefix="/documents", tags=["requirements"])
@@ -49,9 +49,21 @@ def rfp_page(
 
 
 @router.get("/{document_id}/response-structure")
-def response_structure(document_id: UUID, user: CurrentUser, db: DbSession) -> dict:
+def response_structure(
+    document_id: UUID,
+    user: CurrentUser,
+    db: DbSession,
+    view: Literal["current", "original"] = "current",
+) -> dict:
     service.get_document(db, user, document_id)
     item = service.latest_set(db, user, document_id)
     if item is None:
         raise HTTPException(404, "No extracted RFP")
-    return service.stored_structure(item)
+    return service.stored_structure(db, user, item, original=view == "original")
+
+
+@router.put("/{document_id}/response-structure")
+def save_structure(
+    document_id: UUID, change: structure_edits.Edit, user: CurrentUser, db: DbSession
+):
+    return structure_edits.save(db, user, document_id, change)

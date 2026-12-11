@@ -96,11 +96,14 @@ export async function getProject(
 
 // --- Steps with no API yet: demo fixtures only, null when demo data is off ----------
 
-type ApiStructure = {
+export type ApiStructure = {
+  head: string;
+  revision: number;
   sections: {
     id: string;
     title: string;
     kind: string;
+    group_ids: string[];
     parent_id: string | null;
     page_limit: number | null;
     source: { quote: string; location: string } | null;
@@ -114,14 +117,19 @@ type ApiStructure = {
     deadline_text?: string;
   };
 };
-function toStructure(raw: ApiStructure) {
+export function toStructure(raw: ApiStructure) {
   const { deadline_text, ...details } = raw.metadata;
   return {
-    sections: raw.sections.map(({ parent_id, page_limit, ...part }) => ({
-      ...part,
-      parentId: parent_id,
-      pageLimit: page_limit,
-    })),
+    head: raw.head,
+    revision: raw.revision,
+    sections: raw.sections.map(
+      ({ parent_id, page_limit, group_ids, ...part }) => ({
+        groupIds: group_ids,
+        ...part,
+        parentId: parent_id,
+        pageLimit: page_limit,
+      }),
+    ),
     rules: raw.rules,
     metadata: { ...details, deadlineText: deadline_text },
   };
