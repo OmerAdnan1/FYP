@@ -30,6 +30,19 @@ def test_upload_job_read_cache_and_org_boundary(
         outline = client.get(base + "/response-structure").json()
         assert outline["sections"][0]["page_limit"] == 30
         assert outline["metadata"]["reference"] == "RFP 2026-21"
+        from uuid import UUID
+
+        from app.auth.session import load_session_user
+        from app.generation.m6 import tender_inputs
+        from quorum_engine.drafting.outline import pick_outline
+
+        user = load_session_user(db, alpha_author.id)
+        template = pick_outline(Path("templates/_outlines"), user.org_id, "tender_response")
+        reqs, sections = tender_inputs(db, user, UUID(doc), template, None)
+        assert [s.title for s in sections] == [s["title"] for s in outline["sections"]]
+        assert {r.id for r in reqs} == {
+            r["id"] for r in current["requirements"] if r["kind"] == "content"
+        }
         repeated = client.post(base + "/rfp", files=files)
         assert repeated.json()["id"] == upload.json()["id"]
         login(beta_author)

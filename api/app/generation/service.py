@@ -27,6 +27,7 @@ from app.documents import git_store, layout
 from app.documents.models import Document
 from app.errors import Conflict, Forbidden, FormatProblems, NotFound
 from app.generation import sources as generation_sources
+from app.generation.m6 import tender_inputs
 from app.generation.models import GenerationRun
 from app.generation.schemas import CoverageOut
 from app.jobs import service as jobs
@@ -43,7 +44,6 @@ from quorum_engine.drafting.loop import ClaimChecker, SectionResult, draft_secti
 from quorum_engine.drafting.outline import (
     NoRequirements,
     OutlineNotFound,
-    build_outline,
     pick_outline,
 )
 from quorum_engine.drafting.types import Evidence, OutlineSection, Requirement, SectionDraft
@@ -119,12 +119,9 @@ def run_generate_job(db: Session, job: Job, user: SessionUser) -> dict:
         outline = pick_outline(
             settings.templates_dir / "_outlines", user.org_id, version.document_type
         )
-        requirements = (
-            sources.requirements.requirements(user, version.document_id)
-            if any(entry.from_requirements for entry in outline.sections)
-            else []  # a proposal answers no RFP
+        requirements, sections = tender_inputs(
+            db, user, version.document_id, outline, sources.requirements
         )
-        sections, _ = build_outline(outline, requirements)
         evidence = _evidence(sources.evidence, user, sections, requirements, settings)
     except LlmNotConfigured as error:
         raise jobs.JobError("model_not_configured", retry=False) from error

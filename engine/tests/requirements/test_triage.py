@@ -4,6 +4,7 @@ import pymupdf
 
 from quorum_engine.llm import ModelRefused
 from quorum_engine.requirements.extract import Candidates
+from quorum_engine.requirements.grouping import GroupAnswer
 from quorum_engine.requirements.pipeline import extract_requirements
 from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
 from quorum_engine.requirements.triage import SectionLabel, Triage
@@ -33,6 +34,8 @@ class Model:
         self.calls: list[str] = []
 
     def complete_json(self, system, user, schema):
+        if schema is GroupAnswer:
+            return GroupAnswer(groups=[])
         if schema in (DetailsAnswer, OutlineAnswer):
             return schema()
         self.calls.append(schema.__name__)

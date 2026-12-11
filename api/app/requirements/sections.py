@@ -17,7 +17,13 @@ from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.jobs.schemas import JobOut
 from app.requirements import service
-from app.requirements.models import RequirementRow, RequirementSet, RfpBlock, RfpFile
+from app.requirements.models import (
+    RequirementGroup,
+    RequirementRow,
+    RequirementSet,
+    RfpBlock,
+    RfpFile,
+)
 from quorum_contracts.requirements import Coverage, ExtractionNotes
 
 JOB_KIND = "extract_section"
@@ -72,6 +78,19 @@ def run_include(db: Session, job: Job, user: SessionUser) -> dict:
         raise jobs.JobError("rfp_missing", retry=False)
     extracted = service.run_engine(file, item.model, only={section_id})
 
+    content = [r for r in extracted.requirements if r.kind == "content"]
+    if content:
+        groups = service.group_list(db, user, item)
+        other = next((g["id"] for g in groups if g["name"] == "Other"), None)
+        if other is None:
+            group = RequirementGroup(
+                org_id=user.org_id, set_id=item.id, name="Other", order=len(groups)
+            )
+            db.add(group)
+            db.flush()
+            other = str(group.id)
+        for requirement in content:
+            requirement.group_id = other
     _add_rows(db, user, item, extracted.requirements)
     db.execute(
         delete(RfpBlock).where(

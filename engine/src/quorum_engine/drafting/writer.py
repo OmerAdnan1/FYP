@@ -66,6 +66,8 @@ def write_section(
 def _requirements_block(section: OutlineSection, requirements: list[Requirement]) -> str:
     wanted = set(section.requirement_ids)
     lines = [f"- {r.text}" for r in requirements if r.id in wanted]
+    if section.rfp_instructions:
+        lines.append(section.rfp_instructions)
     return "\n".join(lines) or "(none: this is a fixed section)"
 
 

@@ -308,3 +308,25 @@ def test_logs_hold_no_document_text(client: TestClient, db: Session, draft: dict
     assert SENTENCE not in text
     assert "service desk that staff can reach" not in text  # requirement text
     assert "every contact becomes a ticket" not in text  # evidence text
+
+
+def test_generate_uses_the_uploaded_beta_outline(client, db, draft, tmp_path, monkeypatch):
+    from app.config import get_settings
+    from app.jobs.worker import HANDLERS as worker_handlers
+
+    monkeypatch.setenv("RFP_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        seed = Path("seed/rfp/beta-rfp-2026-21")
+        pdf = (seed / "beta-rfp-2026-21.pdf").read_bytes()
+        response = client.post(
+            f"/documents/{draft['document_id']}/rfp", files={"file": ("beta.pdf", pdf)}
+        )
+        assert response.status_code == 202
+        assert jobs.run_one(db, worker_handlers).state == "succeeded"
+        assert generate_and_run(client, db, draft)["state"] == "succeeded"
+        current = client.get(f"/versions/{draft['id']}").json()
+        key = json.loads((seed / "structure-key.json").read_text())
+        assert [s["title"] for s in current["sections"]] == [s["title"] for s in key["sections"]]
+    finally:
+        get_settings.cache_clear()

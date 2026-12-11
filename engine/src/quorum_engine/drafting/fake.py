@@ -24,6 +24,7 @@ from quorum_engine.requirements.fake import (
     fake_split,
     fake_triage,
 )
+from quorum_engine.requirements.grouping import GroupAnswer, fake_groups
 from quorum_engine.requirements.ocr import OcrPage
 from quorum_engine.requirements.split import SplitAnswer
 from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
@@ -45,6 +46,8 @@ class FakeLLM:
     def complete_json[T: BaseModel](self, system: str, user: str, schema: type[T]) -> T:
         if schema is Candidates:
             return schema.model_validate(fake_candidates(user).model_dump())
+        if schema is GroupAnswer:
+            return schema.model_validate(fake_groups(user).model_dump())
         if schema is DetailsAnswer:
             return schema.model_validate(fake_structure.details(user).model_dump())
         if schema is OutlineAnswer:

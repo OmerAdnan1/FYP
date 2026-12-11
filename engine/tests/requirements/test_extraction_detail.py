@@ -15,6 +15,7 @@ from quorum_engine.requirements.consolidate import (
     flag_conflicts,
     merge_duplicates,
 )
+from quorum_engine.requirements.grouping import GroupAnswer
 from quorum_engine.requirements.pipeline import Extraction, extract_requirements
 from quorum_engine.requirements.split import SplitAnswer, split
 from quorum_engine.requirements.structure import DetailsAnswer, OutlineAnswer
@@ -77,6 +78,8 @@ def test_split_and_conflict_calls_send_rfp_text_only_as_data() -> None:
 
     class Recorder(FakeLLM):
         def complete_json(self, system, user, schema):
+            if schema is GroupAnswer:
+                return GroupAnswer(groups=[])
             if schema in (DetailsAnswer, OutlineAnswer):
                 return schema()
             calls.append((system, user, schema))
@@ -137,6 +140,8 @@ class _Answers:
         self.answer = answer
 
     def complete_json(self, system, user, schema):
+        if schema is GroupAnswer:
+            return GroupAnswer(groups=[])
         if schema in (DetailsAnswer, OutlineAnswer):
             return schema()
         if isinstance(self.answer, Exception):
@@ -233,6 +238,8 @@ class _Scripted:
         self.candidate = {"block": 0, "kind": "content", **candidate}
 
     def complete_json(self, system, user, schema):
+        if schema is GroupAnswer:
+            return GroupAnswer(groups=[])
         if schema in (DetailsAnswer, OutlineAnswer):
             return schema()
         if schema is Triage:

@@ -16,7 +16,13 @@ from app.errors import Forbidden, NotFound
 from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.llm import LlmNotConfigured, get_llm
-from app.requirements.models import RequirementRow, RequirementSet, RfpBlock, RfpFile
+from app.requirements.models import (
+    RequirementGroup,
+    RequirementRow,
+    RequirementSet,
+    RfpBlock,
+    RfpFile,
+)
 from quorum_engine.llm import ModelRefused, ModelTimeout, ModelUnavailable
 from quorum_engine.requirements.document import RfpUnreadable
 from quorum_engine.requirements.page_image import page_png
@@ -126,6 +132,16 @@ def run_extract(db: Session, job: Job, user: SessionUser) -> dict:
                 data=req.model_dump(mode="json"),
             )
         )
+    for group in extracted.groups:
+        db.add(
+            RequirementGroup(
+                id=UUID(group.id),
+                org_id=user.org_id,
+                set_id=item.id,
+                name=group.name,
+                order=group.order,
+            )
+        )
     save_ledger(db, user, item, extracted.ledger)
     item.notes = {
         **extracted.notes.model_dump(),
@@ -209,7 +225,7 @@ def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
             "head": rows[-1].id if rows else item.id,
         },
         "requirements": [row.data for row in rows],
-        "groups": [],
+        "groups": group_list(db, user, item),
         "excerpts": [],
         "notes": item.notes,
         "structure": stored_structure(item),
@@ -237,3 +253,12 @@ def stored_structure(item: RequirementSet) -> dict:
         **item.notes.get("structure", {"sections": [], "rules": []}),
         "metadata": item.notes.get("metadata", {}),
     }
+
+
+def group_list(db: Session, user: SessionUser, item: RequirementSet) -> list[dict]:
+    groups = db.scalars(
+        select(RequirementGroup)
+        .where(RequirementGroup.org_id == user.org_id, RequirementGroup.set_id == item.id)
+        .order_by(RequirementGroup.order)
+    )
+    return [{"id": str(g.id), "name": g.name, "order": g.order} for g in groups]

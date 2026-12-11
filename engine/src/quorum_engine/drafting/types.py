@@ -39,6 +39,7 @@ class OutlineSection(BaseModel):
     key: str  # s-xxxxxxxx
     title: str
     guidance: str
+    rfp_instructions: str | None = None
     requirement_ids: list[str] = []  # empty for fixed sections
 
 

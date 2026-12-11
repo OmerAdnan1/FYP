@@ -69,6 +69,11 @@ def test_forcing_a_skipped_section_in_extracts_it_and_clears_the_notice(
 
     body = client.get(f"/documents/{doc}/requirements").json()
     texts = [r["text"] for r in body["requirements"]]
+    assert all(
+        r["group_id"] in {g["id"] for g in body["groups"]}
+        for r in body["requirements"]
+        if r["kind"] == "content"
+    )
     assert "This document must not be copied." in texts
     assert body["notes"]["skipped_sections"] == []
     assert body["notes"]["coverage"]["skipped_boilerplate"] == 0

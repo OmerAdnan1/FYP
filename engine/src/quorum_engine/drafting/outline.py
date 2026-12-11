@@ -22,6 +22,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError, model_validator
 
+from quorum_contracts.requirements import ResponseStructure
 from quorum_engine.drafting.types import OutlineSection, Requirement
 
 OUTLINE_FILE = "outline.json"
@@ -99,7 +100,11 @@ def pick_outline(outlines_dir: Path, org_id: uuid.UUID, document_type: str) -> O
 
 
 def build_outline(
-    outline: Outline, requirements: list[Requirement]
+    outline: Outline,
+    requirements: list[Requirement],
+    *,
+    response: ResponseStructure | None = None,
+    group_members: dict | None = None,
 ) -> tuple[list[OutlineSection], int]:
     """The document's sections, and how many requirements were skipped as not applicable.
 
@@ -114,10 +119,26 @@ def build_outline(
 
     keys = _KeyMaker()
     sections: list[OutlineSection] = []
+    prescribed = sorted(response.sections, key=lambda s: s.order) if response else []
+    locked = any(s.order_locked for s in prescribed)
     for entry in outline.sections:
-        if entry.from_requirements:
+        if entry.from_requirements and prescribed:
+            for part in prescribed:
+                ids = [
+                    rid for group in part.group_ids for rid in (group_members or {}).get(group, [])
+                ]
+                sections.append(
+                    OutlineSection(
+                        key=keys.new(),
+                        title=_safe_title(part.title),
+                        guidance=entry.guidance,
+                        rfp_instructions=part.instructions,
+                        requirement_ids=ids,
+                    )
+                )
+        elif entry.from_requirements:
             sections += _group_sections(applicable, entry.guidance, keys)
-        else:
+        elif not locked:
             sections.append(
                 OutlineSection(key=keys.new(), title=entry.title or "", guidance=entry.guidance)
             )
