@@ -15,7 +15,7 @@ import {
   unclearHint,
 } from "@/lib/projects/requirements";
 import { getRequirements, type RequirementsData } from "@/lib/projects/source";
-import type { Project, Requirement } from "@/lib/projects/types";
+import type { Coverage, Project, Requirement } from "@/lib/projects/types";
 
 import { LoadMessage } from "../../load-message";
 import { StepFrame } from "../../step-frame";
@@ -26,6 +26,8 @@ import { RequirementNotices } from "./requirement-notices";
 import type { Action } from "./requirement-actions";
 import { RequirementGroup } from "./requirement-group";
 import { RfpClausePanel } from "./rfp-clause-panel";
+import { RfpUpload } from "./rfp-upload";
+import { SkippedSections } from "./skipped-sections";
 
 /** Step 3, "Check what … is asking for" (mockup p5). Corrections aren't saved yet. */
 export function RequirementsStep({
@@ -34,7 +36,10 @@ export function RequirementsStep({
   params: Promise<{ projectId: string }>;
 }) {
   const { projectId } = use(params);
-  const { state, project } = useProject(projectId);
+  const { state, me, project } = useProject(projectId);
+  // Bumped after an upload or an Include, so the list loads again.
+  const [reloads, setReloads] = useState(0);
+  const reload = () => setReloads((count) => count + 1);
   const [data, setData] = useState<RequirementsData | null | undefined>();
 
   const [demo, setDemo] = useState(false);
@@ -58,7 +63,7 @@ export function RequirementsStep({
     return () => {
       active = false;
     };
-  }, [projectId]);
+  }, [projectId, reloads]);
 
   if (state !== "ready" || !project || data === undefined) {
     return (
@@ -85,16 +90,21 @@ export function RequirementsStep({
             ? "Could not load the requirements."
             : "No extracted requirements are ready for this project."}
         </p>
+        {!failed && me?.role === "author" && (
+          <RfpUpload projectId={project.id} onDone={reload} />
+        )}
       </StepFrame>
     );
   }
-  // Keyed by project, so the corrections start again from the first extraction.
+  // Keyed by project and reload, so the corrections start again from the new extraction.
   return (
     <RequirementsCheck
-      key={project.id}
+      key={`${project.id}-${reloads}`}
       project={project}
       data={data}
       demo={demo}
+      canInclude={!demo && me?.role === "author"}
+      onReload={reload}
     />
   );
 }
@@ -103,10 +113,14 @@ function RequirementsCheck({
   demo,
   project,
   data,
+  canInclude,
+  onReload,
 }: {
   project: Project;
   data: RequirementsData;
   demo: boolean;
+  canInclude: boolean;
+  onReload: () => void;
 }) {
   const [list, setList] = useState<Requirement[]>(data.requirements);
   const [groups, setGroups] = useState(data.groups);
@@ -203,6 +217,13 @@ function RequirementsCheck({
           notDrafted={summary.notDrafted}
           ignoredLines={data.notes.ignoredInstructionLines}
         />
+        <CoverageLine coverage={data.notes.coverage} />
+        <SkippedSections
+          projectId={project.id}
+          sections={data.notes.skippedSections}
+          canInclude={canInclude}
+          onIncluded={onReload}
+        />
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -248,5 +269,29 @@ function RequirementsCheck({
         </div>
       </div>
     </StepFrame>
+  );
+}
+
+/** What happened to every part of the RFP (M6 coverage ledger, #36). */
+function CoverageLine({ coverage }: { coverage: Coverage }) {
+  const parts = [
+    `${coverage.processed} parts read for requirements`,
+    `${coverage.noRequirement} with none`,
+    coverage.skippedBoilerplate > 0 &&
+      `${coverage.skippedBoilerplate} skipped as boilerplate`,
+    coverage.ocrPages > 0 &&
+      `${coverage.ocrPages} scanned pages read by the AI`,
+  ].filter(Boolean);
+  const problems = coverage.unreadable + coverage.failed;
+  return (
+    <p className="text-sm text-gray-600" data-testid="coverage">
+      {parts.join(" · ")}.
+      {problems > 0 && (
+        <span className="font-semibold text-red-700">
+          {" "}
+          {problems} parts could not be read: check those pages yourself.
+        </span>
+      )}
+    </p>
   );
 }

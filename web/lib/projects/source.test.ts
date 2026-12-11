@@ -226,3 +226,51 @@ it("loads a real document's extracted requirements even when demo data is enable
   expect(result?.demo).toBe(false);
   expect(result?.data.notes.ignoredInstructionLines).toBe(1);
 });
+
+it("maps skipped sections and the coverage ledger from the API", async () => {
+  const api: Fetcher = async <T>() =>
+    ({
+      groups: [],
+      requirements: [],
+      excerpts: [],
+      notes: {
+        ignored_instruction_lines: 0,
+        skipped_sections: [
+          {
+            section_id: "S1",
+            clause: "",
+            heading: "Copyright",
+            page: 1,
+            reason: "Looks like boilerplate",
+          },
+        ],
+        coverage: {
+          processed: 4,
+          no_requirement: 2,
+          skipped_boilerplate: 2,
+          unreadable: 0,
+          failed: 1,
+          ocr_pages: 0,
+        },
+      },
+      set: { status: "ready" },
+    }) as T;
+  const notes = (await getRequirements("doc-1", { api }))?.data.notes;
+  expect(notes?.skippedSections).toEqual([
+    {
+      sectionId: "S1",
+      clause: "",
+      heading: "Copyright",
+      page: 1,
+      reason: "Looks like boilerplate",
+    },
+  ]);
+  expect(notes?.coverage).toEqual({
+    processed: 4,
+    noRequirement: 2,
+    skippedBoilerplate: 2,
+    unreadable: 0,
+    failed: 1,
+    ocrPages: 0,
+  });
+});

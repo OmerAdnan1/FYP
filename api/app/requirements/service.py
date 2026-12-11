@@ -8,23 +8,23 @@ from uuid import UUID, uuid4
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth.models import Role
 from app.auth.session import SessionUser
 from app.config import get_settings
 from app.documents.models import Document
-from app.errors import NotFound
+from app.errors import Forbidden, NotFound
 from app.jobs import service as jobs
 from app.jobs.models import Job
 from app.llm import LlmNotConfigured, get_llm
-from app.requirements.models import RequirementRow, RequirementSet, RfpFile
+from app.requirements.models import RequirementRow, RequirementSet, RfpBlock, RfpFile
 from quorum_engine.llm import ModelRefused, ModelTimeout, ModelUnavailable
 from quorum_engine.requirements.document import RfpUnreadable
-from quorum_engine.requirements.extract import PROMPT_VERSION
-from quorum_engine.requirements.pipeline import extract_requirements
+from quorum_engine.requirements.pipeline import PROMPT_VERSION, Extraction, extract_requirements
 
 JOB_KIND = "extract_requirements"
 
 
-def _document(db: Session, user: SessionUser, doc_id: UUID, *, lock: bool = False) -> Document:
+def get_document(db: Session, user: SessionUser, doc_id: UUID, *, lock: bool = False) -> Document:
     query = select(Document).where(Document.id == doc_id, Document.org_id == user.org_id)
     doc = db.scalar(query.with_for_update() if lock else query)
     if doc is None:
@@ -33,7 +33,8 @@ def _document(db: Session, user: SessionUser, doc_id: UUID, *, lock: bool = Fals
 
 
 def upload(db: Session, user: SessionUser, doc_id: UUID, data: bytes):
-    _document(db, user, doc_id, lock=True)
+    require_author(user)
+    get_document(db, user, doc_id, lock=True)
     digest = sha256(data).hexdigest()
     settings = get_settings()
     model = "fake" if settings.use_fakes and not settings.use_real_model else settings.llm_model
@@ -112,18 +113,7 @@ def run_extract(db: Session, job: Job, user: SessionUser) -> dict:
     )
     if file is None:
         raise jobs.JobError("rfp_missing", retry=False)
-    try:
-        extracted = extract_requirements(
-            Path(file.stored_path).read_bytes(), get_llm(), model=item.model
-        )
-    except RfpUnreadable as error:
-        raise jobs.JobError(error.code, retry=False) from None
-    except ModelTimeout:
-        raise jobs.JobError("model_timeout") from None
-    except ModelRefused:
-        raise jobs.JobError("model_refused", retry=False) from None
-    except (LlmNotConfigured, ModelUnavailable):
-        raise jobs.JobError("model_unavailable") from None
+    extracted = run_engine(file, item.model)
     for position, req in enumerate(extracted.requirements):
         db.add(
             RequirementRow(
@@ -134,13 +124,60 @@ def run_extract(db: Session, job: Job, user: SessionUser) -> dict:
                 data=req.model_dump(mode="json"),
             )
         )
+    save_ledger(db, user, item, extracted.ledger)
     item.notes = extracted.notes.model_dump()
     item.status = "ready"
     return result
 
 
+def run_engine(file: RfpFile, model: str, *, only: set[str] | None = None) -> Extraction:
+    """Run the engine on the stored RFP, turning its failures into Job error codes."""
+    try:
+        return extract_requirements(
+            Path(file.stored_path).read_bytes(), get_llm(), model=model, only=only
+        )
+    except RfpUnreadable as error:
+        raise jobs.JobError(error.code, retry=False) from None
+    except ModelTimeout:
+        raise jobs.JobError("model_timeout") from None
+    except ModelRefused:
+        raise jobs.JobError("model_refused", retry=False) from None
+    except (LlmNotConfigured, ModelUnavailable):
+        raise jobs.JobError("model_unavailable") from None
+
+
+def save_ledger(db: Session, user: SessionUser, item: RequirementSet, ledger: list) -> None:
+    """One row per block: ids and states only, never text (rule 8)."""
+    for entry in ledger:
+        db.add(
+            RfpBlock(
+                org_id=user.org_id,
+                set_id=item.id,
+                section=entry.section,
+                block_index=entry.block_index,
+                page=entry.page,
+                clause=entry.clause[:60],
+                disposition=entry.disposition,
+            )
+        )
+
+
+def latest_set(db: Session, user: SessionUser, doc_id: UUID) -> RequirementSet | None:
+    return db.scalar(
+        select(RequirementSet)
+        .where(RequirementSet.org_id == user.org_id, RequirementSet.document_id == doc_id)
+        .order_by(RequirementSet.created_at.desc())
+        .limit(1)
+    )
+
+
+def require_author(user: SessionUser) -> None:
+    if user.role != Role.AUTHOR:
+        raise Forbidden("Only an author can change the requirements.")
+
+
 def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
-    _document(db, user, doc_id)
+    get_document(db, user, doc_id)
     item = db.scalar(
         select(RequirementSet)
         .where(RequirementSet.org_id == user.org_id, RequirementSet.document_id == doc_id)

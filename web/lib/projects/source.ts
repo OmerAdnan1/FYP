@@ -115,7 +115,7 @@ export async function getRequirements(
       requirements: ApiRequirement[];
       groups: RequirementGroup[];
       excerpts: RfpExcerpt[];
-      notes: { ignored_instruction_lines?: number };
+      notes: ApiNotes;
       set: { status: string };
     };
     try {
@@ -137,10 +137,7 @@ export async function getRequirements(
           groups,
           requirements,
           excerpts: result.excerpts,
-          notes: {
-            ignoredInstructionLines:
-              result.notes.ignored_instruction_lines ?? 0,
-          },
+          notes: toNotes(result.notes),
         },
       };
     } catch (error) {
@@ -307,4 +304,48 @@ function toDocumentType(value: string): DocumentType {
   return value === "business_proposal"
     ? "business_proposal"
     : "tender_response";
+}
+
+// --- RFP requirements (M6) --------------------------------------------------------
+
+/** The extraction notes as the API sends them (snake_case, `quorum_contracts`). */
+type ApiNotes = {
+  ignored_instruction_lines?: number;
+  skipped_sections?: {
+    section_id: string;
+    clause: string;
+    heading: string;
+    page: number | null;
+    reason: string;
+  }[];
+  coverage?: Partial<{
+    processed: number;
+    no_requirement: number;
+    skipped_boilerplate: number;
+    unreadable: number;
+    failed: number;
+    ocr_pages: number;
+  }>;
+};
+
+function toNotes(notes: ApiNotes): ExtractionNotes {
+  const coverage = notes.coverage ?? {};
+  return {
+    ignoredInstructionLines: notes.ignored_instruction_lines ?? 0,
+    skippedSections: (notes.skipped_sections ?? []).map((section) => ({
+      sectionId: section.section_id,
+      clause: section.clause,
+      heading: section.heading,
+      page: section.page,
+      reason: section.reason,
+    })),
+    coverage: {
+      processed: coverage.processed ?? 0,
+      noRequirement: coverage.no_requirement ?? 0,
+      skippedBoilerplate: coverage.skipped_boilerplate ?? 0,
+      unreadable: coverage.unreadable ?? 0,
+      failed: coverage.failed ?? 0,
+      ocrPages: coverage.ocr_pages ?? 0,
+    },
+  };
 }

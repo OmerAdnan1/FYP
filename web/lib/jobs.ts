@@ -115,6 +115,21 @@ export function jobErrorMessage(code: string | null): string {
       return "The generated text did not pass the safety check, so nothing was saved.";
     case "requirements_unavailable":
       return "RFP requirements are not available yet.";
+    // RFP requirements (M6)
+    case "set_missing":
+      return "This requirement list no longer exists.";
+    case "rfp_missing":
+      return "The uploaded RFP file is missing on the server. Upload it again.";
+    case "rfp_not_pdf":
+      return "This file isn't a readable PDF.";
+    case "rfp_not_docx":
+      return "This file isn't a readable Word document.";
+    case "rfp_unsupported_type":
+      return "Upload the RFP as a PDF or a Word (DOCX) file.";
+    case "rfp_no_text_layer":
+      return "This PDF is a scan with no text to read.";
+    case "rfp_too_large":
+      return "The RFP is too large (over 500 pages or 50 MB).";
     case "memory_unavailable":
       return "Company evidence (Memory) is not available yet.";
     case "checker_unavailable":

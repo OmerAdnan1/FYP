@@ -60,3 +60,20 @@ class RequirementGroup(Base):
     set_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_sets.id"))
     name: Mapped[str]
     order: Mapped[int]
+
+
+class RfpBlock(Base):
+    """The coverage ledger: what happened to each block of the RFP (M6 plan D10). Ids and
+    states only; the text stays in the stored file (rule 8)."""
+
+    __tablename__ = "rfp_blocks"
+    __table_args__ = (Index("ix_rfp_blocks_org_set", "org_id", "set_id", "section"),)
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    org_id: Mapped[UUID] = mapped_column(ForeignKey("organizations.id"))
+    set_id: Mapped[UUID] = mapped_column(ForeignKey("requirement_sets.id"))
+    section: Mapped[str] = mapped_column(String(20))  # "S3"
+    block_index: Mapped[int]
+    page: Mapped[int | None]
+    clause: Mapped[str] = mapped_column(String(60))
+    # processed, no_requirement, skipped_boilerplate, unreadable, failed
+    disposition: Mapped[str] = mapped_column(String(30))

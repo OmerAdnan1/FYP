@@ -1,0 +1,45 @@
+/*
+ * Sending an RFP to Quorum and forcing a skipped section back in (M6, tickets #34, #36).
+ * Both start a background Job on the API and wait for it to finish; the screen then
+ * reloads the requirements.
+ */
+
+import { api } from "../api";
+import { type Job, waitForJob } from "../jobs";
+
+/** The API client's shape with a request body, so tests can pass a fake. */
+export type Call = <T>(path: string, init?: RequestInit) => Promise<T>;
+
+type Options = {
+  call?: Call;
+  onProgress?: (job: Job) => void;
+  sleep?: (ms: number) => Promise<void>;
+};
+
+/** Uploads a PDF or Word RFP and waits until its requirements are extracted. */
+export async function uploadRfp(
+  documentId: string,
+  file: File,
+  { call = api, ...wait }: Options = {},
+): Promise<Job> {
+  const body = new FormData();
+  body.append("file", file);
+  const queued = await call<Job>(
+    `/documents/${encodeURIComponent(documentId)}/rfp`,
+    { method: "POST", body },
+  );
+  return waitForJob(() => call<Job>(`/jobs/${queued.id}`), wait);
+}
+
+/** Extracts a section the reading skipped, and waits until it is done. */
+export async function includeSection(
+  documentId: string,
+  sectionId: string,
+  { call = api, ...wait }: Options = {},
+): Promise<Job> {
+  const queued = await call<Job>(
+    `/documents/${encodeURIComponent(documentId)}/rfp/sections/${encodeURIComponent(sectionId)}/include`,
+    { method: "POST" },
+  );
+  return waitForJob(() => call<Job>(`/jobs/${queued.id}`), wait);
+}

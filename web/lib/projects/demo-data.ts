@@ -228,6 +228,15 @@ export const DEMO_BRIEF =
 
 export const DEMO_EXTRACTION_NOTES: ExtractionNotes = {
   ignoredInstructionLines: 1,
+  skippedSections: [],
+  coverage: {
+    processed: 30,
+    noRequirement: 12,
+    skippedBoilerplate: 0,
+    unreadable: 0,
+    failed: 0,
+    ocrPages: 0,
+  },
 };
 
 export const DEMO_GROUPS: RequirementGroup[] = [

@@ -134,6 +134,27 @@ export type RfpExcerpt = {
 export type ExtractionNotes = {
   /** Lines in the RFP that read like instructions to Quorum and were ignored (rule 6). */
   ignoredInstructionLines: number;
+  /** Sections the reading skipped as boilerplate; the author can force one in. */
+  skippedSections: SkippedSection[];
+  /** How many parts (blocks) of the RFP ended in each state. */
+  coverage: Coverage;
+};
+
+export type SkippedSection = {
+  sectionId: string;
+  clause: string;
+  heading: string;
+  page: number | null;
+  reason: string;
+};
+
+export type Coverage = {
+  processed: number;
+  noRequirement: number;
+  skippedBoilerplate: number;
+  unreadable: number;
+  failed: number;
+  ocrPages: number;
 };
 
 export type EvidenceStatus = Exclude<ClaimState, "Uncertain"> | "Missing input";
