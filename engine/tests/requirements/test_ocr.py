@@ -21,13 +21,35 @@ def _scanned_pdf(pages: int = 1) -> bytes:
 
 
 def test_a_scanned_pdf_is_read_by_the_vision_model_and_its_pages_counted() -> None:
+    vision = _PageByPage(
+        [
+            ["4 Support", "4.1 The supplier must provide a service desk."],
+            ["5 Security", "5.1 The supplier must encrypt all backups."],
+        ]
+    )
+    result = extract_requirements(_scanned_pdf(pages=2), FakeLLM(), model="fake", vision=vision)
+    pages = {item.text: item.source.page for item in result.requirements}
+    assert pages["4.1 The supplier must provide a service desk."] == 1
+    assert pages["5.1 The supplier must encrypt all backups."] == 2
+    assert result.notes.coverage.ocr_pages == 2
+
+
+def test_the_same_scanned_text_on_two_pages_is_one_requirement() -> None:
+    # FakeLLM reads every page as the same page: the duplicate is merged (#38).
     fake = FakeLLM()
     result = extract_requirements(_scanned_pdf(pages=2), fake, model="fake", vision=fake)
-    pages = {item.source.page for item in result.requirements}
-    assert pages == {1, 2}
-    texts = {item.text for item in result.requirements}
-    assert "4.1 The supplier must provide a service desk." in texts
-    assert result.notes.coverage.ocr_pages == 2
+    texts = [item.text for item in result.requirements]
+    assert texts.count("4.1 The supplier must provide a service desk.") == 1
+
+
+class _PageByPage:
+    """A vision model that reads each page, in order, as the given lines."""
+
+    def __init__(self, pages: list[list[str]]):
+        self.pages = iter(pages)
+
+    def complete_json_with_images(self, system, user, images, schema):
+        return schema.model_validate({"lines": next(self.pages)})
 
 
 def test_without_a_vision_model_a_scanned_pdf_is_still_refused() -> None:
