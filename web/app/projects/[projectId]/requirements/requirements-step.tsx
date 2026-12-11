@@ -5,6 +5,7 @@ import { use, useEffect, useState } from "react";
 
 import { Button, buttonClassName } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
+import { ApiError } from "@/lib/api";
 import {
   groupRequirements,
   keepAsIs,
@@ -14,6 +15,7 @@ import {
   restoreApplicable,
   unclearHint,
 } from "@/lib/projects/requirements";
+import { type Correction, saveCorrection } from "@/lib/projects/rfp";
 import { getRequirements, type RequirementsData } from "@/lib/projects/source";
 import type { Coverage, Project, Requirement } from "@/lib/projects/types";
 
@@ -29,7 +31,7 @@ import { RfpClausePanel } from "./rfp-clause-panel";
 import { RfpUpload } from "./rfp-upload";
 import { SkippedSections } from "./skipped-sections";
 
-/** Step 3, "Check what … is asking for" (mockup p5). Corrections aren't saved yet. */
+/** Step 3, "Check what … is asking for" (mockup p5). Corrections are saved by the API (#41). */
 export function RequirementsStep({
   params,
 }: {
@@ -128,17 +130,46 @@ function RequirementsCheck({
   const [action, setAction] = useState<Action | null>(null);
   const [adding, setAdding] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [revision, setRevision] = useState(data.revision);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const summary = requirementSummary(list, groups);
   const { drafted, notDrafted } = groupRequirements(list, groups);
   const selected = list.find((r) => r.id === selectedId) ?? null;
 
-  function apply(next: Requirement[]) {
+  function show(next: Requirement[]) {
     setList(next);
     setAction(null);
     setAdding(false);
     // A split or merge removes the selected id; pick nothing rather than a stranger.
     if (!next.some((r) => r.id === selectedId)) setSelectedId(null);
+  }
+
+  /**
+   * The local rules have already checked the change (`next`). On demo data that is all;
+   * on a real document the API saves it and the screen shows the saved list (#41).
+   */
+  async function apply(next: Requirement[], correction: Correction) {
+    if (demo) {
+      show(next);
+      return;
+    }
+    setSaveError(null);
+    try {
+      await saveCorrection(project.id, revision, correction);
+      const fresh = await getRequirements(project.id);
+      if (!fresh) throw new Error("The requirements could not be reloaded.");
+      setRevision(fresh.data.revision);
+      show(fresh.data.requirements);
+    } catch (problem) {
+      setSaveError(
+        problem instanceof ApiError && problem.status === 409
+          ? "Someone changed these requirements meanwhile. Reload the page to see their changes."
+          : problem instanceof ApiError
+            ? problem.detail
+            : "The change was not saved.",
+      );
+    }
   }
 
   function rename(groupId: string, name: string): string | null {
@@ -157,7 +188,8 @@ function RequirementsCheck({
       setSelectedId(id);
       setAction(null);
     },
-    onKeepAsIs: (id: string) => setList(keepAsIs(list, id)),
+    onKeepAsIs: (id: string) =>
+      apply(keepAsIs(list, id), { action: "keep", id }),
     onEdit: (id: string) => {
       setSelectedId(id);
       setAction("edit");
@@ -217,7 +249,15 @@ function RequirementsCheck({
           notDrafted={summary.notDrafted}
           ignoredLines={data.notes.ignoredInstructionLines}
         />
-        <CoverageLine coverage={data.notes.coverage} />
+        {saveError && (
+          <p role="alert" className="text-sm text-red-700">
+            {saveError}
+          </p>
+        )}
+        <CoverageLine
+          coverage={data.notes.coverage}
+          netAdded={data.notes.netAdded}
+        />
         <SkippedSections
           projectId={project.id}
           sections={data.notes.skippedSections}
@@ -236,7 +276,7 @@ function RequirementsCheck({
               onCancel={() => setAdding(false)}
             />
           )}
-          {showOriginal && <OriginalList requirements={data.requirements} />}
+          {showOriginal && <OriginalList requirements={data.original} />}
           {drafted.map(({ group, requirements }) => (
             <RequirementGroup
               key={group.id}
@@ -265,7 +305,9 @@ function RequirementsCheck({
             action={action}
             onAction={setAction}
             onApply={apply}
-            onRestore={(id) => setList(restoreApplicable(list, id))}
+            onRestore={(id) =>
+              apply(restoreApplicable(list, id), { action: "restore", id })
+            }
           />
         </div>
       </div>
@@ -274,7 +316,13 @@ function RequirementsCheck({
 }
 
 /** What happened to every part of the RFP (M6 coverage ledger, #36). */
-function CoverageLine({ coverage }: { coverage: Coverage }) {
+function CoverageLine({
+  coverage,
+  netAdded,
+}: {
+  coverage: Coverage;
+  netAdded: number;
+}) {
   const parts = [
     `${coverage.processed} parts read for requirements`,
     `${coverage.noRequirement} with none`,
@@ -282,6 +330,8 @@ function CoverageLine({ coverage }: { coverage: Coverage }) {
       `${coverage.skippedBoilerplate} skipped as boilerplate`,
     coverage.ocrPages > 0 &&
       `${coverage.ocrPages} scanned pages read by the AI`,
+    netAdded > 0 &&
+      `${netAdded} found by a second check (marked unclear: please look)`,
   ].filter(Boolean);
   const problems = coverage.unreadable + coverage.failed;
   return (

@@ -139,6 +139,8 @@ export type RfpExcerpt = {
 export type ExtractionNotes = {
   /** Lines in the RFP that read like instructions to Quorum and were ignored (rule 6). */
   ignoredInstructionLines: number;
+  /** Requirements the second check (keyword net, #37) found; each is marked unclear. */
+  netAdded: number;
   /** Sections the reading skipped as boilerplate; the author can force one in. */
   skippedSections: SkippedSection[];
   /** How many parts (blocks) of the RFP ended in each state. */

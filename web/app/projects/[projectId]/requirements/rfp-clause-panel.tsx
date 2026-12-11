@@ -1,5 +1,6 @@
 "use client";
 
+import type { Correction } from "@/lib/projects/rfp";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { rfpPageUrl } from "@/lib/projects/rfp";
@@ -34,7 +35,8 @@ export function RfpClausePanel({
   groups: RequirementGroup[];
   action: Action | null;
   onAction: (action: Action | null) => void;
-  onApply: (list: Requirement[]) => void;
+  /** The new list, and the same change for the API to save (#41). */
+  onApply: (list: Requirement[], correction: Correction) => void;
   onRestore: (id: string) => void;
 }) {
   if (!requirement) {

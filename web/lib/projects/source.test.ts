@@ -235,6 +235,7 @@ it("maps skipped sections and the coverage ledger from the API", async () => {
       excerpts: [],
       notes: {
         ignored_instruction_lines: 0,
+        net_added: 3,
         skipped_sections: [
           {
             section_id: "S1",
@@ -256,6 +257,7 @@ it("maps skipped sections and the coverage ledger from the API", async () => {
       set: { status: "ready" },
     }) as T;
   const notes = (await getRequirements("doc-1", { api }))?.data.notes;
+  expect(notes?.netAdded).toBe(3);
   expect(notes?.skippedSections).toEqual([
     {
       sectionId: "S1",
@@ -273,4 +275,40 @@ it("maps skipped sections and the coverage ledger from the API", async () => {
     failed: 1,
     ocrPages: 0,
   });
+});
+
+it("maps corrections, the revision and the original extraction from the API", async () => {
+  const row = {
+    id: "r-1-1",
+    clause: "1.1-1",
+    text: "Staff a help desk.",
+    kind: "content",
+    priority: "must",
+    group_id: null,
+    origin: "split",
+    split_from: "r-1",
+    unclear: null,
+    kept_as_is: true,
+    not_applicable: "Covered elsewhere",
+    source: { page: 1, clause: "1.1", bbox: [1, 2, 3, 4] },
+  };
+  const api: Fetcher = async <T>() =>
+    ({
+      groups: [],
+      requirements: [row],
+      original: [{ ...row, id: "r-1", clause: "1.1", origin: "extracted" }],
+      excerpts: [],
+      notes: {},
+      set: { status: "ready", revision: 3 },
+    }) as T;
+  const data = (await getRequirements("doc-1", { api }))?.data;
+  expect(data?.revision).toBe(3);
+  expect(data?.requirements[0]).toMatchObject({
+    splitFrom: "r-1",
+    keptAsIs: true,
+    notApplicable: "Covered elsewhere",
+    groupId: "ungrouped",
+  });
+  expect(data?.requirements[0].unclear).toBeUndefined();
+  expect(data?.original.map((r) => r.clause)).toEqual(["1.1"]);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Correction } from "@/lib/projects/rfp";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -40,7 +41,8 @@ export function ActionForm({
   requirement: Requirement;
   list: Requirement[];
   groups: RequirementGroup[];
-  onApply: (list: Requirement[]) => void;
+  /** The new list, and the same change for the API to save (#41). */
+  onApply: (list: Requirement[], correction: Correction) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState(requirement.text);
@@ -55,10 +57,27 @@ export function ActionForm({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      onApply(apply());
+      onApply(apply(), correction());
     } catch (problem) {
       if (!(problem instanceof RequirementEditError)) throw problem;
       setError(problem.message);
+    }
+  }
+
+  /** The same change in the API's words. */
+  function correction(): Correction {
+    const id = requirement.id;
+    switch (action) {
+      case "edit":
+        return { action: "edit", id, text };
+      case "split":
+        return { action: "split", id, parts };
+      case "merge":
+        return { action: "merge", id, other_id: choice };
+      case "not-applicable":
+        return { action: "not_applicable", id, reason };
+      case "move":
+        return { action: "move", id, group_id: choice };
     }
   }
 

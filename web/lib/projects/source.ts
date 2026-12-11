@@ -101,6 +101,10 @@ export type RequirementsData = {
   requirements: Requirement[];
   excerpts: RfpExcerpt[];
   notes: ExtractionNotes;
+  /** The first extraction, before any correction ("Show original"). */
+  original: Requirement[];
+  /** Goes up with every saved correction; a save naming an older one is refused. */
+  revision: number;
 };
 
 export async function getRequirements(
@@ -108,15 +112,13 @@ export async function getRequirements(
   { api = defaultApi, demo = demoDataEnabled() }: Options = {},
 ): Promise<Sourced<RequirementsData> | null> {
   if (!DEMO_PROJECTS.some((project) => project.id === projectId)) {
-    type ApiRequirement = Omit<Requirement, "groupId"> & {
-      group_id: string | null;
-    };
     type Result = {
       requirements: ApiRequirement[];
+      original?: ApiRequirement[];
       groups: RequirementGroup[];
       excerpts: RfpExcerpt[];
       notes: ApiNotes;
-      set: { status: string };
+      set: { status: string; revision?: number };
     };
     try {
       const result = await api<Result>(
@@ -124,10 +126,7 @@ export async function getRequirements(
       );
       if (result.set.status !== "ready") return null;
       const groups = [...result.groups];
-      const requirements = result.requirements.map(({ group_id, ...item }) => ({
-        ...item,
-        groupId: group_id ?? (item.kind === "content" ? "ungrouped" : null),
-      }));
+      const requirements = result.requirements.map(toRequirement);
       if (requirements.some((item) => item.groupId === "ungrouped")) {
         groups.push({ id: "ungrouped", name: "Ungrouped requirements" });
       }
@@ -138,6 +137,8 @@ export async function getRequirements(
           requirements,
           excerpts: result.excerpts,
           notes: toNotes(result.notes),
+          original: (result.original ?? result.requirements).map(toRequirement),
+          revision: result.set.revision ?? 0,
         },
       };
     } catch (error) {
@@ -152,6 +153,8 @@ export async function getRequirements(
       requirements: DEMO_REQUIREMENTS,
       excerpts: DEMO_RFP_EXCERPTS,
       notes: DEMO_EXTRACTION_NOTES,
+      original: DEMO_REQUIREMENTS,
+      revision: 0,
     },
     demo: true,
   };
@@ -311,6 +314,7 @@ function toDocumentType(value: string): DocumentType {
 /** The extraction notes as the API sends them (snake_case, `quorum_contracts`). */
 type ApiNotes = {
   ignored_instruction_lines?: number;
+  net_added?: number;
   skipped_sections?: {
     section_id: string;
     clause: string;
@@ -332,6 +336,7 @@ function toNotes(notes: ApiNotes): ExtractionNotes {
   const coverage = notes.coverage ?? {};
   return {
     ignoredInstructionLines: notes.ignored_instruction_lines ?? 0,
+    netAdded: notes.net_added ?? 0,
     skippedSections: (notes.skipped_sections ?? []).map((section) => ({
       sectionId: section.section_id,
       clause: section.clause,
@@ -347,5 +352,36 @@ function toNotes(notes: ApiNotes): ExtractionNotes {
       failed: coverage.failed ?? 0,
       ocrPages: coverage.ocr_pages ?? 0,
     },
+  };
+}
+
+/** A requirement as the API sends it (snake_case, `quorum_contracts`). */
+type ApiRequirement = Omit<
+  Requirement,
+  "groupId" | "splitFrom" | "keptAsIs" | "notApplicable" | "unclear"
+> & {
+  group_id: string | null;
+  split_from?: string | null;
+  kept_as_is?: boolean;
+  not_applicable?: string | null;
+  unclear?: string | null;
+};
+
+function toRequirement({
+  group_id,
+  split_from,
+  kept_as_is,
+  not_applicable,
+  unclear,
+  ...item
+}: ApiRequirement): Requirement {
+  return {
+    ...item,
+    // A content requirement the grouping has not placed yet still gets drafted.
+    groupId: group_id ?? (item.kind === "content" ? "ungrouped" : null),
+    splitFrom: split_from ?? undefined,
+    keptAsIs: kept_as_is || undefined,
+    notApplicable: not_applicable ?? undefined,
+    unclear: unclear ?? undefined,
   };
 }

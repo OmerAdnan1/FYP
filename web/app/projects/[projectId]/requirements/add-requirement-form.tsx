@@ -1,5 +1,6 @@
 "use client";
 
+import type { Correction } from "@/lib/projects/rfp";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,8 @@ export function AddRequirementForm({
 }: {
   list: Requirement[];
   groups: RequirementGroup[];
-  onApply: (list: Requirement[]) => void;
+  /** The new list, and the same change for the API to save (#41). */
+  onApply: (list: Requirement[], correction: Correction) => void;
   onCancel: () => void;
 }) {
   const [text, setText] = useState("");
@@ -35,7 +37,12 @@ export function AddRequirementForm({
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      onApply(addRequirement(list, groups, { text, groupId, priority }));
+      onApply(addRequirement(list, groups, { text, groupId, priority }), {
+        action: "add",
+        text,
+        group_id: groupId,
+        priority,
+      });
     } catch (problem) {
       if (!(problem instanceof RequirementEditError)) throw problem;
       setError(problem.message);

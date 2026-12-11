@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { includeSection, rfpPageUrl, uploadRfp, type Call } from "./rfp";
+import {
+  includeSection,
+  rfpPageUrl,
+  saveCorrection,
+  uploadRfp,
+  type Call,
+} from "./rfp";
 
 const noWait = { sleep: async () => {} };
 
@@ -67,5 +73,25 @@ describe("rfpPageUrl", () => {
   it("is null for a Word RFP or a requirement added by hand", () => {
     expect(rfpPageUrl("doc-1", { page: null, bbox: null })).toBeNull();
     expect(rfpPageUrl("doc-1", null)).toBeNull();
+  });
+});
+
+describe("saveCorrection", () => {
+  it("posts the change with the revision it was based on", async () => {
+    const { calls, call } = fakeApi();
+    await saveCorrection(
+      "doc-1",
+      4,
+      { action: "split", id: "r-1", parts: ["One.", "Two."] },
+      { call },
+    );
+    expect(calls[0].path).toBe("/documents/doc-1/requirements/corrections");
+    expect(calls[0].method).toBe("POST");
+    expect(JSON.parse(calls[0].body as string)).toEqual({
+      expected_revision: 4,
+      action: "split",
+      id: "r-1",
+      parts: ["One.", "Two."],
+    });
   });
 });

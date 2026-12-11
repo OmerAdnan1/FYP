@@ -228,6 +228,7 @@ export const DEMO_BRIEF =
 
 export const DEMO_EXTRACTION_NOTES: ExtractionNotes = {
   ignoredInstructionLines: 1,
+  netAdded: 0,
   skippedSections: [],
   coverage: {
     processed: 30,

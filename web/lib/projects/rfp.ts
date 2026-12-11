@@ -56,3 +56,38 @@ export function rfpPageUrl(
   const box = source.bbox?.length === 4 ? `?box=${source.bbox.join(",")}` : "";
   return `${API_URL}/documents/${encodeURIComponent(documentId)}/rfp/pages/${source.page}${box}`;
 }
+
+/** One correction, as the API takes it (#41). Field names match the API's. */
+export type Correction =
+  | { action: "edit"; id: string; text: string }
+  | { action: "split"; id: string; parts: string[] }
+  | { action: "merge"; id: string; other_id: string }
+  | { action: "not_applicable"; id: string; reason: string }
+  | { action: "restore"; id: string }
+  | { action: "keep"; id: string }
+  | { action: "move"; id: string; group_id: string }
+  | {
+      action: "add";
+      text: string;
+      group_id: string;
+      priority: "must" | "should" | "may";
+    };
+
+/**
+ * Saves one correction. `revision` is the one the screen loaded; if someone changed the
+ * list since, the API answers 409 and nothing is saved.
+ */
+export async function saveCorrection(
+  documentId: string,
+  revision: number,
+  correction: Correction,
+  { call = api }: Pick<Options, "call"> = {},
+): Promise<void> {
+  await call(
+    `/documents/${encodeURIComponent(documentId)}/requirements/corrections`,
+    {
+      method: "POST",
+      body: JSON.stringify({ expected_revision: revision, ...correction }),
+    },
+  );
+}
