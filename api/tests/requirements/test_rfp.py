@@ -57,3 +57,33 @@ def test_a_word_rfp_is_read_like_a_pdf(client, db, login, alpha_author, tmp_path
         assert "4.2.1" in {r["clause"] for r in current["requirements"]}
     finally:
         get_settings.cache_clear()
+
+
+def test_an_rfp_page_is_shown_with_the_clause_boxed(
+    client, db, login, alpha_author, beta_author, tmp_path, monkeypatch
+):
+    from app.config import get_settings
+
+    monkeypatch.setenv("USE_REAL_MODEL", "false")
+    monkeypatch.setenv("RFP_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        login(alpha_author)
+        doc = client.post(
+            "/documents", json={"title": "Synthetic proposal", "document_type": "tender_response"}
+        ).json()["document_id"]
+        pdf = Path("seed/rfp/beta-rfp-2026-21/beta-rfp-2026-21.pdf").read_bytes()
+        client.post(f"/documents/{doc}/rfp", files={"file": ("beta.pdf", pdf, "application/pdf")})
+        run_one(db, HANDLERS)
+
+        page = client.get(f"/documents/{doc}/rfp/pages/2?box=72,100,400,130")
+        assert page.status_code == 200
+        assert page.headers["content-type"] == "image/png"
+        assert page.content.startswith(b"\x89PNG")
+        assert client.get(f"/documents/{doc}/rfp/pages/99").status_code == 404
+        assert client.get(f"/documents/{doc}/rfp/pages/2?box=1,2").status_code == 422
+
+        login(beta_author)
+        assert client.get(f"/documents/{doc}/rfp/pages/2").status_code == 404
+    finally:
+        get_settings.cache_clear()

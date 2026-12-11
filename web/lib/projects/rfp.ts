@@ -4,7 +4,7 @@
  * reloads the requirements.
  */
 
-import { api } from "../api";
+import { api, API_URL } from "../api";
 import { type Job, waitForJob } from "../jobs";
 
 /** The API client's shape with a request body, so tests can pass a fake. */
@@ -42,4 +42,17 @@ export async function includeSection(
     { method: "POST" },
   );
   return waitForJob(() => call<Job>(`/jobs/${queued.id}`), wait);
+}
+
+/**
+ * The picture of a requirement's RFP page with its clause boxed (#43), or null when there
+ * is no page: a Word RFP, or a requirement a person added by hand.
+ */
+export function rfpPageUrl(
+  documentId: string,
+  source: { page: number | null; bbox?: number[] | null } | null,
+): string | null {
+  if (!source || source.page === null) return null;
+  const box = source.bbox?.length === 4 ? `?box=${source.bbox.join(",")}` : "";
+  return `${API_URL}/documents/${encodeURIComponent(documentId)}/rfp/pages/${source.page}${box}`;
 }

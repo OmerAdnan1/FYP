@@ -257,6 +257,7 @@ function RequirementsCheck({
         </div>
         <div className="lg:sticky lg:top-4 lg:self-start">
           <RfpClausePanel
+            documentId={demo ? null : project.id}
             requirement={selected}
             excerpts={data.excerpts}
             list={list}

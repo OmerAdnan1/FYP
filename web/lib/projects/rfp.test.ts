@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { includeSection, uploadRfp, type Call } from "./rfp";
+import { includeSection, rfpPageUrl, uploadRfp, type Call } from "./rfp";
 
 const noWait = { sleep: async () => {} };
 
@@ -54,5 +54,18 @@ describe("includeSection", () => {
       path: "/documents/doc-1/rfp/sections/S1/include",
       method: "POST",
     });
+  });
+});
+
+describe("rfpPageUrl", () => {
+  it("points at the page and boxes the clause", () => {
+    expect(rfpPageUrl("doc 1", { page: 2, bbox: [72, 100.5, 400, 130] })).toBe(
+      "http://localhost:8000/documents/doc%201/rfp/pages/2?box=72,100.5,400,130",
+    );
+  });
+
+  it("is null for a Word RFP or a requirement added by hand", () => {
+    expect(rfpPageUrl("doc-1", { page: null, bbox: null })).toBeNull();
+    expect(rfpPageUrl("doc-1", null)).toBeNull();
   });
 });

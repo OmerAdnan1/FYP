@@ -19,6 +19,7 @@ from app.llm import LlmNotConfigured, get_llm
 from app.requirements.models import RequirementRow, RequirementSet, RfpBlock, RfpFile
 from quorum_engine.llm import ModelRefused, ModelTimeout, ModelUnavailable
 from quorum_engine.requirements.document import RfpUnreadable
+from quorum_engine.requirements.page_image import page_png
 from quorum_engine.requirements.pipeline import PROMPT_VERSION, Extraction, extract_requirements
 
 JOB_KIND = "extract_requirements"
@@ -208,3 +209,19 @@ def get_requirements(db: Session, user: SessionUser, doc_id: UUID) -> dict:
         "excerpts": [],
         "notes": item.notes,
     }
+
+
+def page_image(db: Session, user: SessionUser, doc_id: UUID, page: int, box: tuple | None) -> bytes:
+    """A page of this document's current RFP as PNG, the clause boxed (#43). 404 when the
+    page does not exist or the RFP is a Word file (no pages)."""
+    get_document(db, user, doc_id)
+    item = latest_set(db, user, doc_id)
+    file = item and db.scalar(
+        select(RfpFile).where(RfpFile.org_id == user.org_id, RfpFile.id == item.rfp_file_id)
+    )
+    if file is None:
+        raise NotFound("No RFP for this document.")
+    try:
+        return page_png(Path(file.stored_path).read_bytes(), page, box)
+    except RfpUnreadable:
+        raise NotFound("That RFP page does not exist.") from None

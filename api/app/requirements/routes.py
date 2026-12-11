@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, UploadFile
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 
 from app.auth.session import CurrentUser
 from app.db import DbSession
@@ -30,3 +31,18 @@ def requirements(document_id: UUID, user: CurrentUser, db: DbSession) -> dict:
 def include_section(document_id: UUID, section_id: str, user: CurrentUser, db: DbSession) -> JobOut:
     """Extract a section triage skipped. 409 if it was not skipped. Poll GET /jobs/{id}."""
     return sections.request_include(db, user, document_id, section_id)
+
+
+@router.get("/{document_id}/rfp/pages/{page}", response_class=Response)
+def rfp_page(
+    document_id: UUID,
+    page: int,
+    user: CurrentUser,
+    db: DbSession,
+    box: Annotated[str | None, Query(pattern=r"^-?[\d.]+(,-?[\d.]+){3}$")] = None,
+) -> Response:
+    """The RFP page as a PNG; `box=x0,y0,x1,y1` (PDF points) draws the clause's box."""
+    rect = tuple(float(value) for value in box.split(",")) if box else None
+    png = service.page_image(db, user, document_id, page, rect)
+    # Private: the page is organization data, so no shared caches.
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=300"})

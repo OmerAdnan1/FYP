@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { rfpPageUrl } from "@/lib/projects/rfp";
 import type {
   Requirement,
   RequirementGroup,
@@ -15,6 +16,7 @@ import { Action, ACTION_LABELS, ActionForm } from "./requirement-actions";
  * text only (the RFP is data, never instructions: rule 6), and what a person can do.
  */
 export function RfpClausePanel({
+  documentId,
   requirement,
   excerpts,
   list,
@@ -24,6 +26,8 @@ export function RfpClausePanel({
   onApply,
   onRestore,
 }: {
+  /** The project's document, for the RFP page picture; null on demo data (no file). */
+  documentId: string | null;
   requirement: Requirement | null;
   excerpts: RfpExcerpt[];
   list: Requirement[];
@@ -41,6 +45,7 @@ export function RfpClausePanel({
     );
   }
   const source = requirement.source;
+  const pageUrl = documentId ? rfpPageUrl(documentId, source) : null;
   // An excerpt holds the clauses around this one; find the one that contains it.
   const excerpt =
     source &&
@@ -58,7 +63,8 @@ export function RfpClausePanel({
         </h2>
         {source && (
           <p className="text-xs text-gray-600">
-            Page {source.page} · clause {source.clause}
+            {source.page !== null ? `Page ${source.page} · ` : ""}clause{" "}
+            {source.clause}
           </p>
         )}
       </div>
@@ -68,7 +74,16 @@ export function RfpClausePanel({
           You added this requirement. It isn&apos;t in the RFP.
         </p>
       )}
-      {source && !excerpt && (
+      {pageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- an API image behind the session cookie, not a static asset
+        <img
+          src={pageUrl}
+          alt={`RFP page ${source?.page} with clause ${source?.clause} boxed in red`}
+          className="w-full rounded border border-gray-200"
+          loading="lazy"
+        />
+      )}
+      {source && !excerpt && !pageUrl && (
         <p className="text-sm text-gray-600">
           The demo data has no RFP text for clause {source.clause}.
         </p>

@@ -117,7 +117,12 @@ export type Requirement = {
   /** Set when a person marked it not applicable, with their reason. */
   notApplicable?: string;
   /** Where it is in the RFP; null for one a person added. */
-  source: { page: number; clause: string } | null;
+  /** `page` is null for a Word RFP; `bbox` (PDF points) is only on real extractions. */
+  source: {
+    page: number | null;
+    clause: string;
+    bbox?: number[] | null;
+  } | null;
 };
 
 export type RequirementGroup = { id: string; name: string };
