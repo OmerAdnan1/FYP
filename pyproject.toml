@@ -7,8 +7,8 @@ members = ["api", "engine", "contracts"]
 [dependency-groups]
 dev = [
     "pytest>=8.3",
-    "httpx2>=2.18",
-    "ruff>=0.8",
+    "httpx2>=2.18.1",
+    "ruff>=0.17.7",
     "pypdf>=5",
     "pyyaml>=6",
 ]
