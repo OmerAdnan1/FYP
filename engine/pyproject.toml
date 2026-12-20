@@ -5,7 +5,7 @@ description = "Quorum AI work: requirement extraction, drafting workflow, claim 
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "openai>=2",
+    "openai>=3.72.0",
     "pydantic>=2.9",
 ]
 
