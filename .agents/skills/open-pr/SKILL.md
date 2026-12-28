@@ -7,7 +7,7 @@ description: Open a draft pull request into dev that follows the PR template, li
 
 ## Before
 1. Branch is a feature branch (never `main` or `dev`) and is up to date with `dev` (`git fetch && git merge origin/dev` or rebase if the user prefers).
-2. `verify` was run in this session and is READY. If not, run it first.
+2. `verify` was run in this session, after the last code change, and is READY. If not, run it first.
 3. Find the plan (`docs/plans/<issue>-*.md`). Every task is ticked and Status is `Done` (or `In progress` for an early draft PR). No plan: the PR is only allowed with the `no-plan` label (small fixes, docs, chores). Ask the user if that applies.
 4. Ask before pushing: `git push -u origin <branch>`.
 
