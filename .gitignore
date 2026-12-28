@@ -17,7 +17,8 @@ kb/storage/
 *.parquet
 uploads/
 exports/
-# AI agents: personal settings stay local
+# AI agents: personal settings and QA reports stay local
+.gstack/
 .claude/settings.local.json
 CLAUDE.local.md
 # OS / editors

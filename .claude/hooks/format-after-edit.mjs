@@ -48,7 +48,9 @@ if (file.endsWith(".py")) {
   if (!pyproject) process.exit(0);
   const format = run("uv", ["run", "--project", pyproject, "ruff", "format", file], pyproject);
   if (format.status !== 0) process.exit(0); // ruff not installed in this project yet
-  const check = run("uv", ["run", "--project", pyproject, "ruff", "check", "--fix", file], pyproject);
+  // F401 (unused import) is left to pre-commit and CI: an import is often added one
+  // edit before the code that uses it, and --fix would delete it in between.
+  const check = run("uv", ["run", "--project", pyproject, "ruff", "check", "--fix", "--ignore", "F401", file], pyproject);
   if (check.status === 1) {
     console.error(`ruff found problems in ${relative} that it couldn't fix:\n${check.stdout}`);
     process.exit(2);

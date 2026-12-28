@@ -45,7 +45,7 @@ if (issue && existsSync(plansDir)) {
     const handoff = section(plan, "Handoff").split("\n").slice(0, 25).join("\n");
     if (handoff) lines.push("", handoff);
   } else {
-    lines.push(`- No plan for Issue #${issue} yet. Run the make-plan skill before writing code (unless this is a no-plan fix, doc or chore).`);
+    lines.push(`- No plan for Issue #${issue} yet. Write one before any code: steps 2 to 4 in docs/context/skill-workflow.md (not needed for a no-plan fix, doc or chore).`);
   }
 }
 

@@ -25,5 +25,6 @@ Stop. Explain what's different and what you propose. After the user agrees, writ
 ## When every task is ticked
 1. Run `verify`.
 2. Run `self-review` (in Claude Code, the `code-reviewer` subagent; add `security-reviewer` if the change touches auth, uploads, model prompts or org data).
-3. Fix what they find, then run `handoff`.
-4. Offer `open-pr`.
+3. Fix the CRITICAL and HIGH findings, and MEDIUM ones unless there's a reason not to. Leave LOW ones: fixing every nit adds code nobody asked for. Tell the user what you left and why.
+4. If you changed anything, run `verify` again: the earlier result no longer covers the code. Then run `handoff`.
+5. Offer `open-pr`.

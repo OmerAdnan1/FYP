@@ -31,10 +31,12 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Read(./**/.env)",
+      "Read(./**/.env.*)",
       "Read(./secrets/**)",
       "Edit(./.env)",
       "Edit(./.env.*)",
       "Edit(./**/.env)",
+      "Edit(./**/.env.*)",
       "Edit(./secrets/**)",
       "Write(./.env)",
       "Write(./.env.*)",
@@ -43,7 +45,14 @@
       "Bash(git push origin main:*)",
       "Bash(git push origin dev:*)",
       "Bash(git push --force:*)",
-      "Bash(gh pr merge:*)"
+      "Bash(gh pr merge:*)",
+      "Skill(pstack:tdd)",
+      "Skill(pstack:swarm)",
+      "Skill(pstack:thermos)",
+      "Skill(pstack:thermo-nuclear-review)",
+      "Skill(pstack:thermo-nuclear-code-quality-review)",
+      "Skill(pstack:make-pr-easy-to-review)",
+      "Skill(pstack:principle-never-block-on-the-human)"
     ]
   },
   "extraKnownMarketplaces": {

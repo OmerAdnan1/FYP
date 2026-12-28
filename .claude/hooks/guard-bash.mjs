@@ -4,9 +4,12 @@
 import { readFileSync } from "node:fs";
 
 const RULES = [
-  [/\bgit\s+push\b[^|;&]*\s(--force|-f)(\s|$)/, "Force-push is not allowed. Use a normal push, or ask the user."],
-  [/\bgit\s+push\b[^|;&]*\s(origin\s+)?(\S+:)?(main|dev)(\s|$)/, "Pushing to main or dev directly is not allowed. Push your feature branch and open a PR."],
+  // --force, --force-with-lease, -f, and the "+branch" spelling of a force-push.
+  [/\bgit\s+push\b[^|;&]*\s(--force(-with-lease|-if-includes)?(=\S+)?|-f)(\s|$)/, "Force-push is not allowed. Use a normal push, or ask the user."],
+  [/\bgit\s+push\b[^|;&]*\s\+\S/, "Force-push (+branch) is not allowed. Use a normal push, or ask the user."],
+  [/\bgit\s+push\b[^|;&]*\s(origin\s+)?(\S+:)?(refs\/heads\/)?(main|dev)(\s|$)/, "Pushing to main or dev directly is not allowed. Push your feature branch and open a PR."],
   [/--no-verify\b/, "Skipping git hooks (--no-verify) is not allowed. Fix what the hook reports."],
+  [/\bgit\s+commit\b[^|;&]*\s-[aqsv]*n[a-z]*(\s|$)/, "Skipping git hooks (commit -n) is not allowed. Fix what the hook reports."],
   [/\bgh\s+pr\s+(merge|review\s+[^|;&]*--approve)\b/, "Agents never merge or approve PRs. A person does."],
   [/\bgit\s+reset\s+[^|;&]*--hard\b/, "git reset --hard throws away work. Ask the user to run it if they really want to."],
   [/\bgit\s+clean\s+[^|;&]*-[a-zA-Z]*f/, "git clean -f deletes untracked files. Ask the user to run it if they really want to."],

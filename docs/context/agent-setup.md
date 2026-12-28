@@ -42,7 +42,7 @@ How the AI tooling in this repo is put together, how to use it from Claude Code 
 |---|---|
 | `session-context.mjs` (SessionStart) | Tells Claude the branch, its plan, the plan's status and Handoff notes, and uncommitted files |
 | `guard-bash.mjs` (before Bash or PowerShell) | Blocks force-push, pushing to `main` or `dev`, `--no-verify`, merging or approving PRs, `reset --hard`, `clean -f`, discarding all changes, deleting top-level paths, `docker compose down -v`, touching `.env`, printing env vars |
-| `format-after-edit.mjs` (after Edit/Write) | Python: `ruff format` and `ruff check --fix` with the project's ruff; leftover errors go back to Claude. `web/`: prettier. Does nothing until those tools exist |
+| `format-after-edit.mjs` (after Edit/Write) | Python: `ruff format` and `ruff check --fix` with the project's ruff (unused imports are left to pre-commit and CI, so a just-added import survives); leftover errors go back to Claude. `web/`: prettier. Does nothing until those tools exist |
 
 Hooks need Node.js (already required for `web/`). On Windows, Claude Code runs them in Git Bash.
 
@@ -89,7 +89,7 @@ Researched December 2026. Install them on your own machine if you want them. Kee
 | **Superpowers** (obra/superpowers) | **Skip** | A complete brainstorm → plan → execute process of its own. It would compete with `docs/plans/` and confuse which plan is the record |
 | **Playwright** | **Use once `web/` exists** | Playwright Test for demo-flow tests (ADR-0003). For an agent clicking through the app, Playwright's agent CLI generally costs fewer tokens than the Playwright MCP server. Claude Code's built-in `webapp-testing` skill also works |
 | **Database / Qdrant MCP servers** | **Skip** | The official Qdrant MCP server is a memory store, not a way to inspect our collections. For the dev database, `docker compose exec` with `psql` is enough |
-| **Built-in Claude Code commands** (`/code-review`, `/security-review`, `/simplify`) | **Skip by default** | They overlap with our reviewers and cost usage for repeated findings. Before a PR run the `code-reviewer` subagent, plus `security-reviewer` when the change touches login, org data, uploads, model prompts, webhooks or external calls |
+| **Built-in Claude Code commands** (`/code-review`, `/security-review`, `/simplify`) | **Skip by default** | They repeat the one review we run (`mattpocock-skills:code-review`, step 7 in `skill-workflow.md`) and cost usage for the same findings |
 
 ## What came from "everything-claude-code"
 

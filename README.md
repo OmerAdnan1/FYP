@@ -80,7 +80,8 @@ The AI setup lives in the repo, so you get it just by cloning. Nothing to copy.
 1. Install it: https://docs.claude.com/en/docs/claude-code (CLI, or the VS Code extension). On Windows, install Git first.
 2. Open a terminal in the `FYP` folder and run `claude`. Trust the folder when asked, and **approve the `context7` MCP server** (it gives Claude current library docs).
 3. That's it. Claude reads `CLAUDE.md` → `AGENTS.md` and loads the project's settings automatically:
-   - **Skills** (type them as commands):
+   - **Skill packs**: four plugins (Matt Pocock, pstack, Karpathy, gstack) do most steps. Install them once with [skill-packs-setup.md](docs/context/skill-packs-setup.md); [skill-workflow.md](docs/context/skill-workflow.md) says which skill runs when.
+   - **Our own skills** (type them as commands). Claude starts `/verify`, `/update-context` and `/engine-eval` by itself; the others are for Codex, or for you if the packs aren't installed:
 
      | Command | What it does |
      |---|---|
@@ -95,12 +96,12 @@ The AI setup lives in the repo, so you get it just by cloning. Nothing to copy.
    - **Hooks**: each session starts with a briefing on your branch's plan. Dangerous commands are blocked (push to `main`/`dev`, force-push, reading `.env`…), and files are formatted after edits.
    - **Subagents**: `code-reviewer`, `security-reviewer`, `planner`.
    - Commits and PRs get **no** Claude co-author line (switched off in `.claude/settings.json`).
-4. A typical session: *"Start Issue #12"* → `/make-plan` → you approve → `/implement-plan` → `/verify` → `/open-pr`. End with `/handoff`.
+4. A typical session: *"Start Issue #12"* → a few questions → Claude writes the plan → you approve → *"build the approved plan"* (tests first, then one review) → `/verify` → draft PR. End with `/mattpocock-skills:handoff`.
 5. Personal settings go in `.claude/settings.local.json` (git ignores it). Don't change the shared `.claude/settings.json` without a PR.
 
 **Codex** reads `AGENTS.md` and the skills in `.agents/skills/` on its own. Install it (`npm i -g @openai/codex`), run `codex` in the folder and trust the project. Ask it to "use the make-plan skill for #12". Switching tools mid-feature? Run `handoff` first.
 
-More detail, and optional add-ons (Matt Pocock's skills, Ponytail): [docs/context/agent-setup.md](docs/context/agent-setup.md). Rules for AI use (what never goes into a prompt, how to disclose it in PRs): [docs/AI-USAGE-POLICY.md](docs/AI-USAGE-POLICY.md).
+More detail, and optional add-ons: [docs/context/agent-setup.md](docs/context/agent-setup.md). Rules for AI use (what never goes into a prompt, how to disclose it in PRs): [docs/AI-USAGE-POLICY.md](docs/AI-USAGE-POLICY.md).
 
 ## 5. Troubleshooting
 
